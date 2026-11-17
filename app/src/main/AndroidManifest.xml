@@ -5,6 +5,13 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Zoot Suit Riot, the reader: annotations are synced only while it is installed
+         (Annotations/Riot.kt); Android 11+ hides other apps unless they're named here. -->
+    <queries>
+        <package android:name="se.jmwhite.zootsuitriot" />
+        <package android:name="se.jmwhite.zootsuitriot.debug" />
+    </queries>
+
     <application
         android:name=".ZooForZoteroApplication"
         android:allowBackup="false"

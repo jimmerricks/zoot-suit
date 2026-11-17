@@ -285,8 +285,8 @@ class ZoteroDB(
         val sharedPreferences = context.getSharedPreferences(namespace, MODE_PRIVATE)
         val editor = sharedPreferences.edit()
         editor.putInt("ItemsLibraryVersion", libraryVersion)
-        // a reset items version means a full resync; collections start over with it
-        if (libraryVersion <= 0) editor.remove("CollectionsLibraryVersion")
+        // a reset items version means a full resync; collections and annotations start over with it
+        if (libraryVersion <= 0) editor.remove("CollectionsLibraryVersion").remove("AnnotationsLibraryVersion")
         editor.apply()
     }
 
@@ -303,6 +303,15 @@ class ZoteroDB(
     fun setCollectionsVersion(version: Int) {
         context.getSharedPreferences(namespace, MODE_PRIVATE).edit()
             .putInt("CollectionsLibraryVersion", version).apply()
+    }
+
+    /** The library version the annotations on this device are complete up to; 0: none fetched. */
+    fun getAnnotationsVersion(): Int =
+        context.getSharedPreferences(namespace, MODE_PRIVATE).getInt("AnnotationsLibraryVersion", 0)
+
+    fun setAnnotationsVersion(version: Int) {
+        context.getSharedPreferences(namespace, MODE_PRIVATE).edit()
+            .putInt("AnnotationsLibraryVersion", version).apply()
     }
 
     fun setDownloadProgress(progress: ItemsDownloadProgress) {
@@ -381,6 +390,7 @@ class ZoteroDB(
             val editor = sharedPreferences.edit()
             editor.remove("ItemsLibraryVersion")
             editor.remove("CollectionsLibraryVersion")
+            editor.remove("AnnotationsLibraryVersion")
             editor.apply()
         } catch (e: Exception) {
             Log.e(context.packageName, "error clearing items version from local db.")

@@ -51,6 +51,7 @@ class SyncDetails(
         SyncStage.CHILDREN -> "Attachments and notes"
         SyncStage.COLLECTIONS -> "Collections"
         SyncStage.TRASH -> "Trash"
+        SyncStage.ANNOTATIONS -> "Annotations"
         SyncStage.DELETIONS -> "Deletions in Zotero"
     }
 

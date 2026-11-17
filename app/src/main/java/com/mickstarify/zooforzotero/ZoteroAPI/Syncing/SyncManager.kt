@@ -11,12 +11,14 @@ import com.mickstarify.zooforzotero.ZoteroAPI.UpToDateException
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPIItemsResponse
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Collection
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationSync
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
 import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ItemsDownloadProgress
 import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ZoteroDB
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.CompletableObserver
 import io.reactivex.rxjava3.core.Observer
+import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.disposables.Disposable
 import io.reactivex.rxjava3.functions.Action
@@ -28,6 +30,8 @@ class SyncManager (
     private val zoteroDatabase: ZoteroDatabase,
     val syncChangeListener: OnSyncChangeListener,
     private val now: () -> Long = { System.currentTimeMillis() },
+    // the reader's annotations, fetched after the items; null: never
+    private val annotations: AnnotationSync? = null,
 ){
 
     // these three variables keep track of our download progress and are used to make sure
@@ -492,6 +496,41 @@ class SyncManager (
             throw Exception("Error cannot proceed to stage 2 if library still loading.")
         }
         finishing = true
+        loadAnnotations(db) { removeDeleted(db) }
+    }
+
+    /**
+     * The annotations pass (AnnotationSync), after the items and before the deletions,
+     * which may name annotations too. Listed only while Riot is installed. A failure is
+     * reported in the details and the sync goes on: the next one asks again. Then [next].
+     */
+    private fun loadAnnotations(db: ZoteroDB, next: () -> Unit) {
+        val sync = annotations ?: return next()
+        val shown = sync.wanted()
+        if (shown) report(SyncStage.ANNOTATIONS) { it.copy(phase = StageState.Phase.RUNNING) }
+        Single.fromCallable {
+            sync.download(db) { done, total ->
+                if (shown) AndroidSchedulers.mainThread().scheduleDirect {
+                    report(SyncStage.ANNOTATIONS) { it.copy(done = done, total = total) }
+                }
+            }
+        }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ received ->
+                if (shown) report(SyncStage.ANNOTATIONS) {
+                    if (received < 0) it.copy(phase = StageState.Phase.UP_TO_DATE)
+                    else it.copy(phase = StageState.Phase.DONE, done = received, total = received)
+                }
+                next()
+            }, { e ->
+                Log.e("zotero", "annotations of ${db.groupID} not synced: $e")
+                if (shown) report(SyncStage.ANNOTATIONS, failure(e))
+                next()
+            })
+    }
+
+    private fun removeDeleted(db: ZoteroDB) {
         report(SyncStage.DELETIONS) { it.copy(phase = StageState.Phase.RUNNING) }
 
         updateDeletedEntries(db)

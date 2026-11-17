@@ -10,6 +10,8 @@ enum class SyncStage {
     CHILDREN,
     COLLECTIONS,
     TRASH,
+    /** Annotations, for the reader (AnnotationSync); only while it is installed. */
+    ANNOTATIONS,
     DELETIONS,
 }
 

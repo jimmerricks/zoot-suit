@@ -8,6 +8,8 @@ import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncManager
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncStage
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncStatus
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationSync
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
@@ -52,7 +54,10 @@ class LibrarySync(
     private val state get() = library.state
     private val zoteroDB get() = library.db
 
-    private val syncManager: SyncManager by lazy { SyncManager(api(), preferences, zoteroDatabase, this) }
+    private val syncManager: SyncManager by lazy {
+        SyncManager(api(), preferences, zoteroDatabase, this,
+            annotations = AnnotationSync(zoteroDatabase.context, api, AnnotationStore(zoteroDatabase)))
+    }
 
     /** Fetches the open library's changed items (after a note was changed in Zotero). */
     fun syncItems() = syncManager.startItemsSync(db = zoteroDB)
