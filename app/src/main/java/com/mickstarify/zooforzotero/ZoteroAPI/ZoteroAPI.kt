@@ -85,9 +85,9 @@ const val MAX_ITEMS_PER_WRITE = 50
 // Measured on an 18,300-item library: 1 → ~2,500 items/min, 4 → ~10,300, no Backoff or 429.
 private const val ITEMS_PARALLEL_REQUESTS = ZoteroRateLimitPolicy.MAX_CONCURRENT
 
-// Item types the sync skips. The app never reads PDF annotations (Zotero 6+ stores
-// each highlight/note-on-PDF as its own child item), and in an annotated library they
-// can be a large share of all items. Also stored with resumable download progress:
+// Item types the item sync skips. Annotations (Zotero 6+ stores each highlight or note
+// on a PDF as its own child item) can be a large share of an annotated library's items;
+// they have their own pass and table (AnnotationSync), run only for the reader. Also stored with resumable download progress:
 // an offset into a differently filtered listing is meaningless.
 const val SYNC_ITEM_TYPE_FILTER = "-annotation"
 
@@ -490,9 +490,15 @@ class ZoteroAPI(
      * applies it to that version). Returns each one's outcome by index (WriteResponse.outcomes).
      * Blocking.
      */
-    fun updateItems(changes: List<JsonObject>): List<WriteResponse.Failure?> {
+    fun updateItems(changes: List<JsonObject>): List<WriteResponse.Failure?> = writeItems(changes).first
+
+    /**
+     * [updateItems], also giving the library's version after the write: what each object
+     * written has now (Zotero gives all objects of one write the same version). Blocking.
+     */
+    fun writeItems(changes: List<JsonObject>): Pair<List<WriteResponse.Failure?>, Int> {
         require(changes.size <= MAX_ITEMS_PER_WRITE)
-        if (changes.isEmpty()) return emptyList()
+        if (changes.isEmpty()) return emptyList<WriteResponse.Failure?>() to 0
         val body = JsonArray().apply { changes.forEach { add(it) } }
         val response = service.createItems(userID, body).blockingFirst()
         when (response.code()) {
@@ -501,8 +507,57 @@ class ZoteroAPI(
             409 -> throw ItemLockedException("The library is locked.")
             else -> throw Exception("Zotero server gave back code ${response.code()} updating ${changes.size} items")
         }
-        return WriteResponse.outcomes(response.body()?.string() ?: "", changes.size)
+        val version = response.headers()["Last-Modified-Version"]?.toIntOrNull() ?: 0
+        return WriteResponse.outcomes(response.body()?.string() ?: "", changes.size) to version
     }
+
+    /**
+     * Deletes [itemKey] from My Library if Zotero's copy is still at [version]. Returns
+     * Zotero's answer: 204 deleted, 404 not there (deleted already), 412 changed since.
+     * Blocking.
+     */
+    fun deleteItemAt(itemKey: String, version: Int): Int {
+        val response = service.deleteItem(userID, itemKey, version).execute()
+        response.body()?.close()
+        return when (response.code()) {
+            204, 404, 412 -> response.code()
+            403 -> throw WriteAccessDeniedException("This app's API key may only read the library.")
+            409 -> throw ItemLockedException("The library is locked.")
+            else -> throw Exception("Zotero server gave back code ${response.code()} deleting $itemKey")
+        }
+    }
+
+    /**
+     * A page of library [groupID]'s annotations changed since [since] (0: all), from
+     * [start]: each one's version and "data" object, with the library's version and the
+     * total count. Null if nothing changed since [since] (304). Blocking.
+     */
+    fun getAnnotations(groupID: Int, since: Int, start: Int): AnnotationPage? {
+        val request = if (groupID != GroupInfo.NO_GROUP_ID) {
+            shortTimeoutService.getItemsForGroupSince(since, groupID, since, start, ITEMS_PAGE_SIZE, "annotation")
+        } else {
+            shortTimeoutService.getItemsSince(since, userID, since, start, ITEMS_PAGE_SIZE, "annotation")
+        }
+        val response = request.blockingFirst()
+        if (response.code() == 304) {
+            response.body()?.close()
+            return null
+        }
+        if (response.code() != 200) {
+            response.body()?.close()
+            throw Exception("Zotero server gave back code ${response.code()} for annotations")
+        }
+        val items = Gson().fromJson(response.body()!!.string(), JsonArray::class.java)
+            .mapNotNull { it as? JsonObject }
+            .map { root -> root.get("version").asInt to root.getAsJsonObject("data") }
+        return AnnotationPage(
+            items,
+            response.headers()["Last-Modified-Version"]?.toIntOrNull() ?: -1,
+            response.headers()["Total-Results"]?.toIntOrNull() ?: items.size,
+        )
+    }
+
+    data class AnnotationPage(val items: List<Pair<Int, JsonObject>>, val libraryVersion: Int, val total: Int)
 
     /**
      * Changes the properties in [patch] of an item in My Library, if Zotero's copy is still
