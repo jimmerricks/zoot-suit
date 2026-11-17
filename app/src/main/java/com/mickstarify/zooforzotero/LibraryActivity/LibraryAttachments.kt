@@ -15,6 +15,7 @@ import com.mickstarify.zooforzotero.ZoteroAPI.NotEnoughSpaceException
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroNotFoundException
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentLocalState
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentOpenCheck
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationSessions
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentStorageManager
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
@@ -79,6 +80,9 @@ class LibraryAttachments(
                 {})
             return
         }
+        // Riot reads and writes the attachment's annotations through Zoot Suit; group
+        // edits aren't uploaded, so it shows a group's annotations without editing them
+        AnnotationSessions.attach(context, intent, zoteroDB.groupID, attachment.itemKey, readOnly = state.isUsingGroup())
         ui.startActivity(intent) { offerViewer(attachment.getFileExtension()) }
     }
 
