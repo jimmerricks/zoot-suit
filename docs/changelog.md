@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+Added:
+- Annotations, for Zoot Suit Riot (the separate reader app). While Riot is installed,
+  a sync of My Library also fetches the library's PDF, EPUB and snapshot annotations
+  (in their own table, not with the items; installing Riot later fetches them all) and
+  lists them in the sync details. Without Riot, nothing changes.
+- A document opened in Riot from Zoot Suit shows Zotero's annotations, and the
+  highlights and notes made, changed or removed there go up at the next sync. They
+  count in "N edits to sync", in its list and in the sign-out warning. An annotation
+  changed both in Riot and in Zotero between syncs keeps both changes; where the same
+  property changed on both sides, the later change wins. A removal made in Riot wins
+  over an edit made in Zotero meanwhile.
+- Group libraries' annotations open read-only in Riot, as other edits to group
+  libraries aren't uploaded.
+
+Security:
+- Riot reaches the annotations through a provider that answers only apps signed with
+  the same key as Zoot Suit, and only for the document Zoot Suit opened it with (each
+  opened document gets its own random token).
+
+Not tested yet: a real device, a library with many annotations (1,000 on one PDF
+checked on an emulator), group libraries, EPUB and snapshot annotations through a sync.
+
 ## 0.5.2
 
 Updates 0.5.1 in place (same app id and signing key).
