@@ -12,6 +12,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
 import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.AttachmentDownloads
 import com.mickstarify.zooforzotero.ZoteroStorage.EditedAttachments
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditKind
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditStore
 import java.io.File
@@ -26,8 +27,8 @@ import java.io.File
  */
 object SignOut {
     /** What signing out would throw away: edits made on this device that Zotero doesn't have yet. */
-    data class UnsyncedEdits(val newNotes: Int, val editedItems: Int, val editedAttachments: Int) {
-        val isEmpty get() = newNotes == 0 && editedItems == 0 && editedAttachments == 0
+    data class UnsyncedEdits(val newNotes: Int, val editedItems: Int, val editedAttachments: Int, val annotations: Int = 0) {
+        val isEmpty get() = newNotes == 0 && editedItems == 0 && editedAttachments == 0 && annotations == 0
 
         /** The lines naming them, for the sign-out dialog. */
         fun describe(): List<String> = listOfNotNull(
@@ -35,6 +36,9 @@ object SignOut {
             editedItems.takeIf { it > 0 }?.let { if (it == 1) "tag changes on 1 item" else "tag changes on $it items" },
             editedAttachments.takeIf { it > 0 }?.let {
                 if (it == 1) "1 edited attachment not uploaded" else "$it edited attachments not uploaded"
+            },
+            annotations.takeIf { it > 0 }?.let {
+                if (it == 1) "1 annotation changed in the reader" else "$it annotations changed in the reader"
             },
         )
     }
@@ -52,6 +56,7 @@ object SignOut {
             editedItems = pending.size - newNotes,
             // whether uploading is on or not: signing out loses the edit either way
             editedAttachments = EditedAttachments(database, storage) { group }.edited().size,
+            annotations = AnnotationStore(database).countPending(group),
         )
     }
 

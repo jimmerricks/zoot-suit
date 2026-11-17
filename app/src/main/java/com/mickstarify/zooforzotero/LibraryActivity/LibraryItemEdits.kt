@@ -6,6 +6,8 @@ import com.mickstarify.zooforzotero.ZoteroAPI.ItemChangedSinceException
 import com.mickstarify.zooforzotero.ZoteroAPI.ItemLockedException
 import com.mickstarify.zooforzotero.ZoteroAPI.Model.Note
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationUploader
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
@@ -40,6 +42,7 @@ class LibraryItemEdits(
     private val api: () -> ZoteroAPI,
     private val zoteroDatabase: ZoteroDatabase,
     private val itemEdits: ItemEditStore,
+    private val annotations: AnnotationStore,
     private val invalidateList: () -> Unit,
     private val refreshPendingEdits: (onDone: () -> Unit) -> Unit,
     private val selectedItem: () -> Item?,
@@ -257,18 +260,28 @@ class LibraryItemEdits(
             })
     }
 
-    /** Uploads My Library's metadata edits, if there are any, says what went wrong, then [onDone]. */
+    /**
+     * Uploads My Library's metadata edits and the reader's annotation changes, if there are
+     * any, says what went wrong, then [onDone].
+     */
     fun uploadItemEdits(onDone: () -> Unit) {
         Single.fromCallable {
-            if (itemEdits.pending(GroupInfo.NO_GROUP_ID).isEmpty()) ItemEditUploader.Result()
+            val items = if (itemEdits.pending(GroupInfo.NO_GROUP_ID).isEmpty()) ItemEditUploader.Result()
             else ItemEditUploader(api(), itemEdits).uploadAll()
+            val notes = if (items.offline || annotations.countPending(GroupInfo.NO_GROUP_ID) == 0) AnnotationUploader.Result()
+            else AnnotationUploader(api(), annotations).uploadAll()
+            items to notes
         }
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ result ->
+            .subscribe({ (result, annotationResult) ->
                 // offline is said once by the sync that follows
-                if (result.hasProblems) {
-                    ui.createErrorAlert("Some edits weren't synced", itemEditProblems(result)) {}
+                val problems = listOfNotNull(
+                    itemEditProblems(result).takeIf { result.hasProblems },
+                    annotationProblems(annotationResult),
+                )
+                if (problems.isNotEmpty()) {
+                    ui.createErrorAlert("Some edits weren't synced", problems.joinToString("\n\n")) {}
                 }
                 refreshPendingEdits {}
                 onDone()
@@ -277,6 +290,18 @@ class LibraryItemEdits(
                 onDone()
             })
     }
+
+    private fun annotationProblems(result: AnnotationUploader.Result): String? = listOfNotNull(
+        result.orphaned.takeIf { it > 0 }?.let {
+            if (it == 1) "The attachment of 1 new annotation was deleted in Zotero; the annotation was dropped."
+            else "The attachments of $it new annotations were deleted in Zotero; the annotations were dropped."
+        },
+        result.failures.takeIf { it.isNotEmpty() }?.let { failures ->
+            "${failures.size} annotation${if (failures.size == 1) "" else "s"} couldn't be updated; " +
+                "the changes stay on this device and are tried again at the next sync.\n\n" +
+                "Details: ${failures.first().message ?: failures.first()}"
+        },
+    ).joinToString("\n\n").ifEmpty { null }
 
     private fun itemEditProblems(result: ItemEditUploader.Result): String = listOfNotNull(
         result.gone.takeIf { it > 0 }?.let {

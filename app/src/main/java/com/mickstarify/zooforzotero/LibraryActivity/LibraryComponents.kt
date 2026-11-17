@@ -5,6 +5,7 @@ import com.mickstarify.zooforzotero.PreferenceManager
 import com.mickstarify.zooforzotero.SyncSetup.domain.AuthenticationStorageImpl
 import com.mickstarify.zooforzotero.ZoteroAPI.AttachmentUploader
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentStorageManager
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
@@ -50,6 +51,8 @@ class LibraryComponents(
 
     private val itemEdits by lazy { ItemEditStore(zoteroDatabase) }
 
+    private val annotations by lazy { AnnotationStore(zoteroDatabase) }
+
     private val editedAttachments by lazy {
         EditedAttachments(zoteroDatabase, attachmentStorageManager) { library.db.groupID }
     }
@@ -69,7 +72,7 @@ class LibraryComponents(
 
     val edits: LibraryItemEdits by lazy {
         LibraryItemEdits(
-            ui, library, { zoteroAPI }, zoteroDatabase, itemEdits,
+            ui, library, { zoteroAPI }, zoteroDatabase, itemEdits, annotations,
             invalidateList = { lists.invalidate() },
             refreshPendingEdits = { deviceState.refresh(it) },
             selectedItem = selectedItem,
@@ -82,13 +85,13 @@ class LibraryComponents(
             ui, library, { zoteroAPI }, zoteroDatabase, preferences, itemEdits, editedAttachments,
             lists, attachments, edits,
             refreshPendingEdits = { deviceState.refresh() },
-            hasPendingEdits = { deviceState.current.let { it.edited.isNotEmpty() || it.itemEdits.isNotEmpty() } },
+            hasPendingEdits = { deviceState.current.let { it.edited.isNotEmpty() || it.itemEdits.isNotEmpty() || it.annotationEdits > 0 } },
         )
     }
 
     val deviceState: LibraryDeviceState by lazy {
         LibraryDeviceState(
-            ui, library, editedAttachments, { attachments.findEditedAttachments() }, itemEdits, zoteroDatabase,
+            ui, library, editedAttachments, { attachments.findEditedAttachments() }, itemEdits, annotations, zoteroDatabase,
             filterNeedsDeviceState = { lists.libraryFilter.needsDeviceState },
         )
     }

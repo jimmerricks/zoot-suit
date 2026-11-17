@@ -1,6 +1,7 @@
 package com.mickstarify.zooforzotero.LibraryActivity
 
 import android.util.Log
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
@@ -26,6 +27,7 @@ class LibraryDeviceState(
     private val editedAttachments: EditedAttachments,
     private val findEditedAttachments: () -> List<Item>,
     private val itemEdits: ItemEditStore,
+    private val annotations: AnnotationStore,
     private val zoteroDatabase: ZoteroDatabase,
     private val filterNeedsDeviceState: () -> Boolean,
 ) {
@@ -48,8 +50,10 @@ class LibraryDeviceState(
                 zoteroDatabase.loadItemsByKeys(it, listFieldsOnly = true, withChildren = false)
             }.associate { it.itemKey to it.getTitle() }
             PendingEditsSummary.lines(
-                edits, files.map { EditedFile(it.getTitle(), it.data["parentItem"]) }, titles::get
-            ) { library.collection(it)?.name }
+                edits, files.map { EditedFile(it.getTitle(), it.data["parentItem"]) }, titles::get,
+                collectionName = { library.collection(it)?.name },
+                annotations = annotations.countPending(GroupInfo.NO_GROUP_ID),
+            )
         }
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
@@ -75,6 +79,7 @@ class LibraryDeviceState(
                 htmlOnDevice = here.filterValues { AttachmentKind.HTML.matches(it) }.keys,
                 edited = findEditedAttachments().map { it.itemKey }.toSet(),
                 itemEdits = itemEdits.editedItemKeys(GroupInfo.NO_GROUP_ID),
+                annotationEdits = annotations.countPending(GroupInfo.NO_GROUP_ID),
             )
         }
             .subscribeOn(Schedulers.io())
@@ -82,7 +87,7 @@ class LibraryDeviceState(
             .subscribe({ now ->
                 val changed = now != current
                 current = now
-                ui.showPendingEdits(now.edited.size + now.itemEdits.size)
+                ui.showPendingEdits(now.edited.size + now.itemEdits.size + now.annotationEdits)
                 ui.showAttachmentStates(now.onDevice, now.edited)
                 if (changed && filterNeedsDeviceState()) ui.redisplayItems()
                 onDone()

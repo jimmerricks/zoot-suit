@@ -40,6 +40,8 @@ data class DeviceState(
     val htmlOnDevice: Set<String> = emptySet(),
     val edited: Set<String> = emptySet(),
     val itemEdits: Set<String> = emptySet(),
+    /** Annotations made, edited or removed in the reader and not uploaded yet. */
+    val annotationEdits: Int = 0,
 )
 
 /** A query's items in order: all their keys at once, their rows when asked for. */

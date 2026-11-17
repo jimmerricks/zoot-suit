@@ -45,4 +45,15 @@ class PendingEditsSummaryTest {
             lines(mapOf("MISSING" to listOf(ItemEdit(ItemEditKind.ADD_TAG, "x"))))
         )
     }
+
+    @Test
+    fun readerAnnotationsGetOneLineAtTheEnd() {
+        val edits = mapOf("BOOK2" to listOf(ItemEdit(ItemEditKind.ADD_TAG, "habitus")))
+        assertEquals(
+            listOf("Distinction: tag “habitus” added", "3 annotations changed in the reader"),
+            PendingEditsSummary.lines(edits, emptyList(), titles::get, collections::get, annotations = 3)
+        )
+        assertEquals(listOf("1 annotation changed in the reader"),
+            PendingEditsSummary.lines(emptyMap(), emptyList(), titles::get, collections::get, annotations = 1))
+    }
 }

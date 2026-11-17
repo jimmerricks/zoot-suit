@@ -15,6 +15,7 @@ object PendingEditsSummary {
     /**
      * @param itemEdits pending metadata edits by item key (a new note's key for CREATE_NOTE)
      * @param titleOf an item's title by key; null if it isn't in the library
+     * @param annotations annotations made, edited or removed in the reader
      * @param collectionName a collection's name by key; null if it's gone
      */
     fun lines(
@@ -22,6 +23,7 @@ object PendingEditsSummary {
         editedFiles: List<EditedFile>,
         titleOf: (String) -> String?,
         collectionName: (String) -> String?,
+        annotations: Int = 0,
     ): List<String> {
         val changes = LinkedHashMap<String, MutableList<String>>()
         fun add(key: String, change: String) = changes.getOrPut(key) { mutableListOf() }.add(change)
@@ -46,6 +48,8 @@ object PendingEditsSummary {
         }
         return changes.map { (key, list) ->
             "${titleOf(key)?.ifBlank { null } ?: "Untitled"}: ${list.joinToString(", ")}"
-        } + standalone
+        } + standalone + listOfNotNull(annotations.takeIf { it > 0 }?.let {
+            if (it == 1) "1 annotation changed in the reader" else "$it annotations changed in the reader"
+        })
     }
 }
