@@ -186,3 +186,16 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
         )
     }
 }
+
+/** Adds the Annotation table (annotations kept for the reader, Zoot Suit Riot). */
+val MIGRATION_14_15 = object : Migration(14, 15) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `Annotation` (`key` TEXT NOT NULL, `group` INTEGER NOT NULL, " +
+                    "`parentKey` TEXT NOT NULL, `version` INTEGER NOT NULL, `data` TEXT NOT NULL, `base` TEXT, " +
+                    "`state` INTEGER NOT NULL, PRIMARY KEY(`key`))"
+        )
+        database.execSQL("CREATE INDEX IF NOT EXISTS `index_Annotation_group_parentKey` ON `Annotation` (`group`, `parentKey`)")
+        database.execSQL("CREATE INDEX IF NOT EXISTS `index_Annotation_state` ON `Annotation` (`state`)")
+    }
+}

@@ -31,9 +31,10 @@ import javax.inject.Singleton
         AttachmentInfo::class,
         AttachmentBase::class,
         PendingItemEdit::class,
-        FileHash::class
+        FileHash::class,
+        Annotation::class
     ),
-    version = 14,
+    version = 15,
     exportSchema = true
 )
 abstract class ZoteroRoomDatabase : RoomDatabase() {
@@ -45,6 +46,7 @@ abstract class ZoteroRoomDatabase : RoomDatabase() {
     abstract fun attachmentBaseDao(): AttachmentBaseDao
     abstract fun pendingItemEditDao(): PendingItemEditDao
     abstract fun fileHashDao(): FileHashDao
+    abstract fun annotationDao(): AnnotationDao
 }
 
 private const val VACUUM_DUE = "vacuumDue"
@@ -77,7 +79,9 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
                 MIGRATION_13_14.migrate(db)
                 maintenance.edit().putBoolean(VACUUM_DUE, true).apply()
             }
-        }).build()
+        })
+        .addMigrations(MIGRATION_14_15)
+        .build()
 
     /** md5 of the file this device last downloaded/uploaded for the attachment, or null. */
     fun getAttachmentBase(itemKey: String, group: Int): String? =
@@ -114,6 +118,7 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
             db.itemDao().deleteAllForGroup(group.id).blockingAwait()
             db.collectionDao().deleteForGroup(group.id)
             db.AttachmentInfoDao().deleteForGroup(group.id)
+            db.annotationDao().deleteForGroup(group.id)
             db.groupInfoDao().delete(group)
         }
         context.deleteSharedPreferences("zoteroDB_${group.id}")
@@ -415,6 +420,8 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
     fun deleteItem(itemKey: String): Completable {
         return Completable.fromAction(Action {
             db.itemDao().deleteUsingItemKey(itemKey)
+            // deleted keys come without their type: it may be an annotation
+            db.annotationDao().delete(listOf(itemKey))
         })
     }
 
