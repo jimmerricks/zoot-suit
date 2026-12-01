@@ -12,6 +12,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
 import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.AttachmentDownloads
 import com.mickstarify.zooforzotero.ZoteroStorage.EditedAttachments
+import com.mickstarify.zooforzotero.ZoteroStorage.KeptCopies
 import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditKind
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditStore
@@ -21,14 +22,17 @@ import java.io.File
  * Signing out leaves the device as a fresh install would, except for attachment files in a
  * folder the user chose (Custom Path), which are theirs. Gone: the login, every library's
  * data and sync versions, the settings (WebDAV login included), the app's own attachment
- * cache, queued bulk downloads and the sign-in page's cookies. The process then restarts
+ * cache and kept copies of edits, queued bulk downloads and the sign-in page's cookies. The process then restarts
  * into sign-in, so nothing of the old account survives in memory (the API client, loaded
  * libraries, singletons).
  */
 object SignOut {
     /** What signing out would throw away: edits made on this device that Zotero doesn't have yet. */
-    data class UnsyncedEdits(val newNotes: Int, val editedItems: Int, val editedAttachments: Int, val annotations: Int = 0) {
-        val isEmpty get() = newNotes == 0 && editedItems == 0 && editedAttachments == 0 && annotations == 0
+    data class UnsyncedEdits(
+        val newNotes: Int, val editedItems: Int, val editedAttachments: Int, val annotations: Int = 0,
+        val keptCopies: Int = 0,
+    ) {
+        val isEmpty get() = newNotes == 0 && editedItems == 0 && editedAttachments == 0 && annotations == 0 && keptCopies == 0
 
         /** The lines naming them, for the sign-out dialog. */
         fun describe(): List<String> = listOfNotNull(
@@ -39,6 +43,9 @@ object SignOut {
             },
             annotations.takeIf { it > 0 }?.let {
                 if (it == 1) "1 annotation changed in the reader" else "$it annotations changed in the reader"
+            },
+            keptCopies.takeIf { it > 0 }?.let {
+                if (it == 1) "1 kept copy of your edits (Share it to keep it)" else "$it kept copies of your edits (Share them to keep them)"
             },
         )
     }
@@ -57,6 +64,7 @@ object SignOut {
             // whether uploading is on or not: signing out loses the edit either way
             editedAttachments = EditedAttachments(database, storage) { group }.edited().size,
             annotations = AnnotationStore(database).countPending(group),
+            keptCopies = KeptCopies(File(storage.context.filesDir, KeptCopies.FOLDER)).count(),
         )
     }
 
@@ -74,9 +82,10 @@ object SignOut {
             activity.deleteSharedPreferences(name)
         }
 
-        // downloaded attachments in app storage (and where it was before 0.5.0), plus
-        // temporary files
+        // downloaded attachments in app storage (and where it was before 0.5.0), copies
+        // kept of edits a newer version replaced, and temporary files
         File(activity.filesDir, APP_STORAGE_FOLDER).deleteRecursively()
+        File(activity.filesDir, KeptCopies.FOLDER).deleteRecursively()
         activity.externalCacheDir?.listFiles()?.forEach { it.deleteRecursively() }
         activity.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
 

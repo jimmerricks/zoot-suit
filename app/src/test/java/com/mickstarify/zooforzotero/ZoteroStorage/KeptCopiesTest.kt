@@ -46,6 +46,8 @@ class KeptCopiesTest {
         val second = kept.keep("ABCD1234", "paper.pdf", md5("two"), { "two".byteInputStream() }, day)
         assertTrue(second.name.endsWith(" 2.pdf"))
         assertEquals(2, kept.of("ABCD1234").size)
+        kept.keep("EFGH5678", "b.pdf", md5("three"), { "three".byteInputStream() }, day)
+        assertEquals(3, kept.count())
     }
 
     @Test

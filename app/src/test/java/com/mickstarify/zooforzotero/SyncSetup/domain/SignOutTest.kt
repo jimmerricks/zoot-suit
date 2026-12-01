@@ -30,4 +30,11 @@ class SignOutTest {
             SignOut.UnsyncedEdits(newNotes = 1, editedItems = 0, editedAttachments = 1).describe()
         )
     }
+
+    @Test
+    fun `kept copies of edits are named too`() {
+        val kept = SignOut.UnsyncedEdits(0, 0, 0, keptCopies = 2)
+        assertFalse(kept.isEmpty)
+        assertEquals(listOf("2 kept copies of your edits (Share them to keep them)"), kept.describe())
+    }
 }

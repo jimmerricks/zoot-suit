@@ -39,6 +39,9 @@ class KeptCopies(private val dir: File) {
         File(dir, key).listFiles { f -> f.isFile && !f.name.startsWith(".") }
             ?.sortedByDescending { it.lastModified() } ?: emptyList()
 
+    /** How many copies are kept, of all attachments. */
+    fun count(): Int = dir.listFiles()?.sumOf { of(it.name).size } ?: 0
+
     /** Deletes [file], one of [of]'s, and its folder once empty. */
     fun delete(file: File): Boolean {
         if (file.parentFile?.parentFile != dir) return false // not one of ours
