@@ -16,6 +16,16 @@ Added:
 - Group libraries' annotations open read-only in Riot, as other edits to group
   libraries aren't uploaded.
 
+Fixed:
+- Downloading Zotero's newer version of a file you had edited on this device ("Download
+  newer"), or Zotero's version of a file that differs from yours ("Download"), replaced
+  your copy for good. Your copy is now kept first, as "name (my edits, date).ext", and
+  found in the attachment's long-press menu under "Your kept copies": open it, share it
+  (to save it elsewhere or send it) or delete it. Signing out lists kept copies and
+  deletes them.
+- After a download, coming back from another app (the file just opened, a share) could
+  show the "Downloading" dialog again with nothing downloading.
+
 Security:
 - Riot reaches the annotations through a provider that answers only apps signed with
   the same key as Zoot Suit, and only for the document Zoot Suit opened it with (each
