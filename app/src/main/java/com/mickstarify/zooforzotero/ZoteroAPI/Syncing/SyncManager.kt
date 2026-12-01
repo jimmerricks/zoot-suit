@@ -584,12 +584,7 @@ class SyncManager (
 
         val completable = Completable.fromAction(Action {
             val deletedEntriesPojo = zoteroAPI.getDeletedEntries(deletedItemsCheckVersion, db.groupID).blockingGet()
-            for (itemKey in deletedEntriesPojo.items){
-                zoteroDatabase.deleteItem(itemKey).blockingAwait()
-            }
-            for (collectionKey in deletedEntriesPojo.collections){
-                zoteroDatabase.deleteCollection(collectionKey).blockingAwait()
-            }
+            zoteroDatabase.deleteEntries(deletedEntriesPojo.items, deletedEntriesPojo.collections)
 
             Log.d(
                 "zotero",

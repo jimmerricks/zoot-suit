@@ -427,10 +427,21 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
         })
     }
 
-    fun deleteCollection(collectionKey: String): Completable {
-        return Completable.fromAction(Action {
-            db.collectionDao().deleteUsingKey(collectionKey)
-        })
+    /**
+     * Removes the items and collections Zotero says were deleted, in one transaction: a
+     * first sync's "deleted since 0" can name thousands, and one transaction each took
+     * seconds. Deleted keys come without their type: an item key may be an annotation.
+     * Blocking.
+     */
+    fun deleteEntries(itemKeys: List<String>, collectionKeys: List<String>) {
+        db.runInTransaction {
+            // below SQLite's 999 variables
+            for (chunk in itemKeys.chunked(500)) {
+                db.itemDao().deleteUsingItemKeys(chunk)
+                db.annotationDao().delete(chunk)
+            }
+            for (chunk in collectionKeys.chunked(500)) db.collectionDao().deleteUsingKeys(chunk)
+        }
     }
 
     fun writeItem(groupID: Int, itemPOJO: ItemPOJO): Completable = writeItemPOJOs(groupID, listOf(itemPOJO))
