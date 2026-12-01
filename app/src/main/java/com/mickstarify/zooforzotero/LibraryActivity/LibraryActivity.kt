@@ -719,7 +719,9 @@ class LibraryActivity : AppCompatActivity(),
     }
 
     override fun hideLoadingAlertDialog() {
-        progressDialog?.hide()
+        // dismiss, not hide: a hidden dialog stays attached and showed again, stale, when
+        // the screen came back from another app (the file just opened, a share)
+        progressDialog?.dismiss()
         progressDialog = null
     }
 
@@ -753,7 +755,7 @@ class LibraryActivity : AppCompatActivity(),
     }
 
     override fun hideAttachmentDownloadProgress() {
-        progressDialog?.hide()
+        progressDialog?.dismiss() // see hideLoadingAlertDialog
         progressDialog = null
     }
 
