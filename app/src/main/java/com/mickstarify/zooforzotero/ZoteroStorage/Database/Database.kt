@@ -398,23 +398,25 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
         return db.itemDao().getItemKeysWithTag(tag)
     }
 
+    /**
+     * Writes [itemsPOJO] (a sync's page, say) to library [groupID] in one transaction: each
+     * item in a transaction of its own made a first sync's writes several times slower.
+     */
     fun writeItemPOJOs(
         groupID: Int,
         itemsPOJO: List<ItemPOJO>
-    ): Completable {
-        Log.d("zotero", "writeItemPOJOs() - writing ${itemsPOJO.size} items for groupID=$groupID")
-        var completable: Completable = Completable.complete()
-        for (item in itemsPOJO) {
-            completable = completable.andThen(writeItem(groupID, item))
+    ): Completable = Completable.fromAction {
+        val rows = itemsPOJO.map { rowsOf(groupID, it) }
+        db.runInTransaction {
+            val dao = db.itemDao()
+            dao.putItemInfos(rows.map { it.info })
+            dao.putItemData(rows.flatMap { it.data })
+            dao.putCreators(rows.flatMap { it.creators })
+            dao.putItemCollections(rows.flatMap { it.collections })
+            dao.putTags(rows.flatMap { it.tags })
         }
-        return completable.doOnComplete {
-            Log.d(
-                "zotero",
-                "writeItemPOJOs() - completed writing ${itemsPOJO.size} items for groupID=$groupID"
-            )
-        }.doOnError { error ->
-            Log.e("zotero", "writeItemPOJOs() - error writing items: $error")
-        }
+    }.doOnError { error ->
+        Log.e("zotero", "writeItemPOJOs() - error writing ${itemsPOJO.size} items: $error")
     }
 
     fun deleteItem(itemKey: String): Completable {
@@ -431,11 +433,18 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
         })
     }
 
-    fun writeItem(
-        groupID: Int,
-        itemPOJO: ItemPOJO
-    ): Completable {
-        Log.d("zotero", "writeItem() - writing item ${itemPOJO.ItemKey} for groupID=$groupID")
+    fun writeItem(groupID: Int, itemPOJO: ItemPOJO): Completable = writeItemPOJOs(groupID, listOf(itemPOJO))
+
+    /** [itemPOJO]'s rows as stored, ItemInfo first. */
+    private class ItemRows(
+        val info: ItemInfo,
+        val data: List<ItemData>,
+        val creators: List<Creator>,
+        val collections: List<ItemCollection>,
+        val tags: List<ItemTag>,
+    )
+
+    private fun rowsOf(groupID: Int, itemPOJO: ItemPOJO): ItemRows {
         var itemDatas = LinkedList<ItemData>()
         var itemCreators = LinkedList<Creator>()
         // blank fields aren't stored (see MIGRATION_7_8); a missing field reads as blank
@@ -484,16 +493,7 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
         val itemTags = itemPOJO.tags.map { ItemTag(itemPOJO.ItemKey, it) }
         val collections = itemPOJO.collections.map { ItemCollection(it, itemPOJO.ItemKey) }
 
-        val insertCompletable = Completable.fromAction {
-            Log.d("zotero", "About to call insertItem() for ${itemPOJO.ItemKey}")
-        }.andThen(
-            db.itemDao().insertItem(itemInfo, itemDatas, itemCreators, collections, itemTags)
-        ).doOnComplete {
-            Log.d("zotero", "writeItem() completed successfully for ${itemPOJO.ItemKey}")
-        }.doOnError { error ->
-            Log.e("zotero", "writeItem() failed for ${itemPOJO.ItemKey}: $error")
-        }
-        return insertCompletable
+        return ItemRows(itemInfo, itemDatas, itemCreators, collections, itemTags)
     }
 
 //    fun writeAttachment(item: Item, md5Key: String, downloadedFrom: String): Completable {

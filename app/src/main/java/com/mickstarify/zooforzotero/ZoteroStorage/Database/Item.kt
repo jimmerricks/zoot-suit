@@ -514,35 +514,23 @@ interface ItemDao {
     @Query("SELECT COUNT(*) != 0 FROM ItemInfo WHERE `itemKey`=:itemKey and `group`=:groupID")
     fun containsItem(groupID: Int, itemKey: String): Single<Boolean>
 
+    // Blocking, for a sync's page of items in one transaction (ZoteroDatabase.writeItemPOJOs).
+    // Replacing an ItemInfo row deletes its data, creators, tags and collections (cascade)
+    // before the new ones go in.
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertItemInfo(items: ItemInfo): Completable
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertItemData(itemData: List<ItemData>): Completable
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertCreators(creators: List<Creator>): Completable
+    fun putItemInfos(items: List<ItemInfo>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertItemCollections(collections: List<ItemCollection>): Completable
+    fun putItemData(itemData: List<ItemData>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertTags(tags: List<ItemTag>): Completable
+    fun putCreators(creators: List<Creator>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun putItemCollections(collections: List<ItemCollection>)
 
-    fun insertItem(
-        itemInfo: ItemInfo,
-        itemDatas: List<ItemData>,
-        creators: List<Creator>,
-        collections: List<ItemCollection>,
-        tags: List<ItemTag>
-    ): Completable {
-        return insertItemInfo(itemInfo)
-            .andThen(insertItemData(itemDatas))
-            .andThen(insertCreators(creators))
-            .andThen(insertItemCollections(collections))
-            .andThen(insertTags(tags))
-    }
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun putTags(tags: List<ItemTag>)
 
 //
 //    @Update
