@@ -23,7 +23,8 @@ import dagger.hilt.android.EntryPointAccessors
  * - [OPEN]: the document's [READ_ONLY] and the contract's [VERSION].
  * - [ANNOTATIONS] from [OFFSET]: a page of its annotations in the reader's form
  *   ([JSON], an array), and the next page's [OFFSET] or -1. Pages stay well under the
- *   1 MB a Binder transaction carries.
+ *   1 MB a Binder transaction carries. Offset 0 reads them anew; later pages come from
+ *   that read, whatever changed since.
  * - [SAVE] [JSON] (an array of the reader's annotations, new or edited) and
  *   [DELETE] [IDS] (a JSON array of ids): stored at once, uploaded at the next sync;
  *   both answer [COUNT].
@@ -38,7 +39,29 @@ class AnnotationProvider : ContentProvider() {
     }
     private val gson = Gson()
 
+    /**
+     * The annotations a read in progress pages through, by token: read and converted once,
+     * at its first page, so later pages neither redo that nor shift when a sync or a save
+     * changes the set meanwhile. Dropped at the last page; the oldest beyond [SNAPSHOTS].
+     */
+    private val snapshots = LinkedHashMap<String, List<String>>()
+
     override fun onCreate() = true
+
+    /** The document's annotations in document order, as JSON: a new snapshot at offset 0. */
+    private fun snapshot(token: String, session: AnnotationSessions.Session, from: Int): List<String> {
+        if (from > 0) synchronized(snapshots) { snapshots[token] }?.let { return it }
+        val all = store.forAttachment(session.group, session.attachmentKey)
+            .mapNotNull { AnnotationItems.toReader(it, session.readOnly) }
+            .sortedBy { it.get("sortIndex")?.asString ?: "" }
+            .map { it.toString() }
+        synchronized(snapshots) {
+            snapshots.remove(token)
+            snapshots[token] = all
+            while (snapshots.size > SNAPSHOTS) snapshots.remove(snapshots.keys.first())
+        }
+        return all
+    }
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
         val context = context!!
@@ -54,20 +77,12 @@ class AnnotationProvider : ContentProvider() {
                 result.putInt(VERSION, CONTRACT_VERSION)
             }
             ANNOTATIONS -> {
-                val all = store.forAttachment(session.group, session.attachmentKey)
-                    .mapNotNull { AnnotationItems.toReader(it, session.readOnly) }
-                    .sortedBy { it.get("sortIndex")?.asString ?: "" }
                 val from = extras?.getInt(OFFSET, 0) ?: 0
-                val page = JsonArray()
-                var size = 0
-                var next = from
-                while (next < all.size && (page.size() == 0 || size < PAGE_CHARS)) {
-                    val annotation = all[next++]
-                    size += annotation.toString().length
-                    page.add(annotation)
-                }
-                result.putString(JSON, page.toString())
-                result.putInt(OFFSET, if (next < all.size) next else -1)
+                val all = snapshot(arg!!, session, from)
+                val (page, next) = AnnotationPages.page(all, from, PAGE_CHARS)
+                result.putString(JSON, page)
+                result.putInt(OFFSET, next)
+                if (next < 0) synchronized(snapshots) { snapshots.remove(arg) }
             }
             SAVE, DELETE -> {
                 if (session.readOnly) throw SecurityException("read-only document")
@@ -112,5 +127,8 @@ class AnnotationProvider : ContentProvider() {
 
         // characters of JSON per page: Binder's 1 MB holds this as UTF-16 with room to spare
         private const val PAGE_CHARS = 200_000
+
+        // reads in progress at once: one per open screen of Riot's, in practice one
+        private const val SNAPSHOTS = 4
     }
 }
