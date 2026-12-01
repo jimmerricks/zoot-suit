@@ -51,7 +51,9 @@ class AnnotationSync(
                     onProgress(received, first.total)
                 }
         }
-        db.setAnnotationsVersion(first.libraryVersion)
+        // without Zotero's version (no header), ask for everything again next time: a
+        // stored -1 would be sent back as If-Modified-Since-Version and refused
+        db.setAnnotationsVersion(first.libraryVersion.coerceAtLeast(0))
         return received
     }
 }
