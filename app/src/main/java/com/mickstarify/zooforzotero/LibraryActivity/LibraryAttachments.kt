@@ -26,6 +26,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.AttachmentKind
 import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.downloadSource
 import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.settleDownload
 import com.mickstarify.zooforzotero.ZoteroStorage.EditedAttachments
+import com.mickstarify.zooforzotero.ZoteroStorage.KeptCopies
 import com.mickstarify.zooforzotero.ZoteroStorage.linkedFileSegments
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Completable
@@ -34,6 +35,7 @@ import io.reactivex.rxjava3.core.Observer
 import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.disposables.Disposable
 import io.reactivex.rxjava3.schedulers.Schedulers
+import java.io.File
 import java.io.FileNotFoundException
 import java.util.Optional
 import java.util.concurrent.TimeUnit
@@ -217,11 +219,10 @@ class LibraryAttachments(
                     "Newer version in Zotero",
                     "This file changed in Zotero after you downloaded it, and your copy has " +
                             "edits of its own. Your copy can't be uploaded without overwriting the " +
-                            "newer version.\n\nDownload the newer version (your edits are " +
-                            "replaced), or open your copy and save your annotations as a new file.",
+                            "newer version.\n\nDownload the newer version (your copy is kept: " +
+                            "long-press the attachment to find it), or open your copy.",
                     "Download newer", "Open my copy", {
-                        ui.updateAttachmentDownloadProgress(0, -1)
-                        downloadAttachment(item)
+                        keepThenDownload(item, openWhenDone = true)
                     }, {
                         openPDF(item)
                     }
@@ -239,10 +240,10 @@ class LibraryAttachments(
         ) {
             ui.createYesNoPrompt(
                 "Different from Zotero's copy",
-                "The file on this device differs from the one in Zotero. Download Zotero's version?",
+                "The file on this device differs from the one in Zotero. Download Zotero's " +
+                        "version? Your copy is kept: long-press the attachment to find it.",
                 "Download", "Open my copy", {
-                    ui.updateAttachmentDownloadProgress(0, -1)
-                    downloadAttachment(item)
+                    keepThenDownload(item, openWhenDone = true)
                 }, {
                     openPDF(item)
                 }
@@ -298,10 +299,10 @@ class LibraryAttachments(
             AttachmentOpenCheck.Action.ASK_EDITED_STALE -> ui.createYesNoPrompt(
                 "Newer version in Zotero",
                 "This file changed in Zotero after you downloaded it, and your copy has " +
-                        "edits of its own. Downloading the newer version replaces your edits.",
+                        "edits of its own. Download the newer version? Your copy is kept: " +
+                        "long-press the attachment to find it.",
                 "Download newer", "Cancel", {
-                    ui.updateAttachmentDownloadProgress(0, -1)
-                    downloadAttachment(item, openWhenDone = false)
+                    keepThenDownload(item, openWhenDone = false)
                 }, {}
             )
             AttachmentOpenCheck.Action.RECORD_BASE_AND_OPEN -> {
@@ -313,6 +314,34 @@ class LibraryAttachments(
     }
 
     fun downloadAttachment(item: Item) = downloadAttachment(item, openWhenDone = true)
+
+    private val keptCopies = KeptCopies(File(context.filesDir, KeptCopies.FOLDER))
+
+    /**
+     * Downloads Zotero's version of [item] over a copy that differs from it (edited here, or
+     * of unknown origin), keeping that copy first (KeptCopies): replacing it lost the edits
+     * for good. Nothing is downloaded if the copy can't be kept.
+     */
+    private fun keepThenDownload(item: Item, openWhenDone: Boolean) {
+        Single.fromCallable {
+            keptCopies.keep(
+                item.itemKey, attachmentStorageManager.getFilenameForItem(item),
+                attachmentStorageManager.calculateMd5(item),
+                { attachmentStorageManager.getItemInputStream(item) },
+            )
+        }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ kept ->
+                ui.makeToastAlert("Your copy is kept as \"${kept.name}\".")
+                ui.updateAttachmentDownloadProgress(0, -1)
+                downloadAttachment(item, openWhenDone)
+            }, { e ->
+                Log.e("zotero", "keeping ${item.itemKey}'s copy failed: $e")
+                ui.createErrorAlert("Your copy couldn't be kept",
+                    "Nothing was downloaded: the file on this device is as it was.\n\nDetails: ${e.message}") {}
+            })
+    }
 
     /**
      * Downloads [item]'s file, then checks it ([verifyDownload]). Online, Zotero's current
