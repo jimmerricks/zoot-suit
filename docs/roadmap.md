@@ -39,9 +39,7 @@ Smaller items, none blocking a release:
   both. The Zotero File Storage upload chain (`ZoteroAPI.updateAttachment`) relies on an
   Observer throwing inside a Completable, and the database still allows main-thread
   queries (`allowMainThreadQueries`), which hides any left on the main thread.
-  A sync writes each item as five separate database transactions; one per page of 100
-  items would likely make a first sync faster (to be measured, and the Rx inserts
-  checked for running on Room's own thread inside a transaction). `ZoteroAPI` pages
+  `ZoteroAPI` pages
   items, collections and the trash three ways, and has three near-identical PATCH
   helpers (notes, attachments, item edits); each could be one.
 - **Notes added on this device:** once uploaded, such a note keeps version 0 here until
