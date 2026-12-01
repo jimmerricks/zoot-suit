@@ -813,29 +813,63 @@ class LibraryActivity : AppCompatActivity(),
     /** The actions that apply to [item]'s file as it stands (AttachmentMenu), worked out first. */
     override fun showAttachmentMenu(item: Item) {
         viewModel.describeAttachment(item) { state ->
-            if (isFinishing || isDestroyed) return@describeAttachment
-            val actions = AttachmentMenu.actions(
-                state, item.data["linkMode"],
-                canUpload = viewModel.canUploadAttachments(), canCheck = viewModel.canEditItems(),
-            )
-            try {
-                AlertDialog.Builder(this)
-                    .setTitle(item.data["filename"] ?: item.getTitle())
-                    .setItems(actions.map { it.label }.toTypedArray()) { _, which ->
-                        when (actions[which]) {
-                            AttachmentMenu.Action.OPEN -> viewModel.openAttachment(item)
-                            // each checks Zotero's version first and acts on what it finds
-                            AttachmentMenu.Action.DOWNLOAD, AttachmentMenu.Action.CHECK_NEWER,
-                            AttachmentMenu.Action.DOWNLOAD_NEWER, AttachmentMenu.Action.DOWNLOAD_ZOTEROS ->
-                                viewModel.downloadAttachmentOnly(item)
-                            AttachmentMenu.Action.UPLOAD -> viewModel.uploadChanges(item)
-                            AttachmentMenu.Action.DELETE -> viewModel.deleteLocalAttachment(item)
-                        }
-                    }.show()
-            } catch (exception: WindowManager.BadTokenException) {
-                Log.e("zotero", "cannot show attachment menu")
-            }
+            viewModel.keptCopies(item) { kept -> showAttachmentMenu(item, state, kept) }
         }
+    }
+
+    private fun showAttachmentMenu(item: Item, state: AttachmentLocalState, kept: List<java.io.File>) {
+        if (isFinishing || isDestroyed) return
+        val actions = AttachmentMenu.actions(
+            state, item.data["linkMode"],
+            canUpload = viewModel.canUploadAttachments(), canCheck = viewModel.canEditItems(),
+            hasKept = kept.isNotEmpty(),
+        )
+        try {
+            AlertDialog.Builder(this)
+                .setTitle(item.data["filename"] ?: item.getTitle())
+                .setItems(actions.map { it.label }.toTypedArray()) { _, which ->
+                    when (actions[which]) {
+                        AttachmentMenu.Action.OPEN -> viewModel.openAttachment(item)
+                        // each checks Zotero's version first and acts on what it finds
+                        AttachmentMenu.Action.DOWNLOAD, AttachmentMenu.Action.CHECK_NEWER,
+                        AttachmentMenu.Action.DOWNLOAD_NEWER, AttachmentMenu.Action.DOWNLOAD_ZOTEROS ->
+                            viewModel.downloadAttachmentOnly(item)
+                        AttachmentMenu.Action.UPLOAD -> viewModel.uploadChanges(item)
+                        AttachmentMenu.Action.DELETE -> viewModel.deleteLocalAttachment(item)
+                        AttachmentMenu.Action.KEPT -> showKeptCopies(item, kept)
+                    }
+                }.show()
+        } catch (exception: WindowManager.BadTokenException) {
+            Log.e("zotero", "cannot show attachment menu")
+        }
+    }
+
+    /** [item]'s kept copies (KeptCopies) to pick from; one goes straight to its actions. */
+    private fun showKeptCopies(item: Item, kept: List<java.io.File>) {
+        if (kept.size == 1) return showKeptCopy(item, kept[0])
+        AlertDialog.Builder(this)
+            .setTitle("Your kept copies")
+            .setItems(kept.map { it.name }.toTypedArray()) { _, which -> showKeptCopy(item, kept[which]) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showKeptCopy(item: Item, file: java.io.File) {
+        val actions = listOf("Open", "Share", "Delete")
+        AlertDialog.Builder(this)
+            .setTitle(file.name)
+            .setItems(actions.toTypedArray()) { _, which ->
+                when (which) {
+                    0 -> viewModel.openKeptCopy(item, file)
+                    1 -> viewModel.shareKeptCopy(item, file)
+                    else -> createYesNoPrompt(
+                        "Delete this copy?",
+                        "\"${file.name}\" holds edits made on this device before Zotero's newer " +
+                                "version replaced them. Deleted, they are gone.",
+                        "Delete", "Cancel", { viewModel.deleteKeptCopy(file) }, {}
+                    )
+                }
+            }.show()
     }
 
     override fun openLinkedAttachmentListener(item: Item) {

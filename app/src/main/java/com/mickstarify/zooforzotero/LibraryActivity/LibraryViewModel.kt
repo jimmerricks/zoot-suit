@@ -678,6 +678,15 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         parts.attachments.deleteLocalAttachment(attachment)
     }
 
+    fun keptCopies(attachment: Item, onResult: (List<java.io.File>) -> Unit) =
+        parts.attachments.keptCopies(attachment, onResult)
+
+    fun openKeptCopy(attachment: Item, file: java.io.File) = parts.attachments.openKeptCopy(attachment, file)
+
+    fun shareKeptCopy(attachment: Item, file: java.io.File) = parts.attachments.shareKeptCopy(attachment, file)
+
+    fun deleteKeptCopy(file: java.io.File) = parts.attachments.deleteKeptCopy(file)
+
     /**
      * Without a stored login the library can't sync: says so and closes the screen
      * (LibraryActivity sends the user to sign in when it can see that first).

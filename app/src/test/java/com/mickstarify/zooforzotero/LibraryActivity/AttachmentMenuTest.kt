@@ -37,4 +37,12 @@ class AttachmentMenuTest {
         assertEquals(listOf(Action.OPEN), actions(AttachmentLocalState.NOT_DOWNLOADED, linkMode = "linked_file"))
         assertEquals(listOf(Action.OPEN), actions(AttachmentLocalState.ON_DEVICE, linkMode = "linked_url"))
     }
+
+    @Test
+    fun `kept copies come last, whatever the file's state`() {
+        assertEquals(listOf(Action.OPEN, Action.DOWNLOAD, Action.KEPT),
+            AttachmentMenu.actions(AttachmentLocalState.NOT_DOWNLOADED, "imported_file", true, true, hasKept = true))
+        assertEquals(listOf(Action.OPEN, Action.CHECK_NEWER, Action.DELETE, Action.KEPT),
+            AttachmentMenu.actions(AttachmentLocalState.ON_DEVICE, "imported_file", true, true, hasKept = true))
+    }
 }

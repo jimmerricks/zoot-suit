@@ -18,17 +18,27 @@ object AttachmentMenu {
         DOWNLOAD_ZOTEROS("Download Zotero's version"),
         UPLOAD("Upload changes"),
         DELETE("Remove from this device"),
+        /** Copies of this device's edits that a newer version replaced (KeptCopies). */
+        KEPT("Your kept copies"),
     }
 
     /**
      * The actions for an attachment in [state]. [linkMode] "linked_file" / "linked_url":
      * a file elsewhere or a web page, which can only be opened. [canUpload]: My Library
      * with uploading on; [canCheck]: the server can be asked for Zotero's version (My
-     * Library).
+     * Library). [hasKept]: copies of edits made here were kept when a newer version
+     * replaced them, whatever the file's state now.
      */
-    fun actions(state: AttachmentLocalState, linkMode: String?, canUpload: Boolean, canCheck: Boolean): List<Action> {
+    fun actions(
+        state: AttachmentLocalState, linkMode: String?, canUpload: Boolean, canCheck: Boolean,
+        hasKept: Boolean = false,
+    ): List<Action> {
         if (linkMode == "linked_file" || linkMode == "linked_url") return listOf(Action.OPEN)
-        return when (state) {
+        return forFile(state, canUpload, canCheck) + listOfNotNull(Action.KEPT.takeIf { hasKept })
+    }
+
+    private fun forFile(state: AttachmentLocalState, canUpload: Boolean, canCheck: Boolean): List<Action> =
+        when (state) {
             AttachmentLocalState.NOT_DOWNLOADED -> listOf(Action.OPEN, Action.DOWNLOAD)
             AttachmentLocalState.ON_DEVICE ->
                 listOfNotNull(Action.OPEN, Action.CHECK_NEWER.takeIf { canCheck }, Action.DELETE)
@@ -38,5 +48,4 @@ object AttachmentMenu {
             // the upload would be refused: the file changed in Zotero too
             AttachmentLocalState.CONFLICT -> listOf(Action.OPEN, Action.DOWNLOAD_ZOTEROS, Action.DELETE)
         }
-    }
 }

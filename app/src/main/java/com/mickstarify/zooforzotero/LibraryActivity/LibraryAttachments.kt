@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.util.Log
+import androidx.core.content.FileProvider
 import com.mickstarify.zooforzotero.PreferenceManager
 import com.mickstarify.zooforzotero.ZoteroAPI.AttachmentUploadBatch
 import com.mickstarify.zooforzotero.ZoteroAPI.AttachmentUploader
@@ -574,6 +575,42 @@ class LibraryAttachments(
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ onState(it) }, { e -> Log.e("zotero", "describing ${item.itemKey} failed: $e") })
+    }
+
+    /** [item]'s kept copies (KeptCopies), newest first; [onResult] on the main thread. */
+    fun keptCopies(item: Item, onResult: (List<File>) -> Unit) {
+        Single.fromCallable { keptCopies.of(item.itemKey) }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ onResult(it) }, { e -> Log.e("zotero", "listing ${item.itemKey}'s kept copies failed: $e") })
+    }
+
+    private fun keptCopyUri(file: File): Uri =
+        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider.app", file)
+
+    /** Opens [file], a kept copy of [item], read-only: it is no longer the attachment's file. */
+    fun openKeptCopy(item: Item, file: File) {
+        val intent = attachmentStorageManager.openAttachment(keptCopyUri(file), item.data["contentType"] ?: "")
+            .setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        ui.startActivity(intent) { offerViewer(file.extension) }
+    }
+
+    /** Hands [file], a kept copy of [item], to another app: to save it elsewhere, or mail it. */
+    fun shareKeptCopy(item: Item, file: File) {
+        val send = Intent(Intent.ACTION_SEND)
+            .setType(item.data["contentType"]?.ifBlank { null } ?: "application/octet-stream")
+            .putExtra(Intent.EXTRA_STREAM, keptCopyUri(file))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        ui.startActivity(Intent.createChooser(send, file.name)) { ui.makeToastAlert("No app can take this file.") }
+    }
+
+    fun deleteKeptCopy(file: File) {
+        Single.fromCallable { keptCopies.delete(file) }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ deleted ->
+                ui.makeToastAlert(if (deleted) "Deleted \"${file.name}\"." else "\"${file.name}\" couldn't be deleted.")
+            }, { e -> Log.e("zotero", "deleting kept copy ${file.name} failed: $e") })
     }
 
     /** md5 of the file this device last downloaded/uploaded for [item]; see AttachmentBase. */

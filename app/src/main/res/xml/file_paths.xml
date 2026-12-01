@@ -4,6 +4,10 @@
     <files-path
             name="attachments"
             path="attachments/" />
+    <!-- Copies of edits a newer version replaced (KeptCopies.FOLDER) -->
+    <files-path
+            name="kept"
+            path="kept/" />
     <!-- App storage before 0.5.0, while its files are being moved -->
     <external-cache-path
             name="cache"
