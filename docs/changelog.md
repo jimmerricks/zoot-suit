@@ -16,6 +16,12 @@ Added:
 - Group libraries' annotations open read-only in Riot, as other edits to group
   libraries aren't uploaded.
 
+Changed:
+- A first sync writes what it fetches several times faster: on an emulator a library of
+  18,000 items went from about 0.7 s to 0.1 s per 100 items written, and the whole first
+  sync took about two minutes. Removing items deleted in Zotero (at a first sync, every
+  item ever deleted from the library) went from seconds to a moment.
+
 Fixed:
 - Downloading Zotero's newer version of a file you had edited on this device ("Download
   newer"), or Zotero's version of a file that differs from yours ("Download"), replaced
@@ -23,6 +29,8 @@ Fixed:
   found in the attachment's long-press menu under "Your kept copies": open it, share it
   (to save it elsewhere or send it) or delete it. Signing out lists kept copies and
   deletes them.
+- Riot reading a document's annotations while a sync changed them could miss one; each
+  read also loaded all of them again for every page it fetched.
 - After a download, coming back from another app (the file just opened, a share) could
   show the "Downloading" dialog again with nothing downloading.
 
