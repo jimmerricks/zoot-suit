@@ -32,7 +32,8 @@ object AttachmentUploadBatch {
     } else when (e) {
         is RemoteAttachmentChangedException ->
             "${e.message} Nothing was uploaded, so that version is safe; your annotated " +
-                    "copy is still on this device."
+                    "copy is still on this device. Open it and choose Download newer: your " +
+                    "copy is kept, under Your kept copies in its long-press menu."
         is DamagedAttachmentException ->
             "it wasn't uploaded because ${e.message}. Reopen it in your PDF viewer to check."
         is FileChangedDuringUploadException ->
@@ -40,7 +41,8 @@ object AttachmentUploadBatch {
                     "uploaded at the next sync."
         is java.io.FileNotFoundException -> "the file is no longer on this device."
         is PreconditionFailedException ->
-            "the server's copy is newer. Sync, after saving your annotated copy elsewhere."
+            "the server's copy is newer. Open it and choose Download newer: your copy is " +
+                    "kept, under Your kept copies in its long-press menu."
         is RequestEntityTooLarge -> "there isn't enough storage quota for it."
         else -> e.toString()
     }
