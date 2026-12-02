@@ -1,6 +1,7 @@
 package com.mickstarify.zooforzotero
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.preference.PreferenceManager
 
@@ -12,10 +13,21 @@ import androidx.preference.PreferenceManager
 object AppTheme {
     const val KEY = "theme"
 
+    private fun value(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY, "auto")
+
+    /**
+     * Whether the app is dark, for screens AppCompat doesn't theme (the built-in reader's):
+     * as the setting, else as the system's [config].
+     */
+    fun isNight(context: Context, config: Configuration) = when (value(context)) {
+        "light" -> false
+        "dark" -> true
+        else -> (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    }
+
     fun apply(context: Context) {
-        val value = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY, "auto")
         AppCompatDelegate.setDefaultNightMode(
-            when (value) {
+            when (value(context)) {
                 "light" -> AppCompatDelegate.MODE_NIGHT_NO
                 "dark" -> AppCompatDelegate.MODE_NIGHT_YES
                 else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM

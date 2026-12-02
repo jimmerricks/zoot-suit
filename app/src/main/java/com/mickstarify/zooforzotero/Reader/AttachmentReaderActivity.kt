@@ -2,7 +2,9 @@ package com.mickstarify.zooforzotero.Reader
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
+import com.mickstarify.zooforzotero.AppTheme
 import com.mickstarify.zooforzotero.PreferenceManager
 import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
@@ -34,6 +36,9 @@ class AttachmentReaderActivity : ReaderActivity() {
     override val documentId get() = attachmentKey?.let { "$group:$it" } ?: super.documentId
 
     override val appearanceCarriesOver get() = PreferenceManager(this).readerAppearanceCarriesOver()
+
+    /** The reader's "As the app" follows Settings → Theme (its window isn't AppCompat's). */
+    override fun followedNight(config: Configuration) = AppTheme.isNight(this, config)
 
     companion object {
         private const val EXTRA_GROUP = "group"

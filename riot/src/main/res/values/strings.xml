@@ -57,7 +57,7 @@
     <string name="riot_layout">EPUB layout</string>
     <string name="riot_layout_pages">Pages: swipe or tap the edge to turn</string>
     <string name="riot_layout_scroll">Scroll: drag up and down, swipe sideways for the next screen</string>
-    <string name="riot_scheme_auto">As the device</string>
+    <string name="riot_scheme_auto">As the app</string>
     <string name="riot_scheme_light">Light</string>
     <string name="riot_scheme_dark">Dark</string>
     <string name="riot_page_light">Page in light scheme</string>

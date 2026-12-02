@@ -83,7 +83,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         appearance = appearanceFor(
             DocumentType.fromMimeType(intent.type) ?: DocumentType.fromName(intent.data?.lastPathSegment) ?: DocumentType.PDF
         )
-        setTheme(if (appearance.isNight(resources.configuration)) R.style.Riot_Dark else R.style.Riot_Light)
+        setTheme(if (isNight()) R.style.Riot_Dark else R.style.Riot_Light)
         super.onCreate(savedInstanceState)
         val uri = intent.data
         if (uri == null) {
@@ -570,7 +570,14 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         super.onDestroy()
     }
 
-    private fun isNight() = appearance.isNight(resources.configuration)
+    private fun isNight() = appearance.isNight(followedNight(resources.configuration))
+
+    /**
+     * Whether the "As the app" scheme is dark: by default as the device ([config]); the app
+     * overrides it with its own theme setting.
+     */
+    protected open fun followedNight(config: Configuration) =
+        (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
     /** Where on screen a rect from the page (CSS px in the WebView) lies. */
     fun screenRect(rect: JSONArray?): Rect? {

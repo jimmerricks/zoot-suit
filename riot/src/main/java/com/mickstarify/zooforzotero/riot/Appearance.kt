@@ -2,10 +2,9 @@ package com.mickstarify.zooforzotero.riot
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.content.res.Configuration
 
 /**
- * How a document looks: the colour scheme (the device's, light or dark), for each scheme
+ * How a document looks: the colour scheme (the app's, light or dark), for each scheme
  * one of the reader's page themes (reader DEFAULT_THEMES; null = plain white), and an
  * EPUB's layout.
  *
@@ -53,10 +52,11 @@ class Appearance(
         get() = read(EPUB_LAYOUT) ?: PAGES
         set(value) = write(EPUB_LAYOUT, value)
 
-    fun isNight(config: Configuration) = when (scheme) {
+    /** Whether pages are dark; [followed]: whether what AUTO follows is (the app's theme, say). */
+    fun isNight(followed: Boolean) = when (scheme) {
         LIGHT -> false
         DARK -> true
-        else -> (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        else -> followed
     }
 
     private fun typeKey(field: String) = "${type.readerType}.$field"
