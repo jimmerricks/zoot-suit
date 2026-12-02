@@ -1,0 +1,568 @@
+package com.mickstarify.zooforzotero.riot
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ContentResolver
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Rect
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.OpenableColumns
+import android.text.InputType
+import android.util.Log
+import android.view.ContextThemeWrapper
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import android.window.OnBackInvokedDispatcher
+import android.webkit.WebView
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.SearchView
+import android.widget.Toast
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Shows one PDF, EPUB or HTML snapshot (intent data, a content:// URI) in zotero/reader
+ * and lets it be annotated. A subclass keeps the annotations ([openStore]): the app's
+ * screen for its attachments keeps Zotero's, read-only where they can't be uploaded
+ * (groups). Without one they last as long as the screen.
+ */
+open class ReaderActivity : Activity(), ReaderBridge.Listener {
+
+    private lateinit var root: FrameLayout
+    private var webView: WebView? = null
+    private var bridge: ReaderBridge? = null
+    private lateinit var tools: ToolStrip
+    private lateinit var chrome: Chrome
+    private var popups: Popups? = null
+
+    private lateinit var document: Uri
+    private lateinit var type: DocumentType
+    private var title: String = ""
+
+    /** Null until loaded: kept ones are read off the main thread, the view waits for them. */
+    private var store: AnnotationStore? = null
+    /** Annotations shown but not editable: a group's. */
+    private var readOnly = false
+    private val appearance by lazy { Appearance(this) }
+
+    /** Last view state the reader reported (page, scroll, scale), to reopen at it. */
+    private var viewState: JSONObject? = null
+    private var outline: JSONArray? = null
+    private var canUndo = false
+    private var canRedo = false
+    private var searchItem: MenuItem? = null
+    /** "Page 3 of 14", shown again when a search closes. */
+    private var pageSubtitle: String? = null
+    private var loaded = false
+    /** Whether the reader has started (onInitialized) and waits for its view options. */
+    private var initialized = false
+    /** Whether the window was themed dark, to notice a device night-mode change. */
+    private var nightShown = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(if (appearance.isNight(resources.configuration)) R.style.Riot_Dark else R.style.Riot_Light)
+        super.onCreate(savedInstanceState)
+        val uri = intent.data
+        if (uri == null) {
+            finish()
+            return
+        }
+        if (!openable(uri)) {
+            Toast.makeText(this, R.string.riot_unreadable_file, Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        document = uri
+        viewState = savedInstanceState?.getString(STATE_VIEW)?.let { JSONObject(it) }
+
+        nightShown = isNight()
+        Chrome.install(this)
+        setContentView(R.layout.riot_activity_reader)
+        root = findViewById(R.id.reader_root)
+        actionBar?.title = ""
+        actionBar?.setDisplayHomeAsUpEnabled(true)
+        // targetSdk 36: Android 16 no longer calls onBackPressed
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
+        }
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        // Not on the main thread: the opener's provider answers when it has the file, and
+        // a cloud one (Drive, say) may download all of it first
+        val rebuilt = savedInstanceState != null
+        Thread {
+            val head = readHead(uri)
+            val name = head?.let { displayName(uri) }
+            val detected = head?.let { DocumentType.detect(intent.type ?: mimeType(uri), name, it) }
+            runOnUiThread { if (!isDestroyed) open(head != null, detected, name, rebuilt) }
+        }.start()
+    }
+
+    /** The rest of onCreate, once the file's type is known (or it can't be shown). */
+    private fun open(readable: Boolean, detected: DocumentType?, name: String?, rebuilt: Boolean) {
+        if (!readable || detected == null) {
+            Toast.makeText(this, if (readable) R.string.riot_unsupported_file else R.string.riot_unreadable_file, Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        type = detected
+        title = name ?: getString(R.string.riot_reader_label)
+        actionBar?.title = title
+        tools = ToolStrip(findViewById(R.id.tool_strip), type == DocumentType.PDF, ::onToolChanged, ::onUndo, ::onRedo)
+        chrome = Chrome(this, tools, findViewById(R.id.reader_container), root)
+        chrome.onInsetsChanged = { if (initialized) bridge?.setContentInsets(contentInsets()) }
+        loadStore(document, rebuilt)
+        startReader()
+        invalidateOptionsMenu()
+    }
+
+    /** Whether [open] has run: the type, tool strip and bars exist. */
+    private val started get() = ::tools.isInitialized
+
+    /**
+     * Whether this screen's annotations are kept elsewhere ([openStore]): false keeps
+     * them in memory for as long as the screen.
+     */
+    protected open val keepsAnnotations: Boolean get() = false
+
+    /**
+     * The kept annotations of the document this screen opens, or null if they can't be
+     * had. Called on a background thread (a few thousand annotations take a while), only
+     * when [keepsAnnotations].
+     */
+    protected open fun openStore(): KeptAnnotationStore? = null
+
+    /**
+     * This document's annotation store: the session's, else the kept one ([openStore],
+     * read on a background thread), else one in memory. The reader loads meanwhile; its
+     * view is created once both are ready.
+     *
+     * Only a rebuilt screen ([rebuilt]: scheme change, or the system's) takes the store
+     * the session kept. A new open reads the annotations anew: a store left by an earlier
+     * screen of the same document (destroyed without finishing, or still open in another
+     * task) misses what was synced since.
+     */
+    private fun loadStore(uri: Uri, rebuilt: Boolean) {
+        if (rebuilt) Sessions.get(uri)?.let { return useStore(it) } else Sessions.close(uri)
+        if (!keepsAnnotations) return useStore(Sessions.add(uri, MemoryAnnotationStore()))
+        Thread {
+            val opened = try {
+                openStore()
+            } catch (e: Exception) {
+                Log.e(TAG, "annotations not available: $e")
+                null
+            }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                // They are kept, but can't be had (the app's data cleared, say): say so,
+                // or what is drawn now looks saved and is lost when the screen closes
+                if (opened == null) Toast.makeText(this, R.string.riot_store_unavailable, Toast.LENGTH_LONG).show()
+                useStore(Sessions.add(uri, opened ?: MemoryAnnotationStore()))
+            }
+        }.start()
+    }
+
+    private fun useStore(s: AnnotationStore) {
+        store = s
+        (s as? KeptAnnotationStore)?.let { kept ->
+            readOnly = kept.readOnly
+            kept.onWriteFailed = { Toast.makeText(this, R.string.riot_not_saved, Toast.LENGTH_LONG).show() }
+        }
+        invalidateOptionsMenu()
+        createView()
+    }
+
+    /** The reader's view, once the reader has started and the annotations are loaded. */
+    private fun createView() {
+        val s = store ?: return
+        val view = webView ?: return
+        val b = bridge ?: return
+        if (!initialized) return
+        val p = Popups(this, view, b, s, readOnly)
+        popups = p
+        (view as? RiotWebView)?.onSelectionAdjusting = { p.selectionAdjusting(it) }
+        b.createView(viewOptions(s))
+    }
+
+    private fun startReader() {
+        loaded = false
+        initialized = false
+        webView?.let { root.removeView(it); it.destroy() }
+        val view = RiotWebView(ContextThemeWrapper(this, R.style.Riot_ReaderPage))
+        root.addView(view, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        webView = view
+        val b = ReaderBridge(view, LocalContent(this, document), this)
+        bridge = b
+        popups = null
+        b.load()
+    }
+
+    /**
+     * content:// only, as the app's attachments are (FileProvider, or the folder the
+     * user chose). A file:// URI would be read with the app's own rights: its private
+     * files (prefs, database) could show as a "snapshot" if a screen were ever exported.
+     */
+    private fun openable(uri: Uri) = uri.scheme == ContentResolver.SCHEME_CONTENT
+
+    /** The file's first bytes, or null if it can't be read (no grant, gone). */
+    private fun readHead(uri: Uri): ByteArray? = try {
+        val head = ByteArray(64)
+        contentResolver.openInputStream(uri)?.use { input ->
+            // One read() may return less than asked (a pipe from the provider), and
+            // detecting an EPUB needs bytes 30-57
+            var read = 0
+            while (read < head.size) {
+                val n = input.read(head, read, head.size - read)
+                if (n < 0) break
+                read += n
+            }
+            // An empty file, as before: nothing to show
+            if (read == 0) null else head.copyOf(read)
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    /** The provider's name for the file, else the URI's last segment. */
+    private fun displayName(uri: Uri): String? {
+        try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst() && !it.isNull(0)) return it.getString(0)
+            }
+        } catch (e: Exception) {
+            // file:// or a provider without a name column
+        }
+        return uri.lastPathSegment
+    }
+
+    private fun mimeType(uri: Uri): String? = try {
+        contentResolver.getType(uri)
+    } catch (e: Exception) {
+        null
+    }
+
+    // ---- reader events ----
+
+    override fun onEvent(event: String, params: JSONObject) {
+        val b = bridge ?: return
+        when (event) {
+            "onInitialized" -> {
+                initialized = true
+                createView()
+            }
+            "onViewContentInitialized" -> loaded = true
+            "onSaveAnnotations" -> {
+                val saved = Annotations.list(params.optJSONArray("annotations")).map(Annotations::clean)
+                if (BuildConfig.DEBUG) saved.forEach { Log.d(TAG, "saved: $it") }
+                store?.save(saved)
+                // A note just placed with the Note tool (not one coming back by undo/redo)
+                if (!params.optBoolean("history")) {
+                    saved.firstOrNull { Annotations.isNewNote(it) }?.let {
+                        // One note per pick of the tool: with it still in hand, the next tap
+                        // meant to turn the page or show the bars made another note
+                        tools.clear()
+                        popups?.editNewNote(it.optString("id"))
+                    }
+                }
+            }
+            "onDeleteAnnotations" -> {
+                if (BuildConfig.DEBUG) Log.d(TAG, "deleted: ${params.optJSONArray("ids")}")
+                store?.delete(params.optJSONArray("ids").strings())
+            }
+            "onChangeViewState" -> viewState = params.optJSONObject("state")
+            "onChangeViewStats" -> showStats(params.optJSONObject("stats"))
+            "onChangeUndoHistory" -> {
+                canUndo = params.optBoolean("canUndo")
+                canRedo = params.optBoolean("canRedo")
+                tools.setHistory(canUndo, canRedo)
+                invalidateOptionsMenu()
+            }
+            "onSetOutline" -> {
+                outline = params.optJSONArray("outline")
+                invalidateOptionsMenu()
+            }
+            "onSetSelectionPopup" -> popups?.selection(params, tools.color)
+            "onSetAnnotationPopup" -> popups?.annotation(params)
+            "onSelectAnnotations" -> if (params.optJSONArray("ids")?.length() == 0) popups?.dismissAnnotation()
+            "onOpenLink" -> openLink(params.optString("url"))
+            "onFindResult" -> showFindResult(params)
+            "onRequestPassword" -> askPassword()
+            "onBackdropTap" -> toggleChrome()
+            "onViewContentInitializeFailed" -> Toast.makeText(this, R.string.riot_open_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onRendererGone() {
+        // The page (and with it any half-done selection) is gone; the annotations and
+        // the last view state are still here, so rebuild the view at the same place.
+        Toast.makeText(this, R.string.riot_reader_restarted, Toast.LENGTH_LONG).show()
+        popups?.dismissAll()
+        startReader()
+    }
+
+    private fun viewOptions(store: AnnotationStore) = JSONObject().apply {
+        put("type", type.readerType)
+        put("url", LocalContent.DOCUMENT_URL)
+        put("annotations", Annotations.array(store.all()))
+        val state = viewState ?: if (type == DocumentType.EPUB) JSONObject() else null
+        // The EPUB layout is a setting, not the document's: it wins over the saved state
+        if (type == DocumentType.EPUB) state?.put("flowMode", appearance.epubLayout)
+        state?.let { put("viewState", it) }
+        // In the scrolled layout a sideways swipe scrolls a screen (reader fork ScrolledFlow)
+        put("scrolledSwipe", true)
+        // Notes: placed by a tap, marker after the paragraph's last word, not in the margin
+        put("inlineNotes", true)
+        put("colorScheme", if (isNight()) "dark" else "light")
+        appearance.lightTheme?.let { put("lightTheme", it) }
+        put("darkTheme", appearance.darkTheme)
+        put("authorName", "")
+        if (readOnly) put("readOnly", true)
+        tools.tool?.let { put("tool", JSONObject().put("type", it).put("color", tools.color)) }
+        // The reader fork's touch handles. PDF: it selects text from its glyph boxes and
+        // draws the handles (the WebView's selection drifts from the glyphs). EPUB, HTML:
+        // the same handles on a selected highlight; selection stays the WebView's (docs/plan.md)
+        put("touchTextSelection", "reader")
+        // PDF: the first page starts below the bars and the last ends above them
+        put("contentInsets", contentInsets())
+    }
+
+    /** The bars' cover of the page (Chrome.pageInsets) in the page's CSS px. */
+    private fun contentInsets(): JSONObject {
+        val (top, bottom) = chrome.pageInsets()
+        val density = resources.displayMetrics.density
+        return JSONObject().put("top", top / density).put("bottom", bottom / density)
+    }
+
+    private fun showStats(stats: JSONObject?) {
+        stats ?: return
+        pageSubtitle = describe(PagePosition.from(stats, type))
+        if (searchItem?.isActionViewExpanded != true) actionBar?.subtitle = pageSubtitle
+        // Turning the page (or scrolling past one) goes back to fullscreen, as in other
+        // readers: the bars over the page are for a moment's control, not for reading.
+        // Not while annotating or searching, which use them
+        val position = "${stats.optInt("pageIndex", -1)}/${stats.optInt("sectionScreenIndex", -1)}"
+        val moved = lastPosition != null && position != lastPosition
+        lastPosition = position
+        if (moved && !tools.open && searchItem?.isActionViewExpanded != true) chrome.hide()
+    }
+
+    /** The reading position last reported, to notice a page turn */
+    private var lastPosition: String? = null
+
+    /** "Page 4 of 14"; an EPUB "23%", or "p. 45 · 23%" when it has print pages. */
+    private fun describe(p: PagePosition): String? {
+        val label = p.label
+        if (p.kind == PagePosition.Kind.PAGE) {
+            return if (label != null && p.count > 0) getString(R.string.riot_page_of, label, p.count) else null
+        }
+        val page = if (p.kind == PagePosition.Kind.PRINT_PAGE && label != null) getString(R.string.riot_print_page, label) else null
+        val percent = p.percent?.let { getString(R.string.riot_book_percent, it) }
+        return listOfNotNull(page, percent).joinToString(" · ").ifEmpty { null }
+    }
+
+    private fun showFindResult(result: JSONObject) {
+        val total = result.optInt("total", -1)
+        if (total < 0) return
+        actionBar?.subtitle = if (total == 0) getString(R.string.riot_search_none)
+        else getString(R.string.riot_search_result, result.optInt("index", 0) + 1, total)
+    }
+
+    private fun toggleChrome() {
+        // The search field and its arrows are in the action bar
+        if (searchItem?.isActionViewExpanded == true) return
+        chrome.toggle()
+    }
+
+    /** The part of the screen the bars leave free, top and bottom, screen coordinates (Popups). */
+    fun clearArea(): Pair<Int, Int> {
+        val container = findViewById<View>(R.id.reader_container)
+        val loc = IntArray(2).also { container.getLocationOnScreen(it) }
+        return Pair(loc[1] + chrome.clearTop(), loc[1] + chrome.clearBottom())
+    }
+
+    private fun openLink(url: String) {
+        // Schemes are case-insensitive: "HTTPS:" is a link too
+        val uri = Uri.parse(url).normalizeScheme()
+        if (uri.scheme !in listOf("http", "https", "mailto")) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.riot_open_link)
+            .setMessage(url)
+            .setPositiveButton(R.string.riot_open) { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                } catch (e: ActivityNotFoundException) {
+                    Toast.makeText(this, R.string.riot_no_app, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun askPassword() {
+        val field = EditText(this).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.riot_password_title)
+            .setView(Dialogs.padded(this, field))
+            .setPositiveButton(R.string.riot_open) { _, _ -> bridge?.enterPassword(field.text.toString()) }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
+            .setCancelable(false)
+            .show()
+    }
+
+    // ---- tools ----
+
+    private fun onToolChanged(tool: String?, color: String) {
+        val b = bridge ?: return
+        if (tool == null) b.clearTool() else b.setTool(tool, color.takeIf { tool != "eraser" })
+    }
+
+    private fun onUndo() = bridge?.undo()
+    private fun onRedo() = bridge?.redo()
+
+    // ---- menu ----
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.riot_reader, menu)
+        val item = menu.findItem(R.id.search)
+        searchItem = item
+        val search = item.actionView as SearchView
+        search.queryHint = getString(R.string.riot_search_hint)
+        search.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String): Boolean {
+                if (query.isNotBlank()) bridge?.search(query)
+                search.clearFocus()
+                return true
+            }
+
+            override fun onQueryTextChange(newText: String) = false
+        })
+        item.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
+            override fun onMenuItemActionExpand(item: MenuItem): Boolean {
+                invalidateOptionsMenu()
+                return true
+            }
+            override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
+                bridge?.closeSearch()
+                actionBar?.subtitle = pageSubtitle
+                invalidateOptionsMenu()
+                return true
+            }
+        })
+        return true
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        val searching = searchItem?.isActionViewExpanded == true
+        menu.findItem(R.id.find_next).isVisible = searching
+        menu.findItem(R.id.find_previous).isVisible = searching
+        menu.findItem(R.id.contents).isEnabled = (outline?.length() ?: 0) > 0
+        menu.findItem(R.id.annotate).isChecked = started && tools.open
+        menu.findItem(R.id.annotate).isVisible = store != null && !readOnly
+        menu.findItem(R.id.appearance).isEnabled = started
+        menu.findItem(R.id.annotations).isEnabled = store != null
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        val b = bridge
+        when (item.itemId) {
+            android.R.id.home -> finish()
+            R.id.annotate -> {
+                tools.open = !tools.open
+                invalidateOptionsMenu()
+            }
+            R.id.find_next -> b?.findNext()
+            R.id.find_previous -> b?.findPrevious()
+            R.id.contents -> outline?.let { Dialogs.outline(this, it) { location -> b?.navigate(location) } }
+            R.id.annotations -> store?.let { s -> Dialogs.annotations(this, s.all(), onSelect = { b?.select(it) }, onCopy = ::copyAnnotations) }
+            R.id.appearance -> Dialogs.appearance(
+                this, appearance, isNight(), onTheme = { b?.setTheme(it) }, onScheme = ::recreate,
+                onLayout = if (type == DocumentType.EPUB) { mode -> b?.setFlowMode(mode) } else null,
+            )
+            else -> return super.onOptionsItemSelected(item)
+        }
+        return true
+    }
+
+    /** All annotations as the reader's JSON, for checking what would be stored. */
+    private fun copyAnnotations() {
+        val json = Annotations.array(Annotations.sorted(store?.all() ?: return)).toString(2)
+        (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager)
+            .setPrimaryClip(ClipData.newPlainText("annotations", json))
+        Toast.makeText(this, R.string.riot_copied, Toast.LENGTH_SHORT).show()
+    }
+
+    // ---- lifecycle ----
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        popups?.dismissAll()
+        // configChanges keeps the page through rotation and night mode; a night mode
+        // change we follow needs the window's theme too
+        if (appearance.scheme == Appearance.AUTO && isNight() != nightShown) recreate()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        viewState?.let { outState.putString(STATE_VIEW, it.toString()) }
+    }
+
+    /**
+     * Back closes a popup, then the search, then puts the tool down, then leaves. (With
+     * the callback below, Android 13+ no longer lets the action bar close its search.)
+     */
+    private fun back() {
+        if (popups?.dismissAll() == true) return
+        if (searchItem?.isActionViewExpanded == true) {
+            searchItem?.collapseActionView()
+            return
+        }
+        if (started && tools.tool != null) {
+            tools.clear()
+            return
+        }
+        finish()
+    }
+
+    @Deprecated("Android 13+ goes through the OnBackInvokedCallback in onCreate")
+    override fun onBackPressed() = back()
+
+    override fun onDestroy() {
+        if (isFinishing && ::document.isInitialized) store?.let { Sessions.close(document, it) }
+        popups?.dismissAll()
+        webView?.destroy()
+        webView = null
+        bridge = null
+        super.onDestroy()
+    }
+
+    private fun isNight() = appearance.isNight(resources.configuration)
+
+    /** Where on screen a rect from the page (CSS px in the WebView) lies. */
+    fun screenRect(rect: JSONArray?): Rect? {
+        val view = webView ?: return null
+        if (rect == null || rect.length() < 4) return null
+        val density = resources.displayMetrics.density
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        return Rect(
+            loc[0] + (rect.optDouble(0) * density).toInt(), loc[1] + (rect.optDouble(1) * density).toInt(),
+            loc[0] + (rect.optDouble(2) * density).toInt(), loc[1] + (rect.optDouble(3) * density).toInt(),
+        )
+    }
+
+    companion object {
+        private const val STATE_VIEW = "viewState"
+        private const val TAG = "Riot"
+    }
+}
+
+fun JSONArray?.strings(): List<String> =
+    if (this == null) emptyList() else (0 until length()).map { getString(it) }

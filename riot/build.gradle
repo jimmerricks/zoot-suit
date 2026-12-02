@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.library'
+    id 'kotlin-android'
+}
+
+// The reader: zotero/reader in a WebView, with Zoot Suit Riot's native screen around it
+// (riot/README.md). Framework only, as Riot: no AndroidX, so the module stays the
+// reader's size and runs as it did there.
+android {
+    namespace 'com.mickstarify.zooforzotero.riot'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 24
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    // its resources are riot_-prefixed: the app's own of the same name would win silently
+    resourcePrefix 'riot_'
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
+    testImplementation 'junit:junit:4.13.2'
+    // org.json is a stub in local unit tests; the real one for the JSON helpers' tests
+    testImplementation 'org.json:json:20250517'
+}
+
+// The reader's scripts are built from Jim's zotero/reader fork with Riot's tooling, not
+// committed (riot/README.md). Without them the screen would open on a blank page.
+tasks.named('preBuild') {
+    doFirst {
+        if (!file('src/main/assets/reader/view.html').exists()) {
+            throw new GradleException("No reader assets in riot/src/main/assets/reader: see riot/README.md")
+        }
+    }
+}

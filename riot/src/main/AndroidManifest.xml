@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The reader declares no activity: the app declares its own subclass of ReaderActivity
+     (not exported), so only the app opens documents in it. -->
+<manifest />

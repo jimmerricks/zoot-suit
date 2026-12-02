@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Framework Material themes only (no AppCompat): chosen in code from the
+         Appearance setting, so night resources don't decide it. -->
+    <style name="Riot.Light" parent="android:Theme.Material.Light.DarkActionBar">
+        <item name="android:colorPrimary">@color/riot_primary</item>
+        <item name="android:colorPrimaryDark">@color/riot_primary_dark</item>
+        <item name="android:colorAccent">@color/riot_accent</item>
+    </style>
+
+    <style name="Riot.Dark" parent="android:Theme.Material">
+        <item name="android:colorPrimary">#202024</item>
+        <item name="android:colorPrimaryDark">#000000</item>
+        <item name="android:colorAccent">#F06292</item>
+    </style>
+
+    <!-- Theme overlay for the reader's WebView: its native text selection handles (EPUB,
+         HTML) are tinted by colorControlActivated; the PDF view draws its own in this blue
+         (reader fork, src/pdf/page.js TOUCH_HANDLE_COLOR) -->
+    <style name="Riot.ReaderPage" parent="">
+        <item name="android:colorControlActivated">@color/riot_touch_handle</item>
+        <item name="android:colorAccent">@color/riot_touch_handle</item>
+    </style>
+
+    <style name="Riot.ToolButton" parent="android:Widget.Material.ImageButton">
+        <item name="android:background">@drawable/riot_tool_background</item>
+        <item name="android:scaleType">center</item>
+    </style>
+
+    <style name="Riot.DialogHeader" parent="android:TextAppearance.Material.Body2">
+        <item name="android:textColor">?android:attr/colorAccent</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>
