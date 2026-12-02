@@ -7,6 +7,7 @@ import android.net.Uri
 import android.util.Log
 import androidx.core.content.FileProvider
 import com.mickstarify.zooforzotero.PreferenceManager
+import com.mickstarify.zooforzotero.Reader.AttachmentReaderActivity
 import com.mickstarify.zooforzotero.ZoteroAPI.AttachmentUploadBatch
 import com.mickstarify.zooforzotero.ZoteroAPI.AttachmentUploader
 import com.mickstarify.zooforzotero.ZoteroAPI.DownloadProgress
@@ -29,6 +30,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.settleDownload
 import com.mickstarify.zooforzotero.ZoteroStorage.EditedAttachments
 import com.mickstarify.zooforzotero.ZoteroStorage.KeptCopies
 import com.mickstarify.zooforzotero.ZoteroStorage.linkedFileSegments
+import com.mickstarify.zooforzotero.riot.DocumentType
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Observable
@@ -83,9 +85,16 @@ class LibraryAttachments(
                 {})
             return
         }
-        // Riot reads and writes the attachment's annotations through Zoot Suit; group
-        // edits aren't uploaded, so it shows a group's annotations without editing them
-        AnnotationSessions.attach(context, intent, zoteroDB.groupID, attachment.itemKey, readOnly = state.isUsingGroup())
+        // Group edits aren't uploaded: the reader shows a group's annotations without editing them
+        val readOnly = state.isUsingGroup()
+        val type = DocumentType.fromMimeType(intent.type) ?: DocumentType.fromName(attachment.data["filename"])
+        if (type != null && preferences.opensInReader(type)) {
+            ui.startActivity(AttachmentReaderActivity.intent(context, intent.data!!, intent.type,
+                zoteroDB.groupID, attachment.itemKey, readOnly))
+            return
+        }
+        // Riot reads and writes the attachment's annotations through Zoot Suit
+        AnnotationSessions.attach(context, intent, zoteroDB.groupID, attachment.itemKey, readOnly)
         ui.startActivity(intent) { offerViewer(attachment.getFileExtension()) }
     }
 
