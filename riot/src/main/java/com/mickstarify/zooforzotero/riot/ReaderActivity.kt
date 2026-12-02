@@ -51,7 +51,8 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
     private var store: AnnotationStore? = null
     /** Annotations shown but not editable: a group's. */
     private var readOnly = false
-    private val appearance by lazy { Appearance(this) }
+    /** As the opener's MIME type says until the file's type is known (the window's theme can't wait) */
+    private lateinit var appearance: Appearance
 
     /** Last view state the reader reported (page, scroll, scale), to reopen at it. */
     private var viewState: JSONObject? = null
@@ -67,7 +68,21 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
     /** Whether the window was themed dark, to notice a device night-mode change. */
     private var nightShown = false
 
+    /**
+     * The document's id for a look of its own (Appearance), lasting across opens: the
+     * app's attachment, say. The URI by default.
+     */
+    protected open val documentId: String get() = intent.data.toString()
+
+    /** Whether a change of appearance applies to every document of the type (Appearance). */
+    protected open val appearanceCarriesOver: Boolean get() = true
+
+    private fun appearanceFor(type: DocumentType) = Appearance(this, type, documentId, appearanceCarriesOver)
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        appearance = appearanceFor(
+            DocumentType.fromMimeType(intent.type) ?: DocumentType.fromName(intent.data?.lastPathSegment) ?: DocumentType.PDF
+        )
         setTheme(if (appearance.isNight(resources.configuration)) R.style.Riot_Dark else R.style.Riot_Light)
         super.onCreate(savedInstanceState)
         val uri = intent.data
@@ -113,6 +128,11 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             return
         }
         type = detected
+        if (appearance.type != detected) {
+            appearance = appearanceFor(detected)
+            // the window was themed for another type's scheme
+            if (isNight() != nightShown) return recreate()
+        }
         title = name ?: getString(R.string.riot_reader_label)
         actionBar?.title = title
         tools = ToolStrip(findViewById(R.id.tool_strip), type == DocumentType.PDF, ::onToolChanged, ::onUndo, ::onRedo)
@@ -483,12 +503,19 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             R.id.contents -> outline?.let { Dialogs.outline(this, it) { location -> b?.navigate(location) } }
             R.id.annotations -> store?.let { s -> Dialogs.annotations(this, s.all(), onSelect = { b?.select(it) }, onCopy = ::copyAnnotations) }
             R.id.appearance -> Dialogs.appearance(
-                this, appearance, isNight(), onTheme = { b?.setTheme(it) }, onScheme = ::recreate,
+                this, appearance, getString(appearanceScope()), isNight(), onTheme = { b?.setTheme(it) }, onScheme = ::recreate,
                 onLayout = if (type == DocumentType.EPUB) { mode -> b?.setFlowMode(mode) } else null,
             )
             else -> return super.onOptionsItemSelected(item)
         }
         return true
+    }
+
+    private fun appearanceScope() = when {
+        !appearance.carryOver -> R.string.riot_appearance_document
+        type == DocumentType.EPUB -> R.string.riot_appearance_epubs
+        type == DocumentType.SNAPSHOT -> R.string.riot_appearance_snapshots
+        else -> R.string.riot_appearance_pdfs
     }
 
     /** All annotations as the reader's JSON, for checking what would be stored. */

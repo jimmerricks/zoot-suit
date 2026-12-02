@@ -102,11 +102,14 @@ object Dialogs {
 
     /**
      * Colour scheme (follow the device, light, dark) and the page theme for the scheme in
-     * use. A theme applies at once; a scheme change rebuilds the screen.
+     * use, for the document's type or the document alone ([scope] says which). A theme
+     * applies at once; a scheme change rebuilds the screen.
      */
     fun appearance(
         context: Context,
         appearance: Appearance,
+        /** What a change applies to: every document of the type, or this one */
+        scope: String,
         night: Boolean,
         onTheme: (String?) -> Unit,
         onScheme: () -> Unit,
@@ -121,6 +124,7 @@ object Dialogs {
         lateinit var dialog: AlertDialog
         fun header(text: Int) = TextView(context, null, 0, R.style.Riot_DialogHeader).apply { setText(text) }
 
+        body.addView(TextView(context, null, 0, R.style.Riot_DialogNote).apply { text = scope })
         body.addView(header(R.string.riot_color_scheme))
         val schemes = RadioGroup(context)
         for ((i, scheme) in Appearance.SCHEMES.withIndex()) {

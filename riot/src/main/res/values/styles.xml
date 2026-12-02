@@ -33,4 +33,9 @@
         <item name="android:paddingBottom">4dp</item>
         <item name="android:textStyle">bold</item>
     </style>
+
+    <style name="Riot.DialogNote" parent="android:TextAppearance.Material.Body1">
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+        <item name="android:paddingTop">4dp</item>
+    </style>
 </resources>

@@ -48,6 +48,11 @@
     <string name="riot_undo">Undo</string>
     <string name="riot_redo">Redo</string>
 
+    <!-- What a change in the Appearance dialog applies to (Appearance.carryOver) -->
+    <string name="riot_appearance_pdfs">Changes here apply to every PDF.</string>
+    <string name="riot_appearance_epubs">Changes here apply to every EPUB.</string>
+    <string name="riot_appearance_snapshots">Changes here apply to every web snapshot.</string>
+    <string name="riot_appearance_document">Changes here apply to this document only.</string>
     <string name="riot_color_scheme">Colour scheme</string>
     <string name="riot_layout">EPUB layout</string>
     <string name="riot_layout_pages">Pages: swipe or tap the edge to turn</string>
