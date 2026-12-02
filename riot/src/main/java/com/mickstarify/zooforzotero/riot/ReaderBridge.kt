@@ -43,6 +43,11 @@ class ReaderBridge(
             // Everything comes through LocalContent; no file:// or content:// from the page
             allowFileAccess = false
             allowContentAccess = false
+            // Nothing from the network either, as without the INTERNET permission (Riot's
+            // default): requests LocalContent answers are served before this applies.
+            // Zoot Suit has the permission, so a document's loads LocalContent doesn't
+            // answer (it 404s them) stop here too
+            blockNetworkLoads = true
             domStorageEnabled = true
             setSupportZoom(false)
             builtInZoomControls = false
