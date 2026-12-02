@@ -5,8 +5,9 @@ with the native screen around it from Zoot Suit Riot, the companion reader app: 
 EPUBs and HTML snapshots, with Zotero's annotations (highlight, underline, note; on PDFs
 also text, image, ink and eraser), contents, search and appearance.
 
-The Kotlin here began as a copy of Riot's (its `development` at `3a5b9c4`), changed
-where it lives in Zoot Suit rather than beside it:
+The Kotlin here began as a copy of Riot's (its `development` at `3a5b9c4`) and is kept
+in step with it: a fix to one goes into the other (last: Riot `71abc8d`, network loads
+blocked). Apart from the package and the `riot_` resource names, these differ on purpose:
 
 - `ReaderActivity` is open and declares no activity of its own: the app's subclass
   (not exported) opens its attachments and keeps their annotations
@@ -29,7 +30,12 @@ has built the fork:
 docker compose run --rm -e DEST=/zoot-suit/riot/src/main/assets/reader reader-build scripts/install-reader.sh
 ```
 
-`reader-commit.txt` in it names the fork's commit.
+`reader-commit.txt` in it names the fork's commit (with `-dirty` if its tree had changes),
+`build-info.txt` the pdf.js and other submodule commits and the polyfills' commit.
+`reader-pin.txt` (committed) names the fork commit this module expects: a release build
+refuses assets of any other commit, a debug build warns. Moving the reader forward is a
+commit of this file with the new commit. How the pieces fit, and what each one is
+trusted with: [docs/reader-stack.md](../docs/reader-stack.md).
 
 ## Licence
 

@@ -42,12 +42,24 @@ dependencies {
     testImplementation 'org.json:json:20250517'
 }
 
-// The reader's scripts are built from a zotero/reader fork with Riot's scripts, not
-// committed (riot/README.md). Without them the screen would open on a blank page.
+// The reader's assets must be the build of the reader fork commit this app pins
+// (reader-pin.txt; install-reader.sh writes reader-commit.txt beside the assets, "-dirty"
+// for a tree with changes). A release refuses anything else; a debug build only warns,
+// so the fork can be tried before the pin moves.
+def readerPin = file('reader-pin.txt')
+def readerBuilt = file('src/main/assets/reader/reader-commit.txt')
+def releasing = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
 tasks.named('preBuild') {
     doFirst {
         if (!file('src/main/assets/reader/view.html').exists()) {
-            throw new GradleException("No reader assets in riot/src/main/assets/reader: see riot/README.md")
+            throw new GradleException("No reader assets: see riot/README.md")
+        }
+        def pinned = readerPin.text.trim()
+        def built = readerBuilt.exists() ? readerBuilt.text.trim() : "(no reader-commit.txt)"
+        if (built != pinned) {
+            def problem = "Reader assets are $built, reader-pin.txt says $pinned: see riot/README.md"
+            if (releasing) throw new GradleException(problem)
+            logger.warn("warning: $problem")
         }
     }
 }
