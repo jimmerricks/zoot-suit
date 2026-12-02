@@ -12,6 +12,8 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.OpenableColumns
 import android.text.InputType
 import android.util.Log
@@ -67,6 +69,13 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
     private var initialized = false
     /** Whether the window was themed dark, to notice a device night-mode change. */
     private var nightShown = false
+    private val handler = Handler(Looper.getMainLooper())
+    /** The reader holds no rendered pages (the app stayed in the background); see onStop. */
+    private var suspended = false
+    private val suspend = Runnable {
+        suspended = true
+        bridge?.setSuspended(true)
+    }
 
     /**
      * The document's id for a look of its own (Appearance), lasting across opens: the
@@ -215,6 +224,8 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         loaded = false
         initialized = false
         webView?.let { root.removeView(it); it.destroy() }
+        // A new page renders as usual; onStop suspends it again if the app is hidden
+        suspended = false
         val view = RiotWebView(ContextThemeWrapper(this, R.style.Riot_ReaderPage))
         root.addView(view, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         webView = view
@@ -536,6 +547,40 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         if (appearance.scheme == Appearance.AUTO && isNight() != nightShown) recreate()
     }
 
+    // Memory. On Android 7 the WebView renders in the app's own process, so a page that
+    // runs out of memory ends the app; there is no renderer-gone callback to recover from.
+    // Leaving the screen keeps only the visible pages (no visible effect on return); a
+    // minute in the background drops those too, and they render again on return
+
+    override fun onStart() {
+        super.onStart()
+        handler.removeCallbacks(suspend)
+        if (suspended) {
+            suspended = false
+            bridge?.setSuspended(false)
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (isChangingConfigurations) return
+        bridge?.trimMemory()
+        handler.postDelayed(suspend, SUSPEND_AFTER_MS)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // RUNNING_LOW and _CRITICAL come while the reader is on screen
+        // (UI_HIDDEN follows onStop, which has trimmed already)
+        if (level >= TRIM_MEMORY_RUNNING_LOW && level < TRIM_MEMORY_UI_HIDDEN) bridge?.trimMemory()
+        // BACKGROUND and above come only while the app is in the background, on the list of
+        // processes to end: don't wait the minute
+        if (level >= TRIM_MEMORY_BACKGROUND && !suspended) {
+            handler.removeCallbacks(suspend)
+            suspend.run()
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         viewState?.let { outState.putString(STATE_VIEW, it.toString()) }
@@ -562,6 +607,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
     override fun onBackPressed() = back()
 
     override fun onDestroy() {
+        handler.removeCallbacks(suspend)
         if (isFinishing && ::document.isInitialized) store?.let { Sessions.close(document, it) }
         popups?.dismissAll()
         webView?.destroy()
@@ -594,6 +640,8 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
 
     companion object {
         private const val STATE_VIEW = "viewState"
+        /** As the desktop reader suspends a hidden tab (SUSPEND_WHEN_HIDDEN_AFTER). */
+        private const val SUSPEND_AFTER_MS = 60_000L
         private const val TAG = "Riot"
     }
 }

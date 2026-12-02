@@ -154,6 +154,12 @@ class ReaderBridge(
     /** EPUB: "paginated" or "scrolled"; the reader keeps the place. */
     fun setFlowMode(mode: String) = call("setFlowMode({ mode: ${JSONObject.quote(mode)} })")
 
+    /** Keep only the visible pages and drop the worker's decoded fonts and images. */
+    fun trimMemory() = call("window.trimMemory && trimMemory()")
+
+    /** true: no rendered pages at all while Riot is hidden; false: render the visible ones. */
+    fun setSuspended(suspended: Boolean) = call("window.setSuspended && setSuspended($suspended)")
+
     private fun call(js: String) = webView.evaluateJavascript(js, null)
 
     private fun b64(text: String) = Base64.encodeToString(text.toByteArray(), Base64.NO_WRAP)
