@@ -421,7 +421,7 @@ class SyncManager (
                     }
                     Log.d("zotero", "got ${this.downloaded} of ${response.totalResults} items ($scope)")
                     // a first sync's list fills as the items come: the top-level items from
-                    // the first page on, then the PDF icons, filters and note search
+                    // the first page on, then the attachment icons, filters and note search
                     val firstPage = scope == ItemScope.TOP && !shownOnce
                     if (scope != ItemScope.ALL && (firstPage || now() - shownAt >= SHOW_NEW_ITEMS_EVERY_MS)) {
                         shownAt = now()

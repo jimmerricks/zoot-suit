@@ -284,20 +284,6 @@ class Item : Parcelable {
             }
         }
     }
-
-    fun getPdfAttachment(): Item? {
-        /*
-        * If the item has a PDF attachment, this will return it.
-        * Otherwise it will return null
-        * */
-
-        for (item in attachments) {
-            if (item.isDownloadable() && item.getFileExtension() == "pdf") {
-                return item
-            }
-        }
-        return null
-    }
 }
 
 @Entity(

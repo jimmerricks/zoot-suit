@@ -3,6 +3,9 @@
 ## Unreleased
 
 Added:
+- The list shows an icon for HTML snapshots and EPUBs too, as for PDFs (on this device,
+  edited here); an item with several kinds shows one. Settings → Appearance → Attachment
+  icon sets which kind wins (PDF, then HTML snapshot, then EPUB by default).
 - A built-in reader: PDFs, EPUBs and web snapshots open in Zotero's own reader inside
   Zoot Suit (the one Zoot Suit Riot carries), with the attachment's Zotero annotations.
   Highlights, underlines and notes made there (on PDFs also text, image and ink) are

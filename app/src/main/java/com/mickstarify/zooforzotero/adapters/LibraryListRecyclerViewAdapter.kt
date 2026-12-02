@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.mickstarify.zooforzotero.LibraryActivity.ItemPages
 import com.mickstarify.zooforzotero.LibraryActivity.ItemSelection
 import com.mickstarify.zooforzotero.LibraryActivity.ListAppearance
+import com.mickstarify.zooforzotero.LibraryActivity.ListAttachment
 import com.mickstarify.zooforzotero.LibraryActivity.TagColors
 import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.AttachmentStates
 import com.mickstarify.zooforzotero.R
@@ -28,7 +29,7 @@ class LibraryListRecyclerViewAdapter(
     var items: ItemPages?,
     val listener: LibraryListInteractionListener
 ) : RecyclerView.Adapter<LibraryListRecyclerViewAdapter.ItemViewHolder>() {
-    /** Which PDFs are on this device or edited here; badges the PDF icon. */
+    /** Which attachments are on this device or edited here; badges the row's attachment icon. */
     var attachmentStates = AttachmentStates(emptySet(), emptySet())
 
     /** The items selected for a bulk action; while there are any, a tap selects. */
@@ -44,7 +45,7 @@ class LibraryListRecyclerViewAdapter(
         val imageView = view.findViewById<ImageView>(R.id.imageView_library_list_image)
         val textView_title = view.findViewById<TextView>(R.id.TextView_library_list_title)
         val textView_author = view.findViewById<TextView>(R.id.TextView_library_list_author)
-        val pdfImage = view.findViewById<ImageButton>(R.id.imageButton_library_list_attachment)
+        val attachmentImage = view.findViewById<ImageButton>(R.id.imageButton_library_list_attachment)
         val layout = view.findViewById<ConstraintLayout>(R.id.constraintLayout_library_list_item)
         /** The appearance this row's views were last set up for. */
         var styledAs: ListAppearance? = null
@@ -70,36 +71,36 @@ class LibraryListRecyclerViewAdapter(
         holder.textView_title.text = item.getTitle()
         holder.textView_author.visibility = View.VISIBLE
         bindSecondLine(holder, item)
-        val pdfAttachment = item.getPdfAttachment()
-        if (pdfAttachment != null) {
-            holder.pdfImage.visibility = View.VISIBLE
-            val key = pdfAttachment.itemKey
-            when (key) {
+        val picked = ListAttachment.pick(item, appearance.attachmentOrder)
+        if (picked != null) {
+            val (kind, attachment) = picked
+            holder.attachmentImage.visibility = View.VISIBLE
+            when (attachment.itemKey) {
                 in attachmentStates.edited -> {
-                    holder.pdfImage.setImageResource(R.drawable.pdf_edited)
-                    holder.pdfImage.contentDescription = "PDF, edited here, waiting to sync"
+                    holder.attachmentImage.setImageResource(kind.editedIcon)
+                    holder.attachmentImage.contentDescription = "${kind.label}, edited here, waiting to sync"
                 }
                 in attachmentStates.onDevice -> {
-                    holder.pdfImage.setImageResource(R.drawable.pdf_on_device)
-                    holder.pdfImage.contentDescription = "PDF, on this device"
+                    holder.attachmentImage.setImageResource(kind.onDeviceIcon)
+                    holder.attachmentImage.contentDescription = "${kind.label}, on this device"
                 }
                 else -> {
-                    holder.pdfImage.setImageResource(R.drawable.pdf_24dp)
-                    holder.pdfImage.contentDescription = "PDF"
+                    holder.attachmentImage.setImageResource(kind.icon)
+                    holder.attachmentImage.contentDescription = kind.label
                 }
             }
-            holder.pdfImage.setOnClickListener {
+            holder.attachmentImage.setOnClickListener {
                 if (selection.active) return@setOnClickListener listener.onItemSelect(item)
                 Log.d("zotero", "Open Attachment ${item.getTitle()}")
-                listener.onItemAttachmentOpen(pdfAttachment)
+                listener.onItemAttachmentOpen(attachment)
             }
-            holder.pdfImage.setOnLongClickListener {
+            holder.attachmentImage.setOnLongClickListener {
                 if (selection.active) listener.onItemSelectRange(item)
-                else listener.onItemAttachmentMenu(pdfAttachment)
+                else listener.onItemAttachmentMenu(attachment)
                 true
             }
         } else {
-            holder.pdfImage.visibility = View.GONE
+            holder.attachmentImage.visibility = View.GONE
         }
         holder.layout.setOnClickListener {
             if (selection.active) return@setOnClickListener listener.onItemSelect(item)
@@ -321,7 +322,7 @@ class LibraryListRecyclerViewAdapter(
         holder.textView_title.text = ""
         holder.textView_author.text = ""
         holder.textView_author.contentDescription = null
-        holder.pdfImage.visibility = View.GONE
+        holder.attachmentImage.visibility = View.GONE
         holder.imageView.setImageResource(R.drawable.document_24dp)
         holder.imageView.visibility = if (appearance.typeIcons) View.VISIBLE else View.GONE
         holder.layout.setOnClickListener(null)

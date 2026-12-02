@@ -16,7 +16,7 @@ import io.reactivex.rxjava3.schedulers.Schedulers
 /**
  * What the open library has on this device and what waits to sync: attachments whose
  * file is here, those edited here (the file, or annotations in the reader), and items with
- * metadata edits. Shown as the toolbar's edit count and the list's PDF icons, and read by
+ * metadata edits. Shown as the toolbar's edit count and the list's attachment icons, and read by
  * the list's filters ([current]).
  *
  * @param findEditedAttachments edited attachments that would be uploaded; blocking
@@ -68,7 +68,7 @@ class LibraryDeviceState(
 
     /**
      * Works out, off the main thread, which attachments are on the device and which have
-     * edits to sync; shows the edit count in the toolbar and both on the list's PDF icons,
+     * edits to sync; shows the edit count in the toolbar and both on the list's attachment icons,
      * and redraws the list if the filter depends on either and they changed. Then [onDone].
      */
     fun refresh(onDone: () -> Unit = {}) {

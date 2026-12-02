@@ -590,7 +590,7 @@ class LibraryActivity : AppCompatActivity(),
         super.onDestroy()
     }
 
-    /** Attachment keys whose file is on this device / has edits to sync, for the list's PDF icons. */
+    /** Attachment keys whose file is on this device / has edits to sync, for the list's attachment icons. */
     override fun showAttachmentStates(onDevice: Set<String>, edited: Set<String>) {
         libraryListViewModel.setAttachmentStates(AttachmentStates(onDevice, edited))
     }
@@ -809,7 +809,7 @@ class LibraryActivity : AppCompatActivity(),
     }
 
     /**
-     * Long-press menu for an attachment, from the library list's PDF icon and from the
+     * Long-press menu for an attachment, from the library list's attachment icon and from the
      * item view. A plain tap opens it (fetching Zotero's latest version first).
      */
     /** The actions that apply to [item]'s file as it stands (AttachmentMenu), worked out first. */

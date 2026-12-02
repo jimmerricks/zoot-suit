@@ -37,7 +37,7 @@ class SyncDetails(
             val after = listOfNotNull(
                 status.queued?.let { "Next: ${libraryName(it)}" },
                 if (status.running && status.firstSync) {
-                    "You can use the library meanwhile. Filters, PDF icons and note search fill in " +
+                    "You can use the library meanwhile. Filters, attachment icons and note search fill in " +
                             "as attachments and notes arrive."
                 } else null,
                 lastSyncedLine(lastSynced, formatTime),

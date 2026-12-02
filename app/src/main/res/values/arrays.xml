@@ -55,4 +55,23 @@
         <item>creator_year</item>
         <item>creator_year_publication</item>
     </string-array>
+
+    <!-- the row's attachment icon: an item with several kinds shows the first it has -->
+    <string-array name="list_attachment_order_entries">
+        <item>PDF, then HTML snapshot, then EPUB</item>
+        <item>PDF, then EPUB, then HTML snapshot</item>
+        <item>HTML snapshot, then PDF, then EPUB</item>
+        <item>HTML snapshot, then EPUB, then PDF</item>
+        <item>EPUB, then PDF, then HTML snapshot</item>
+        <item>EPUB, then HTML snapshot, then PDF</item>
+    </string-array>
+
+    <string-array name="list_attachment_order_values">
+        <item>pdf,html,epub</item>
+        <item>pdf,epub,html</item>
+        <item>html,pdf,epub</item>
+        <item>html,epub,pdf</item>
+        <item>epub,pdf,html</item>
+        <item>epub,html,pdf</item>
+    </string-array>
 </resources>
