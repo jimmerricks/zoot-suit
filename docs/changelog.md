@@ -34,6 +34,12 @@ Changed:
   18,000 items went from about 0.7 s to 0.1 s per 100 items written, and the whole first
   sync took about two minutes. Removing items deleted in Zotero (at a first sync, every
   item ever deleted from the library) went from seconds to a moment.
+- The built-in reader gives memory back: when you leave it, only the pages on screen
+  stay rendered, and after a minute in the background none; they render again when you
+  return. It also lets go when Android says memory is short. On Android 7 the reader's
+  page runs inside the app, so this lowers the chance of the app being ended.
+- Web snapshots keep your place when zoomed or when the window changes size (from
+  Zotero's reader).
 
 Fixed:
 - Downloading Zotero's newer version of a file you had edited on this device ("Download
