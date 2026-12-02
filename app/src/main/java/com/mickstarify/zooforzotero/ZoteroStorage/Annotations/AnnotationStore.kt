@@ -16,9 +16,19 @@ class AnnotationStore(private val database: ZoteroDatabase) {
     private val dao get() = database.db.annotationDao()
     private val gson = Gson()
 
-    /** An attachment's annotations as the reader shows them. */
+    /** An attachment's annotations, Zotero's data objects with this device's changes. */
     fun forAttachment(group: Int, parentKey: String): List<JsonObject> =
         dao.forAttachment(group, parentKey).map { parse(it.data) }
+
+    /**
+     * An attachment's annotations as the reader takes them, in document order (Zotero's
+     * sortIndex is a zero-padded string); [readOnly] marks each so. One the reader can't
+     * place (no position) is left out.
+     */
+    fun forReader(group: Int, parentKey: String, readOnly: Boolean): List<JsonObject> =
+        forAttachment(group, parentKey)
+            .mapNotNull { AnnotationItems.toReader(it, readOnly) }
+            .sortedBy { it.get("sortIndex")?.asString ?: "" }
 
     fun pending(group: Int): List<Annotation> = dao.pending(group)
 

@@ -51,10 +51,7 @@ class AnnotationProvider : ContentProvider() {
     /** The document's annotations in document order, as JSON: a new snapshot at offset 0. */
     private fun snapshot(token: String, session: AnnotationSessions.Session, from: Int): List<String> {
         if (from > 0) synchronized(snapshots) { snapshots[token] }?.let { return it }
-        val all = store.forAttachment(session.group, session.attachmentKey)
-            .mapNotNull { AnnotationItems.toReader(it, session.readOnly) }
-            .sortedBy { it.get("sortIndex")?.asString ?: "" }
-            .map { it.toString() }
+        val all = store.forReader(session.group, session.attachmentKey, session.readOnly).map { it.toString() }
         synchronized(snapshots) {
             snapshots.remove(token)
             snapshots[token] = all
