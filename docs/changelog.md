@@ -40,6 +40,12 @@ Changed:
   page runs inside the app, so this lowers the chance of the app being ended.
 - Web snapshots keep your place when zoomed or when the window changes size (from
   Zotero's reader).
+- The built-in reader's PDF engine carries fixes from Mozilla's pdf.js that Zotero's copy
+  doesn't have yet: PDFs with damaged fonts, cross-reference tables, page trees or
+  patterns no longer hang or fail to open; closing a PDF while it loads ends its work;
+  zooming no longer re-scans the page for web addresses; pinch zoom follows your fingers
+  better, and two fingers can pan without zooming. Very large images in PDFs are kept
+  at 16 megapixels on devices with less than 4 GB of memory.
 
 Fixed:
 - Downloading Zotero's newer version of a file you had edited on this device ("Download
