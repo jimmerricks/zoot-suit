@@ -76,6 +76,15 @@
             </intent-filter>
         </activity>
 
+        <!-- The built-in reader (module riot). Not exported: only the library opens it.
+             configChanges: rotation, resizing and night mode keep the page (and its
+             selection) instead of reloading the document. Themed in code (riot Appearance). -->
+        <activity
+            android:name=".Reader.AttachmentReaderActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:exported="false"
+            android:label="@string/riot_reader_label" />
+
         <!-- Annotations for Riot. call() checks the permission itself (the attributes
              don't cover call). -->
         <provider

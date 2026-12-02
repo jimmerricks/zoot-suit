@@ -1,0 +1,56 @@
+package com.mickstarify.zooforzotero.Reader
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import com.mickstarify.zooforzotero.PreferenceManager
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
+import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
+import com.mickstarify.zooforzotero.di.SingletonComponentsEntryPoint
+import com.mickstarify.zooforzotero.riot.KeptAnnotationStore
+import com.mickstarify.zooforzotero.riot.ReaderActivity
+import dagger.hilt.android.EntryPointAccessors
+
+/**
+ * The built-in reader (module riot) on one of the library's attachments: its Zotero
+ * annotations are read from and written to the database (ReaderAnnotations), uploaded at
+ * the next sync. Not exported: only the library opens it ([intent]), so its extras can be
+ * trusted as they are, with none of the token Riot needs.
+ */
+class AttachmentReaderActivity : ReaderActivity() {
+    private val group get() = intent.getIntExtra(EXTRA_GROUP, GroupInfo.NO_GROUP_ID)
+    private val attachmentKey get() = intent.getStringExtra(EXTRA_KEY)
+
+    override val keepsAnnotations get() = attachmentKey != null
+
+    override fun openStore(): KeptAnnotationStore? {
+        val key = attachmentKey ?: return null
+        val database = EntryPointAccessors.fromApplication(applicationContext, SingletonComponentsEntryPoint::class.java)
+            .getZoteroDatabase()
+        return ReaderAnnotations.open(AnnotationStore(database), group, key, intent.getBooleanExtra(EXTRA_READ_ONLY, true))
+    }
+
+    /** The attachment, wherever its file is: a look of its own survives a new download. */
+    override val documentId get() = attachmentKey?.let { "$group:$it" } ?: super.documentId
+
+    override val appearanceCarriesOver get() = PreferenceManager(this).readerAppearanceCarriesOver()
+
+    companion object {
+        private const val EXTRA_GROUP = "group"
+        private const val EXTRA_KEY = "attachmentKey"
+        private const val EXTRA_READ_ONLY = "readOnly"
+
+        /**
+         * Opens [uri] (content://, of [type]), the file of attachment [attachmentKey] in
+         * library [group]. [readOnly]: its annotations are shown, not changeable (a group's,
+         * whose edits aren't uploaded).
+         */
+        fun intent(context: Context, uri: Uri, type: String?, group: Int, attachmentKey: String, readOnly: Boolean): Intent =
+            Intent(context, AttachmentReaderActivity::class.java)
+                .setDataAndType(uri, type)
+                .putExtra(EXTRA_GROUP, group)
+                .putExtra(EXTRA_KEY, attachmentKey)
+                .putExtra(EXTRA_READ_ONLY, readOnly)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+}
