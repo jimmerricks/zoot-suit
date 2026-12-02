@@ -14,6 +14,10 @@ by Michael Johnston, forked at v4.0.0 (commit `0261040`) in October 2026. What c
 
 - Browse, search, filter and sort your library and group libraries, online or offline,
   with the full collection tree in the sidebar.
+- Read PDFs, EPUBs and web snapshots in Zotero's own reader, built in: highlight,
+  underline and add notes (on PDFs also text, image and ink), with the annotations you
+  made in Zotero shown and yours synced back to it. Contents, search, light and dark
+  page colours per file type. Or open any type in another app (Settings → Reader).
 - Edit PDFs in any PDF app that saves to the file; the next sync uploads them to Zotero
   Storage or your WebDAV server, without overwriting a newer version made elsewhere.
 - Add notes, tags and items to collections, offline too; changes made elsewhere are
@@ -61,12 +65,15 @@ To edit PDFs you need a PDF app that saves changes back to the file it opened.
 
 ## Building
 
-1. Copy `apikeys.properties.example` to `apikeys.properties` and add a Zotero OAuth
+1. The built-in reader's scripts (`riot/src/main/assets/reader/`) are built separately
+   and not in this repository; see [riot/README.md](riot/README.md). The build stops
+   without them.
+2. Copy `apikeys.properties.example` to `apikeys.properties` and add a Zotero OAuth
    key and secret from [zotero.org/oauth/apps](https://www.zotero.org/oauth/apps).
    Without them, sign-in works with an API key only.
-2. `./gradlew assembleDebug` builds `se.jmwhite.zootsuit.debug`, which installs beside the
+3. `./gradlew assembleDebug` builds `se.jmwhite.zootsuit.debug`, which installs beside the
    release app.
-3. `./gradlew assembleRelease` signs with the keystore named in `keystore.properties`
+4. `./gradlew assembleRelease` signs with the keystore named in `keystore.properties`
    (or in the file `$KEYSTORE_PROPERTIES` points to): keys `storeFile`,
    `storePassword`, `keyAlias`, `keyPassword`. Without it the APK is unsigned.
 
@@ -84,7 +91,8 @@ Android version, device, and whether you use WebDAV or Zotero File Storage.
 - **Licence:** GPLv3, see [LICENSE](LICENSE). Upstream ships no licence file; its
   author states GPLv3 in its terms of use.
   The item-type icons come from Zotero under the AGPLv3, which section 13 of the GPLv3
-  lets this app combine with; they stay under the AGPLv3.
+  lets this app combine with; they stay under the AGPLv3. So does the built-in reader
+  (`riot/`): Zotero's reader and the screen around it are AGPLv3.
 - [Privacy policy](https://jimmerricks.github.io/zoot-suit/privacy-policy.html)
 - [Terms of use](https://jimmerricks.github.io/zoot-suit/terms-of-use.html)
 
@@ -96,3 +104,6 @@ Android version, device, and whether you use WebDAV or Zotero File Storage.
 - Item-type and attachment icons: Zotero 7's, from
   [zotero/zotero](https://github.com/zotero/zotero/tree/main/chrome/skin/default/zotero/item-type)
   (Corporation for Digital Scholarship, AGPLv3), converted to Android vector drawables
+- The reader: [zotero/reader](https://github.com/zotero/reader) (Corporation for
+  Digital Scholarship, AGPLv3), with [pdf.js](https://github.com/mozilla/pdf.js)
+  (Apache-2.0) and [epub.js](https://github.com/futurepress/epub.js) (BSD-2-Clause)

@@ -3,6 +3,19 @@
 ## Unreleased
 
 Added:
+- A built-in reader: PDFs, EPUBs and web snapshots open in Zotero's own reader inside
+  Zoot Suit (the one Zoot Suit Riot carries), with the attachment's Zotero annotations.
+  Highlights, underlines and notes made there (on PDFs also text, image and ink) are
+  kept on the device and go up at the next sync, as Riot's do; a group library's are
+  shown read-only.
+- Settings → Reader: for PDFs, EPUBs and web snapshots each, open them in Zoot Suit's
+  reader (the default) or in another app, through the chooser as before. While any of
+  them opens in the reader, a sync also fetches the library's annotations.
+- The reader keeps a look per file type: colour scheme, page colour and EPUB layout set
+  in one PDF apply to every PDF, not to EPUBs or snapshots. Settings → Reader → "Carry
+  appearance over to files of the same type" off keeps a change with that file alone;
+  the others keep their type's look. The reader's "As the app" colour scheme follows
+  Settings → Theme.
 - Annotations, for Zoot Suit Riot (the separate reader app). While Riot is installed,
   a sync of My Library also fetches the library's PDF, EPUB and snapshot annotations
   (in their own table, not with the items; installing Riot later fetches them all) and

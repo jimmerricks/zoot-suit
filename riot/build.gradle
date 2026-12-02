@@ -42,7 +42,7 @@ dependencies {
     testImplementation 'org.json:json:20250517'
 }
 
-// The reader's scripts are built from Jim's zotero/reader fork with Riot's tooling, not
+// The reader's scripts are built from a zotero/reader fork with Riot's scripts, not
 // committed (riot/README.md). Without them the screen would open on a blank page.
 tasks.named('preBuild') {
     doFirst {

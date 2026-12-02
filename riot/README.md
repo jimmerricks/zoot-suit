@@ -19,9 +19,11 @@ where it lives in Zoot Suit rather than beside it:
 ## The reader's scripts
 
 `src/main/assets/reader/` is built, not committed (the build refuses to run without
-it). It is Riot's: the `android` view of the zotero/reader fork, minified, with Riot's
-polyfills for Chrome 119 (the Galaxy Tab S2's WebView) prepended. From the Docker
-tooling's directory, after `docker compose run --rm reader-build` has built the fork:
+it). It is Riot's: the `android` view of a zotero/reader fork (touch text selection,
+handles and magnifier, insets for the bars), minified, with Riot's polyfills for Chrome
+119 (the Galaxy Tab S2's WebView) prepended. Riot and the fork aren't published yet.
+With the Docker tooling both are built with, after `docker compose run --rm reader-build`
+has built the fork:
 
 ```bash
 docker compose run --rm -e DEST=/zoot-suit/riot/src/main/assets/reader reader-build scripts/install-reader.sh

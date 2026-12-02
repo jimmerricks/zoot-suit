@@ -18,6 +18,12 @@ larger work behind them.
 - **Tested on a real device.** So far the app is tested on emulators (Android 7.0, 14
   and 16).
 
+- **The built-in reader.** Zotero's reader, built in from Zoot Suit Riot, has been
+  tested on emulators only (it needs WebView 113 or newer to run; the Tab S2's is 119).
+  Its source and the reader fork it is built from have to be published with a release
+  (AGPLv3). Riot itself either stays a separate app for documents from other apps or
+  is retired: to decide.
+
 ## Open work
 
 Smaller items, none blocking a release:
