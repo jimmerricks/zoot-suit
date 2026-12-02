@@ -57,7 +57,7 @@ class InMemoryItemSource(
         val state = if (filter.needsDeviceState) deviceState() else DeviceState()
         val pdfItems = if (filter.pdfOnDevice) owningItems(lib, state.pdfOnDevice) else emptySet()
         val htmlItems = if (filter.htmlOnDevice) owningItems(lib, state.htmlOnDevice) else emptySet()
-        val editedItems = if (filter.editedHere) owningItems(lib, state.edited) + state.itemEdits else emptySet()
+        val editedItems = if (filter.editedHere) owningItems(lib, state.edited + state.annotated) + state.itemEdits else emptySet()
         return searched.filter { filter.matches(it, pdfItems, htmlItems, editedItems) }
     }
 

@@ -8,6 +8,9 @@ Added:
   Highlights, underlines and notes made there (on PDFs also text, image and ink) are
   kept on the device and go up at the next sync, as Riot's do; a group library's are
   shown read-only.
+  An attachment with annotations waiting to sync gets the list's "edited here" PDF icon
+  and counts for the "Edits waiting to sync" filter, and the sync button's dot follows
+  each save in the reader.
 - Settings → Reader: for PDFs, EPUBs and web snapshots each, open them in Zoot Suit's
   reader (the default) or in another app, through the chooser as before. While any of
   them opens in the reader, a sync also fetches the library's annotations.

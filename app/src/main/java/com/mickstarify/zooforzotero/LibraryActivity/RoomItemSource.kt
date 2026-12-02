@@ -92,7 +92,7 @@ class RoomItemSource(
                 result = result.filter { it in owners }
             }
             if (filter.editedHere) {
-                val owners = owningItems(state.edited) + state.itemEdits
+                val owners = owningItems(state.edited + state.annotated) + state.itemEdits
                 result = result.filter { it in owners }
             }
         }

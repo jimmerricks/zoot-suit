@@ -1,5 +1,7 @@
 package com.mickstarify.zooforzotero.ZoteroStorage.Annotations
 
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Annotation
@@ -10,7 +12,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
  * the reader's saves and deletions ([save], [delete]) kept until uploaded
  * (AnnotationUploader). Each change is one transaction: the reader's saves arrive on the
  * provider's threads while a sync may write the same rows. Blocking; call off the main
- * thread.
+ * thread. The reader's changes are announced in [changes].
  */
 class AnnotationStore(private val database: ZoteroDatabase) {
     private val dao get() = database.db.annotationDao()
@@ -33,6 +35,9 @@ class AnnotationStore(private val database: ZoteroDatabase) {
     fun pending(group: Int): List<Annotation> = dao.pending(group)
 
     fun countPending(group: Int): Int = dao.countPending(group)
+
+    /** Keys of the attachments whose annotations have changes waiting to go up. */
+    fun pendingParents(group: Int): Set<String> = dao.pendingParents(group).toSet()
 
     /**
      * Zotero's copies of annotations of library [group], each with its version. One
@@ -87,7 +92,7 @@ class AnnotationStore(private val database: ZoteroDatabase) {
         }
         dao.put(rows)
         rows.size
-    }
+    }.also { changed() }
 
     /** The reader removed [keys] from the attachment [parentKey]: forgotten if never uploaded, else marked. */
     fun delete(group: Int, parentKey: String, keys: List<String>): Int = database.db.runInTransaction<Int> {
@@ -97,7 +102,7 @@ class AnnotationStore(private val database: ZoteroDatabase) {
         dao.delete(neverUploaded.map { it.key })
         dao.put(uploaded.map { it.copy(state = Annotation.DELETED) })
         rows.size
-    }
+    }.also { changed() }
 
     /**
      * Zotero took [sent] (the data object an upload was built from) for [key], now at
@@ -124,5 +129,17 @@ class AnnotationStore(private val database: ZoteroDatabase) {
     companion object {
         // below SQLite's 999 variables
         private const val KEY_CHUNK = 500
+
+        private val changed = MutableLiveData<Unit>()
+
+        /**
+         * Set after each save or deletion from a reader (the built-in one or Riot's, through
+         * the provider), so the library's edit count and PDF icons follow without waiting for
+         * the screen to come back: the reader writes on a thread of its own, which can finish
+         * after the library has resumed. Posted, so a burst of writes is seen once.
+         */
+        val changes: LiveData<Unit> get() = changed
+
+        private fun changed() = changed.postValue(Unit)
     }
 }

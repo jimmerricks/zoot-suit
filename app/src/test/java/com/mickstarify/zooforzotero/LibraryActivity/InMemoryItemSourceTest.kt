@@ -117,6 +117,12 @@ class InMemoryItemSourceTest {
     }
 
     @Test
+    fun `edits to sync include the parent of an attachment with annotation edits`() {
+        device = DeviceState(annotationEdits = 2, annotated = setOf("A-PDF"))
+        assertEquals(listOf("A"), keys(LibraryQuery(LibraryPlace.Library, filter = LibraryFilter(editedHere = true))))
+    }
+
+    @Test
     fun `trash ignores search and filter but is sorted`() {
         val query = LibraryQuery(LibraryPlace.Trash, search = "nothing", filter = LibraryFilter(tags = setOf("x")))
         assertEquals(listOf("T1", "T2"), keys(query))

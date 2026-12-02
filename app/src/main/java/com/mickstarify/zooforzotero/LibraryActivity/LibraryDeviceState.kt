@@ -15,8 +15,9 @@ import io.reactivex.rxjava3.schedulers.Schedulers
 
 /**
  * What the open library has on this device and what waits to sync: attachments whose
- * file is here, those edited here, and items with metadata edits. Shown as the toolbar's
- * edit count and the list's PDF icons, and read by the list's filters ([current]).
+ * file is here, those edited here (the file, or annotations in the reader), and items with
+ * metadata edits. Shown as the toolbar's edit count and the list's PDF icons, and read by
+ * the list's filters ([current]).
  *
  * @param findEditedAttachments edited attachments that would be uploaded; blocking
  * @param filterNeedsDeviceState whether the open list's filter depends on [current]
@@ -80,6 +81,7 @@ class LibraryDeviceState(
                 edited = findEditedAttachments().map { it.itemKey }.toSet(),
                 itemEdits = itemEdits.editedItemKeys(GroupInfo.NO_GROUP_ID),
                 annotationEdits = annotations.countPending(GroupInfo.NO_GROUP_ID),
+                annotated = annotations.pendingParents(GroupInfo.NO_GROUP_ID),
             )
         }
             .subscribeOn(Schedulers.io())
@@ -88,7 +90,7 @@ class LibraryDeviceState(
                 val changed = now != current
                 current = now
                 ui.showPendingEdits(now.edited.size + now.itemEdits.size + now.annotationEdits)
-                ui.showAttachmentStates(now.onDevice, now.edited)
+                ui.showAttachmentStates(now.onDevice, now.edited + now.annotated)
                 if (changed && filterNeedsDeviceState()) ui.redisplayItems()
                 onDone()
             }, { e ->

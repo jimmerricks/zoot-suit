@@ -20,6 +20,7 @@ import com.mickstarify.zooforzotero.ZoteroAPI.Model.Note
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncStatus
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Collection
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentLocalState
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.AttachmentCounts
@@ -635,6 +636,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         followDownloads()
         // the empty list's button: clears whatever it named, search and filter alike
         observe(libraryListViewModel.getOnClearFilterRequested()) { clearSearchAndFilter() }
+        // a reader's annotation edits: the edit count and the PDF's icon
+        observe(AnnotationStore.changes) { if (library.isLoaded()) parts.deviceState.refresh() }
     }
 
     private val observers = mutableListOf<() -> Unit>()

@@ -59,6 +59,10 @@ interface AnnotationDao {
     @Query("SELECT COUNT(*) FROM Annotation WHERE `group` = :group AND state != ${Annotation.SYNCED}")
     fun countPending(group: Int): Int
 
+    /** The attachments with annotations waiting to go up. */
+    @Query("SELECT DISTINCT parentKey FROM Annotation WHERE `group` = :group AND state != ${Annotation.SYNCED}")
+    fun pendingParents(group: Int): List<String>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun put(annotations: List<Annotation>)
 
