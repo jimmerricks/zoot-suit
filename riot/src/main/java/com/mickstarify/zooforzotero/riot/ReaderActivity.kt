@@ -1,6 +1,7 @@
 package com.mickstarify.zooforzotero.riot
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -362,6 +363,21 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         put("touchTextSelection", "reader")
         // PDF: the first page starts below the bars and the last ends above them
         put("contentInsets", contentInsets())
+        // PDF: larger images are downscaled to this once, when decoded (reader fork)
+        put("maxImageArea", maxImageArea())
+    }
+
+    /**
+     * Pixels an image in a PDF may keep: 16 MP (64 MB decoded) below 4 GB of RAM (the Tab
+     * S2 has 2.8), 32 MP above. Without a limit pdf.js keeps images up to the largest
+     * canvas Chromium allows, hundreds of megapixels; a page is drawn at 5 MP at most
+     * on mobile, so the cap shows only at deep zoom into a large scan. Only with the
+     * pdf.js fork, which downscales without a full-size copy first (mozilla 2d9bc3762)
+     */
+    private fun maxImageArea(): Int {
+        val memory = ActivityManager.MemoryInfo()
+        (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
+        return if (memory.totalMem < 4L * 1024 * 1024 * 1024) 4096 * 4096 else 8192 * 4096
     }
 
     /** The bars' cover of the page (Chrome.pageInsets) in the page's CSS px. */
