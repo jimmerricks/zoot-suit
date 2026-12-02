@@ -278,7 +278,7 @@ class LibraryItemEdits(
                 // offline is said once by the sync that follows
                 val problems = listOfNotNull(
                     itemEditProblems(result).takeIf { result.hasProblems },
-                    annotationProblems(annotationResult),
+                    annotationResult.problems(),
                 )
                 if (problems.isNotEmpty()) {
                     ui.createErrorAlert("Some edits weren't synced", problems.joinToString("\n\n")) {}
@@ -290,18 +290,6 @@ class LibraryItemEdits(
                 onDone()
             })
     }
-
-    private fun annotationProblems(result: AnnotationUploader.Result): String? = listOfNotNull(
-        result.orphaned.takeIf { it > 0 }?.let {
-            if (it == 1) "The attachment of 1 new annotation was deleted in Zotero; the annotation was dropped."
-            else "The attachments of $it new annotations were deleted in Zotero; the annotations were dropped."
-        },
-        result.failures.takeIf { it.isNotEmpty() }?.let { failures ->
-            "${failures.size} annotation${if (failures.size == 1) "" else "s"} couldn't be updated; " +
-                "the changes stay on this device and are tried again at the next sync.\n\n" +
-                "Details: ${failures.first().message ?: failures.first()}"
-        },
-    ).joinToString("\n\n").ifEmpty { null }
 
     private fun itemEditProblems(result: ItemEditUploader.Result): String = listOfNotNull(
         result.gone.takeIf { it > 0 }?.let {

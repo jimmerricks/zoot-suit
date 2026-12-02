@@ -49,6 +49,10 @@ interface AnnotationDao {
     @Query("SELECT * FROM Annotation WHERE `group` = :group AND parentKey = :parentKey AND state != ${Annotation.DELETED}")
     fun forAttachment(group: Int, parentKey: String): List<Annotation>
 
+    /** An attachment's annotations, those removed here too. */
+    @Query("SELECT * FROM Annotation WHERE `group` = :group AND parentKey = :parentKey")
+    fun allForAttachment(group: Int, parentKey: String): List<Annotation>
+
     @Query("SELECT * FROM Annotation WHERE `key` IN (:keys)")
     fun byKeys(keys: List<String>): List<Annotation>
 

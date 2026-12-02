@@ -559,6 +559,25 @@ class ZoteroAPI(
 
     data class AnnotationPage(val items: List<Pair<Int, JsonObject>>, val libraryVersion: Int, val total: Int)
 
+    /** All annotations of the attachment [attachmentKey] in My Library: each one's version and "data" object. Blocking. */
+    fun getAnnotationsOf(attachmentKey: String): List<Pair<Int, JsonObject>> {
+        val all = ArrayList<Pair<Int, JsonObject>>()
+        while (true) {
+            val response = shortTimeoutService.getChildItemsOfType(userID, attachmentKey, "annotation", all.size, ITEMS_PAGE_SIZE)
+                .blockingGet()
+            if (response.code() != 200) {
+                response.body()?.close()
+                throw Exception("Zotero server gave back code ${response.code()} for the annotations of $attachmentKey")
+            }
+            val page = Gson().fromJson(response.body()!!.string(), JsonArray::class.java)
+                .mapNotNull { it as? JsonObject }
+                .map { root -> root.get("version").asInt to root.getAsJsonObject("data") }
+            all += page
+            val total = response.headers()["Total-Results"]?.toIntOrNull() ?: all.size
+            if (page.isEmpty() || all.size >= total) return all
+        }
+    }
+
     /**
      * Changes the properties in [patch] of an item in My Library, if Zotero's copy is still
      * at [version] (ItemChangedSinceException otherwise).

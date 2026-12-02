@@ -18,6 +18,10 @@ import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroNotFoundException
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentLocalState
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentOpenCheck
 import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationSessions
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationSync
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationUploader
+import com.mickstarify.zooforzotero.ZoteroAPI.NetworkErrors
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentStorageManager
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
@@ -271,7 +275,69 @@ class LibraryAttachments(
      * unedited copy of an older version (replaced) or an edited copy of one (asks, as
      * opening does).
      */
-    fun downloadAttachmentOnly(item: Item) {
+    /**
+     * Brings [item] (My Library) and Zotero level, without a whole sync: its annotation
+     * changes go up, Zotero's annotations of it come down (those deleted there go), then
+     * its file: an edited one is uploaded, one here is checked for a newer version. A file
+     * not on this device isn't downloaded.
+     */
+    fun syncAttachment(item: Item) {
+        val annotations = AnnotationStore(zoteroDatabase)
+        Single.fromCallable {
+            val pending = annotations.pending(zoteroDB.groupID).any { it.parentKey == item.itemKey }
+            val sent = if (pending) AnnotationUploader(api(), annotations).uploadAll(item.itemKey) else AnnotationUploader.Result()
+            if (!sent.offline && AnnotationSync(context, api, annotations).wanted()) {
+                try {
+                    annotations.replaceForAttachment(zoteroDB.groupID, item.itemKey, api().getAnnotationsOf(item.itemKey))
+                } catch (e: Exception) {
+                    Log.e("zotero", "fetching the annotations of ${item.itemKey} failed: $e")
+                    return@fromCallable sent + if (NetworkErrors.isOffline(e)) AnnotationUploader.Result(offline = true)
+                    else AnnotationUploader.Result(failures = listOf(e))
+                }
+            }
+            sent
+        }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ result ->
+                onFilesChanged() // the attachment's edited mark and the edit count
+                if (result.offline) {
+                    ui.makeToastAlert("Offline: nothing synced.")
+                    return@subscribe
+                }
+                result.problems()?.let { ui.createErrorAlert("Some annotations weren't synced", it) {} }
+                val sent = when (result.uploaded) {
+                    0 -> ""
+                    1 -> "1 annotation sent. "
+                    else -> "${result.uploaded} annotations sent. "
+                }
+                syncAttachmentFile(item, sent)
+            }, { e -> Log.e("zotero", "syncing ${item.itemKey} failed: $e") })
+    }
+
+    /** [syncAttachment]'s file step; [said] leads what it reports. */
+    private fun syncAttachmentFile(item: Item, said: String) {
+        Single.fromCallable {
+            AttachmentLocalState.of(editedAttachments.currentMd5(item.itemKey), attachmentBase(item), zoteroDB.getMd5Key(item))
+        }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ state ->
+                when (state) {
+                    AttachmentLocalState.NOT_DOWNLOADED -> ui.makeToastAlert("${said}Synced; the file isn't on this device.")
+                    // uploadChanges reports the upload; a conflict is refused there, with why
+                    AttachmentLocalState.EDITED, AttachmentLocalState.CONFLICT -> {
+                        if (said.isNotEmpty()) ui.makeToastAlert(said.trim())
+                        uploadChanges(item)
+                    }
+                    AttachmentLocalState.ON_DEVICE, AttachmentLocalState.OUTDATED ->
+                        downloadAttachmentOnly(item, upToDate = "${said}Synced; the file is up to date.")
+                }
+            }, { e -> Log.e("zotero", "checking ${item.itemKey} for changes failed: $e") })
+    }
+
+    /** [upToDate]: what to say when the copy here is Zotero's latest. */
+    fun downloadAttachmentOnly(item: Item, upToDate: String = "Already on this device.") {
         if (item.data["linkMode"] == "linked_file" || item.data["linkMode"] == "linked_url") {
             ui.makeToastAlert("Linked attachments aren't stored in Zotero.")
             return
@@ -292,14 +358,14 @@ class LibraryAttachments(
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ (latest, local) ->
                 if (latest.isPresent && local != null) {
-                    downloadIfOutdated(item, latest.get(), local)
+                    downloadIfOutdated(item, latest.get(), local, upToDate)
                 } else {
                     ui.makeToastAlert("Offline: keeping the copy on this device.")
                 }
             }, { e -> Log.e("zotero", "checking for a newer version failed: $e") })
     }
 
-    private fun downloadIfOutdated(item: Item, latestMd5: String, local: LocalCopyState) {
+    private fun downloadIfOutdated(item: Item, latestMd5: String, local: LocalCopyState, upToDate: String) {
         val localMd5 = local.md5
         when (AttachmentOpenCheck.decide(local.base, latestMd5, localMd5)) {
             AttachmentOpenCheck.Action.REDOWNLOAD -> {
@@ -317,9 +383,9 @@ class LibraryAttachments(
             )
             AttachmentOpenCheck.Action.RECORD_BASE_AND_OPEN -> {
                 recordBase(item, localMd5)
-                ui.makeToastAlert("Already on this device.")
+                ui.makeToastAlert(upToDate)
             }
-            AttachmentOpenCheck.Action.OPEN -> ui.makeToastAlert("Already on this device.")
+            AttachmentOpenCheck.Action.OPEN -> ui.makeToastAlert(upToDate)
         }
     }
 

@@ -5,11 +5,14 @@ import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentLocalState
 /**
  * The actions a long press on an attachment offers: only those that do something for the
  * file as it stands, rather than all of them always ("Download" for a file already here,
- * "Upload changes" with nothing changed).
+ * "Upload changes" with nothing changed). Sync is always there in My Library: it also
+ * covers the attachment's annotations.
  */
 object AttachmentMenu {
     enum class Action(val label: String) {
         OPEN("Open"),
+        /** This attachment alone: its annotations both ways, then its file (LibraryAttachments.syncAttachment). */
+        SYNC("Sync"),
         DOWNLOAD("Download"),
         /** Fetches Zotero's version if it moved on since the copy here; else says it hasn't. */
         CHECK_NEWER("Check for a newer version"),
@@ -34,7 +37,10 @@ object AttachmentMenu {
         hasKept: Boolean = false,
     ): List<Action> {
         if (linkMode == "linked_file" || linkMode == "linked_url") return listOf(Action.OPEN)
-        return forFile(state, canUpload, canCheck) + listOfNotNull(Action.KEPT.takeIf { hasKept })
+        val actions = forFile(state, canUpload, canCheck)
+        // after Open; a group's can't be synced alone (its edits aren't uploaded)
+        return actions.take(1) + listOfNotNull(Action.SYNC.takeIf { canCheck }) + actions.drop(1) +
+            listOfNotNull(Action.KEPT.takeIf { hasKept })
     }
 
     private fun forFile(state: AttachmentLocalState, canUpload: Boolean, canCheck: Boolean): List<Action> =

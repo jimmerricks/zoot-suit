@@ -669,6 +669,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         parts.attachments.describeAttachment(attachment, onState)
     }
 
+    fun syncAttachment(attachment: Item) {
+        parts.attachments.syncAttachment(attachment)
+    }
+
     fun uploadChanges(attachment: Item) {
         parts.attachments.uploadChanges(attachment)
     }

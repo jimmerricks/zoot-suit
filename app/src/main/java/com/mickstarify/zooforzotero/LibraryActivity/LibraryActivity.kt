@@ -832,6 +832,7 @@ class LibraryActivity : AppCompatActivity(),
                 .setItems(actions.map { it.label }.toTypedArray()) { _, which ->
                     when (actions[which]) {
                         AttachmentMenu.Action.OPEN -> viewModel.openAttachment(item)
+                        AttachmentMenu.Action.SYNC -> viewModel.syncAttachment(item)
                         // each checks Zotero's version first and acts on what it finds
                         AttachmentMenu.Action.DOWNLOAD, AttachmentMenu.Action.CHECK_NEWER,
                         AttachmentMenu.Action.DOWNLOAD_NEWER, AttachmentMenu.Action.DOWNLOAD_ZOTEROS ->

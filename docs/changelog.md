@@ -3,6 +3,10 @@
 ## Unreleased
 
 Added:
+- "Sync" in an attachment's long-press menu (My Library): that attachment alone. Its
+  annotation changes go up, Zotero's annotations of it come down (those deleted there
+  go), then its file: uploaded if edited here, else checked for a newer version (one
+  not on this device isn't downloaded).
 - The list shows an icon for HTML snapshots and EPUBs too, as for PDFs (on this device,
   edited here); an item with several kinds shows one. Settings → Appearance → Attachment
   icon sets which kind wins (PDF, then HTML snapshot, then EPUB by default).

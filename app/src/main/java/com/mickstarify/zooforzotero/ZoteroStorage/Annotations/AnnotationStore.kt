@@ -121,6 +121,21 @@ class AnnotationStore(private val database: ZoteroDatabase) {
         }
     }
 
+    /**
+     * Zotero's whole list of the annotations of attachment [parentKey] ([items]): applied
+     * as [applyFromZotero] does, and those here that Zotero had (a base) but no longer
+     * has are forgotten, as a sync's deletions pass does. Ones made here and not uploaded
+     * yet stay.
+     */
+    fun replaceForAttachment(group: Int, parentKey: String, items: List<Pair<Int, JsonObject>>) {
+        database.db.runInTransaction {
+            applyFromZotero(group, items)
+            val there = items.mapNotNull { it.second.get("key")?.asString }.toSet()
+            val gone = dao.allForAttachment(group, parentKey).filter { it.base != null && it.key !in there }
+            dao.delete(gone.map { it.key })
+        }
+    }
+
     /** Gone from Zotero (deleted there or here and uploaded), or refused for good: forgotten. */
     fun forget(keys: List<String>) = keys.chunked(KEY_CHUNK).forEach { dao.delete(it) }
 

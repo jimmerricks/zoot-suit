@@ -80,6 +80,16 @@ interface ZoteroAPIService {
         @Query("limit") limit: Int
     ): Single<Response<ResponseBody>>
 
+    /* An item's children of one type (an attachment's annotations), a page from [index]. */
+    @GET("users/{user}/items/{itemKey}/children")
+    fun getChildItemsOfType(
+        @Path("user") user: String,
+        @Path("itemKey") itemKey: String,
+        @Query("itemType") itemType: String,
+        @Query("start") index: Int,
+        @Query("limit") limit: Int
+    ): Single<Response<ResponseBody>>
+
     @GET("groups/{groupID}/items/{itemKey}/children")
     fun getChildItemsForGroup(
         @Path("groupID") groupID: Int,

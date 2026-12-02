@@ -30,12 +30,26 @@ class AnnotationUploader(private val api: ZoteroAPI, private val store: Annotati
         operator fun plus(other: Result) = Result(
             uploaded + other.uploaded, orphaned + other.orphaned, failures + other.failures, offline || other.offline,
         )
+
+        /** What went wrong, for the person; null if nothing did. */
+        fun problems(): String? = listOfNotNull(
+            orphaned.takeIf { it > 0 }?.let {
+                if (it == 1) "The attachment of 1 new annotation was deleted in Zotero; the annotation was dropped."
+                else "The attachments of $it new annotations were deleted in Zotero; the annotations were dropped."
+            },
+            failures.takeIf { it.isNotEmpty() }?.let { failures ->
+                "${failures.size} annotation${if (failures.size == 1) "" else "s"} couldn't be updated; " +
+                    "the changes stay on this device and are tried again at the next sync.\n\n" +
+                    "Details: ${failures.first().message ?: failures.first()}"
+            },
+        ).joinToString("\n\n").ifEmpty { null }
     }
 
     private val gson = Gson()
 
-    fun uploadAll(): Result {
-        val pending = store.pending(GROUP)
+    /** Those of every attachment, or of the attachment [parentKey] only. */
+    fun uploadAll(parentKey: String? = null): Result {
+        val pending = store.pending(GROUP).filter { parentKey == null || it.parentKey == parentKey }
         var result = Result()
         val (removed, written) = pending.partition { it.state == Annotation.DELETED }
         try {
