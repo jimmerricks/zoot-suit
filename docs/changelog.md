@@ -60,6 +60,13 @@ Fixed:
   show the "Downloading" dialog again with nothing downloading.
 
 Security:
+- Web snapshots and EPUBs opened in the built-in reader no longer contact other sites:
+  a captured page's hints to connect early to its font or analytics hosts were still
+  acted on (the page's other requests were already blocked). The reader also refuses
+  all network loads outright, as Riot's always has.
+- A release build checks that its reader is the version this commit names, not
+  whatever was built last. How the reader's parts fit and what each is trusted with:
+  docs/reader-stack.md.
 - Riot reaches the annotations through a provider that answers only apps signed with
   the same key as Zoot Suit, and only for the document Zoot Suit opened it with (each
   opened document gets its own random token).
