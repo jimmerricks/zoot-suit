@@ -15,7 +15,8 @@
   -->
 
 <!-- Order: how the list looks first, then what's used most (the library list), then
-     syncing, the attachments and where their files sync to, signing out, and About last. -->
+     syncing, the attachments, what opens them (Reader) and where their files sync to,
+     signing out, and About last. -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -119,6 +120,40 @@
             android:key="check_md5sum_before_attachment_open"
             android:summary="Before opening a file the app has no record of downloading, compare it with Zotero's copy and offer that one if they differ. Slower for large files."
             android:title="Check files before opening" />
+    </PreferenceCategory>
+
+    <!-- the built-in reader (module riot): which attachments it opens, and how far a change
+         of a document's look reaches (PreferenceManager.opensInReader, readerAppearanceCarriesOver) -->
+    <PreferenceCategory app:iconSpaceReserved="false" android:title="Reader">
+        <ListPreference app:iconSpaceReserved="false"
+            app:defaultValue="reader"
+            app:entries="@array/open_in_entries"
+            app:entryValues="@array/open_in_values"
+            app:key="open_pdf_in"
+            app:title="Open PDFs in"
+            app:useSimpleSummaryProvider="true" />
+
+        <ListPreference app:iconSpaceReserved="false"
+            app:defaultValue="reader"
+            app:entries="@array/open_in_entries"
+            app:entryValues="@array/open_in_values"
+            app:key="open_epub_in"
+            app:title="Open EPUBs in"
+            app:useSimpleSummaryProvider="true" />
+
+        <ListPreference app:iconSpaceReserved="false"
+            app:defaultValue="reader"
+            app:entries="@array/open_in_entries"
+            app:entryValues="@array/open_in_values"
+            app:key="open_snapshot_in"
+            app:title="Open web snapshots in"
+            app:useSimpleSummaryProvider="true" />
+
+        <SwitchPreference app:iconSpaceReserved="false"
+            android:defaultValue="true"
+            android:key="reader_appearance_per_type"
+            android:summary="A change to how a file looks in the reader (colour scheme, page colour, EPUB layout) applies to every file of its type: all PDFs, all EPUBs or all web snapshots. Off: only to that file; the others keep their type's look."
+            android:title="Carry appearance over to files of the same type" />
     </PreferenceCategory>
 
     <PreferenceCategory app:iconSpaceReserved="false" android:title="WebDAV">

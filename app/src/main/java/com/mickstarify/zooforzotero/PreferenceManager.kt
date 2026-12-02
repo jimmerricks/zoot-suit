@@ -3,6 +3,7 @@ package com.mickstarify.zooforzotero
 import com.mickstarify.zooforzotero.LibraryActivity.LibraryFilter
 import com.mickstarify.zooforzotero.LibraryActivity.LibrarySearch
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
+import com.mickstarify.zooforzotero.riot.DocumentType
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
@@ -397,6 +398,26 @@ class PreferenceManager @Inject constructor(context: Context) {
         }
     }
 
+    /**
+     * Whether attachments of [type] open in the built-in reader (Settings → Reader), which
+     * shows and keeps their Zotero annotations; else in another app, through the chooser.
+     */
+    fun opensInReader(type: DocumentType): Boolean =
+        sharedPreferences.getString(openInKey(type), OPEN_IN_READER) == OPEN_IN_READER
+
+    /** Whether any type opens in the built-in reader: then annotations are synced. */
+    fun usesReader(): Boolean = DocumentType.entries.any { opensInReader(it) }
+
+    /** Whether a change to a document's look applies to every one of its type (riot Appearance). */
+    fun readerAppearanceCarriesOver(): Boolean =
+        sharedPreferences.getBoolean("reader_appearance_per_type", true)
+
+    private fun openInKey(type: DocumentType) = when (type) {
+        DocumentType.PDF -> "open_pdf_in"
+        DocumentType.EPUB -> "open_epub_in"
+        DocumentType.SNAPSHOT -> "open_snapshot_in"
+    }
+
     fun getHttpWriteTimeout(): Long {
         val s = sharedPreferences.getString("http_write_timeout", "60000")
         try {
@@ -410,6 +431,9 @@ class PreferenceManager @Inject constructor(context: Context) {
     companion object {
         val SORT_METHOD_ASCENDING = "ASCENDING"
         val SORT_METHOD_DESCENDING = "DESCENDING"
+
+        /** Settings → Reader's value for "Zoot Suit's reader" (else "other_app") */
+        const val OPEN_IN_READER = "reader"
 
         /** Every library's tag colours are stored under keys starting with this. */
         const val TAG_COLORS = "tag_colors"

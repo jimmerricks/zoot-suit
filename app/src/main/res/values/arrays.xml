@@ -23,6 +23,17 @@
         <item>dark</item>
     </string-array>
 
+    <!-- Settings → Reader: where attachments of a type open -->
+    <string-array name="open_in_entries">
+        <item>Zoot Suit\'s reader: annotations synced with Zotero</item>
+        <item>Another app</item>
+    </string-array>
+
+    <string-array name="open_in_values">
+        <item>reader</item>
+        <item>other_app</item>
+    </string-array>
+
     <string-array name="list_density_entries">
         <item>Comfortable: titles on up to two lines</item>
         <item>Compact: one-line titles, smaller rows</item>
