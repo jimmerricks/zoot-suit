@@ -6,7 +6,7 @@ import android.content.SharedPreferences
 /**
  * How a document looks: the colour scheme (the app's, light or dark), for each scheme
  * one of the reader's page themes (reader DEFAULT_THEMES; null = plain white), and an
- * EPUB's layout.
+ * EPUB's layout and zoom.
  *
  * Kept per document type: PDFs, EPUBs and snapshots each look as last set for their type.
  * With [carryOver] a change made in one document applies to every document of its type;
@@ -51,6 +51,11 @@ class Appearance(
     var epubLayout: String
         get() = read(EPUB_LAYOUT) ?: PAGES
         set(value) = write(EPUB_LAYOUT, value)
+
+    /** EPUB zoom: the reader's view-state scale, its text size (1 = the book's own) */
+    var epubScale: Double
+        get() = read(EPUB_SCALE)?.toDoubleOrNull() ?: 1.0
+        set(value) = write(EPUB_SCALE, value.toString())
 
     /** Whether pages are dark; [followed]: whether what AUTO follows is (the app's theme, say). */
     fun isNight(followed: Boolean) = when (scheme) {
@@ -98,7 +103,8 @@ class Appearance(
         private const val LIGHT_THEME = "lightTheme"
         private const val DARK_THEME = "darkTheme"
         private const val EPUB_LAYOUT = "epubLayout"
-        private val FIELDS = listOf(SCHEME, LIGHT_THEME, DARK_THEME, EPUB_LAYOUT)
+        private const val EPUB_SCALE = "epubScale"
+        private val FIELDS = listOf(SCHEME, LIGHT_THEME, DARK_THEME, EPUB_LAYOUT, EPUB_SCALE)
         /** The light page theme "none": plain white */
         private const val WHITE = "white"
         /** Ids of the documents with a look of their own, oldest first, one per line */

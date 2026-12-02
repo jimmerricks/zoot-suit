@@ -22,6 +22,16 @@ class AppearanceTest {
         assertNull(a.lightTheme)
         assertEquals("dark", a.darkTheme)
         assertEquals(Appearance.PAGES, a.epubLayout)
+        assertEquals(1.0, a.epubScale, 0.0)
+    }
+
+    @Test
+    fun epubZoomCarriesOverOrStaysWithItsDocument() {
+        look(DocumentType.EPUB, "A", carryOver = true).epubScale = 1.4
+        assertEquals(1.4, look(DocumentType.EPUB, "B", carryOver = true).epubScale, 0.0)
+        look(DocumentType.EPUB, "B", carryOver = false).epubScale = 0.8
+        assertEquals(0.8, look(DocumentType.EPUB, "B", carryOver = false).epubScale, 0.0)
+        assertEquals(1.4, look(DocumentType.EPUB, "C", carryOver = false).epubScale, 0.0)
     }
 
     @Test

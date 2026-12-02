@@ -308,7 +308,14 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
                 if (BuildConfig.DEBUG) Log.d(TAG, "deleted: ${params.optJSONArray("ids")}")
                 store?.delete(params.optJSONArray("ids").strings())
             }
-            "onChangeViewState" -> viewState = params.optJSONObject("state")
+            "onChangeViewState" -> params.optJSONObject("state")?.let { state ->
+                viewState = state
+                // An EPUB's zoom is kept like its layout (Appearance): the next one opens at it
+                if (type == DocumentType.EPUB && state.has("scale")) {
+                    val scale = state.optDouble("scale", 1.0)
+                    if (scale != appearance.epubScale) appearance.epubScale = scale
+                }
+            }
             "onChangeViewStats" -> showStats(params.optJSONObject("stats"))
             "onChangeUndoHistory" -> {
                 canUndo = params.optBoolean("canUndo")
@@ -344,8 +351,8 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         put("url", LocalContent.DOCUMENT_URL)
         put("annotations", Annotations.array(store.all()))
         val state = viewState ?: if (type == DocumentType.EPUB) JSONObject() else null
-        // The EPUB layout is a setting, not the document's: it wins over the saved state
-        if (type == DocumentType.EPUB) state?.put("flowMode", appearance.epubLayout)
+        // The EPUB layout and zoom are settings, not the document's: they win over the saved state
+        if (type == DocumentType.EPUB) state?.put("flowMode", appearance.epubLayout)?.put("scale", appearance.epubScale)
         state?.let { put("viewState", it) }
         // In the scrolled layout a sideways swipe scrolls a screen (reader fork ScrolledFlow)
         put("scrolledSwipe", true)

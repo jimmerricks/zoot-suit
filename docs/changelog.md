@@ -3,6 +3,8 @@
 ## Unreleased
 
 Added:
+- Reader: an EPUB's zoom is kept like its layout: the next EPUB opens at it (or, with
+  carry-over off, that book does).
 - "Sync" in an attachment's long-press menu (My Library): that attachment alone. Its
   annotation changes go up, Zotero's annotations of it come down (those deleted there
   go), then its file: uploaded if edited here, else checked for a newer version (one
