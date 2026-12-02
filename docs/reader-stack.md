@@ -78,7 +78,8 @@ their sources, is a release requirement (AGPL-3.0, see the roadmap).
 - **Network:** Riot has no INTERNET permission; Zoot Suit has it (it syncs). Since
   2026-12-02 the reader's WebView sets `blockNetworkLoads` in both, so the two behave
   alike. Intercepted responses are served before the block applies (checked on an
-  emulator with a PDF and two snapshots; EPUBs not yet).
+  emulator with a PDF, two snapshots and two EPUBs: a book's cover image, styles and
+  later chapters load from the file).
 - **Found in review:** a snapshot's `<link rel="preconnect">` opened a TCP connection to
   the hint's host from Zoot Suit (api34 emulator, WebView 113: an established
   connection in `/proc/net/tcp` from the app's uid). A preconnect or a DNS prefetch is
@@ -88,7 +89,8 @@ their sources, is a release requirement (AGPL-3.0, see the roadmap).
   hosts the device's address and when the page was read. **Fixed in the reader fork**
   (`78cbe940`): snapshots and EPUB sections lose their dns-prefetch, preconnect,
   prefetch, preload, modulepreload and prerender links before display. Checked after
-  the fix: no connection.
+  the fix: no connection, from a snapshot or from an EPUB chapter carrying the same
+  hints.
 - **Document frames:** snapshots and EPUB sections render in an iframe with
   `allow-scripts allow-same-origin` (needed for the dark mode, which evaluates code in
   the frame) and a CSP whose `script-src` is only `'unsafe-eval'`: the document's own
