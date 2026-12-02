@@ -501,8 +501,9 @@ class SyncManager (
 
     /**
      * The annotations pass (AnnotationSync), after the items and before the deletions,
-     * which may name annotations too. Listed only while Riot is installed. A failure is
-     * reported in the details and the sync goes on: the next one asks again. Then [next].
+     * which may name annotations too. Listed only while they are wanted (AnnotationSync).
+     * A failure is reported in the details and the sync goes on: the next one asks again.
+     * Then [next].
      */
     private fun loadAnnotations(db: ZoteroDB, next: () -> Unit) {
         val sync = annotations ?: return next()

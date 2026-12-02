@@ -1,6 +1,7 @@
 package com.mickstarify.zooforzotero.ZoteroStorage.Annotations
 
 import android.content.Context
+import com.mickstarify.zooforzotero.PreferenceManager
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroRateLimitPolicy
 import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ZoteroDB
@@ -9,22 +10,23 @@ import io.reactivex.rxjava3.schedulers.Schedulers
 
 /**
  * Fetches a library's annotations changed since the last time into AnnotationStore: its
- * own pass after the items (which leave annotations out), only while Riot is installed.
- * Without Riot the library's annotations version goes back to 0, so the first sync after
- * Riot is installed fetches them all; deletions meanwhile were applied by the item sync's
- * deletions pass, which drops annotation rows too.
+ * own pass after the items (which leave annotations out), only while something shows
+ * them: the built-in reader (Settings → Reader opens a type in it) or Riot. Otherwise the
+ * library's annotations version goes back to 0, so the first sync after either starts
+ * fetches them all; deletions meanwhile were applied by the item sync's deletions pass,
+ * which drops annotation rows too.
  */
 class AnnotationSync(
     private val context: Context,
     private val api: () -> ZoteroAPI,
     private val store: AnnotationStore,
 ) {
-    fun wanted(): Boolean = Riot.isInstalled(context)
+    fun wanted(): Boolean = PreferenceManager(context).usesReader() || Riot.isInstalled(context)
 
     /**
      * Fetches [db]'s changed annotations, reporting received of total to [onProgress] (on
      * the calling thread or the network's). Returns how many came; -1 if nothing changed
-     * or Riot isn't installed. The version is stored only once all pages are in, the
+     * or nothing shows annotations. The version is stored only once all pages are in, the
      * first page's (as for items): what changed while it paged comes next time. Blocking.
      */
     fun download(db: ZoteroDB, onProgress: (Int, Int) -> Unit = { _, _ -> }): Int {
