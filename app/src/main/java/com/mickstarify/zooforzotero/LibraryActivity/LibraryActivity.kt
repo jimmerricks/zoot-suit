@@ -502,7 +502,7 @@ class LibraryActivity : AppCompatActivity(),
 
     /**
      * The toolbar's search: Android's search field, opened by the search button, with the
-     * search on now (if any) to change. The keyboard's search key runs it (each search scans
+     * search on now (if any) selected, to replace or change. The keyboard's search key runs it (each search scans
      * the library, so not as it's typed) and closes the field; the search then narrows
      * whatever list is shown, as the subtitle says, until Back or a search for something
      * else (Settings → Library also keeps it across collections). Back or ← while the field
@@ -526,8 +526,12 @@ class LibraryActivity : AppCompatActivity(),
             override fun onMenuItemActionExpand(item: MenuItem): Boolean {
                 viewModel.warmSearchIndex()
                 fields?.isVisible = true
-                // after the field is laid out, or the text isn't shown
-                view.post { view.setQuery(viewModel.currentSearch(), false) }
+                // after the field is laid out, or the text isn't shown; selected, so that
+                // typing replaces it (a new search) and the arrows still edit it
+                view.post {
+                    view.setQuery(viewModel.currentSearch(), false)
+                    view.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)?.selectAll()
+                }
                 return true
             }
 
