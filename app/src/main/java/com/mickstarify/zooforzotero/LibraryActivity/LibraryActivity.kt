@@ -261,6 +261,7 @@ class LibraryActivity : AppCompatActivity(),
             AvailableScreens.LIBRARY_LOADING_SCREEN -> libraryLoadingScreenShown()
             AvailableScreens.LIBRARY_LISTVIEW_SCREEN -> libraryListScreenShown()
         }
+        invalidateOptionsMenu()
     }
 
     private var sidebarSelection: String? = null
@@ -438,15 +439,22 @@ class LibraryActivity : AppCompatActivity(),
         libraryListViewModel.setAttachmentStates(AttachmentStates(onDevice, edited))
     }
 
+    /**
+     * The toolbar's menu, for the whole screen (the fragments add none): nothing while the
+     * library loads, the selection's while selecting, else the library's. Rebuilt
+     * (invalidateOptionsMenu) when the screen or the mode changes.
+     */
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         super.onCreateOptionsMenu(menu)
-        menuInflater.inflate(
-            if (selecting) R.menu.library_selection else R.menu.activity_library_actionbar, menu
-        )
+        when {
+            !::viewModel.isInitialized || viewModel.screen.value != AvailableScreens.LIBRARY_LISTVIEW_SCREEN -> {}
+            selecting -> menuInflater.inflate(R.menu.library_selection, menu)
+            else -> menuInflater.inflate(R.menu.activity_library_actionbar, menu)
+        }
         return true
     }
 
-    // here rather than in onCreateOptionsMenu: LibraryListFragment re-inflates the menu after it
+    // what shows depends on the state now; onCreateOptionsMenu only picks the menu
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
         // the actions need something selected; choosing (select all, invert) stays
         menu.setGroupVisible(R.id.selection_edits, viewModel.canEditItems() && !selectedNone)

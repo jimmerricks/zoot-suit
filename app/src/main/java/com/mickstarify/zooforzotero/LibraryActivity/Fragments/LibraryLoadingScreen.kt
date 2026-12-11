@@ -2,8 +2,6 @@ package com.mickstarify.zooforzotero.LibraryActivity.Fragments
 
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ProgressBar
@@ -28,15 +26,9 @@ class LibraryLoadingScreen : Fragment() {
         return inflater.inflate(R.layout.library_loading_screen_fragment, container, false)
     }
 
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        menu.clear()
-        inflater.inflate(R.menu.library_loading_menu, menu)
-        super.onCreateOptionsMenu(menu, inflater)
-    }
-
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        super.onActivityCreated(savedInstanceState)
-        setHasOptionsMenu(true)
+    // no menu while loading: LibraryActivity.onCreateOptionsMenu
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
         viewModel =
             ViewModelProvider(requireActivity()).get(LibraryLoadingScreenViewModel::class.java)
 

@@ -4,8 +4,6 @@ import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -54,17 +52,9 @@ class LibraryListFragment : Fragment(), LibraryListInteractionListener {
         return inflater.inflate(R.layout.library_list_fragment, container, false)
     }
 
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        menu.clear()
-        inflater.inflate(
-            if (::viewModel.isInitialized && viewModel.isSelecting()) R.menu.library_selection else R.menu.activity_library_actionbar, menu
-        )
-        super.onCreateOptionsMenu(menu, inflater)
-    }
-
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        super.onActivityCreated(savedInstanceState)
-        setHasOptionsMenu(true)
+    // the toolbar's menu is the activity's (LibraryActivity.onCreateOptionsMenu)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
         viewModel = ViewModelProvider(requireActivity()).get(LibraryListViewModel::class.java)
         val recyclerView = requireView().findViewById<RecyclerView>(R.id.recyclerView)
         val adapter = LibraryListRecyclerViewAdapter(null, this)
