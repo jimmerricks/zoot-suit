@@ -120,6 +120,9 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
     /** Whether a change of appearance applies to every document of the type (Appearance). */
     protected open val appearanceCarriesOver: Boolean get() = true
 
+    /** How the reader asks its questions (open a link, go to a page, a password); see ReaderDialogs. */
+    protected open val dialogs: ReaderDialogs get() = ReaderDialogs.Framework
+
     private fun appearanceFor(type: DocumentType) = Appearance(this, type, documentId, appearanceCarriesOver)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -573,18 +576,14 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         // Schemes are case-insensitive: "HTTPS:" is a link too
         val uri = Uri.parse(url).normalizeScheme()
         if (uri.scheme !in listOf("http", "https", "mailto")) return
-        AlertDialog.Builder(this)
-            .setTitle(R.string.riot_open_link)
-            .setMessage(url)
-            .setPositiveButton(R.string.riot_open) { _, _ ->
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, uri))
-                } catch (e: ActivityNotFoundException) {
-                    Toast.makeText(this, R.string.riot_no_app, Toast.LENGTH_SHORT).show()
-                }
+        dialogs.ask(this, isNight(), getString(R.string.riot_open_link), url, null, getString(R.string.riot_open), {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(this, R.string.riot_no_app, Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            true
+        })
     }
 
     /**
@@ -607,13 +606,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             setText(if (byPercent) p.percent?.toString() else p.label)
             selectAll()
         }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.riot_go_to_page)
-            .setView(Dialogs.padded(this, field))
-            .setPositiveButton(R.string.riot_go, null)
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
-        fun go() {
+        dialogs.ask(this, isNight(), getString(R.string.riot_go_to_page), null, field, getString(R.string.riot_go), {
             val text = field.text.toString()
             val location = when {
                 byPercent -> GoTo.percent(text, p.count)
@@ -622,27 +615,21 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             }
             if (location == null) {
                 field.error = getString(R.string.riot_no_such_page)
-                return
+                false
+            } else {
+                bridge?.navigate(location)
+                true
             }
-            dialog.dismiss()
-            bridge?.navigate(location)
-        }
-        field.setOnEditorActionListener { _, _, _ -> go(); true }
-        // Set after show(), or the button closes the dialog whatever go() decides
-        dialog.setOnShowListener { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { go() } }
-        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
-        dialog.show()
+        })
     }
 
     private fun askPassword() {
         val field = EditText(this).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.riot_password_title)
-            .setView(Dialogs.padded(this, field))
-            .setPositiveButton(R.string.riot_open) { _, _ -> bridge?.enterPassword(field.text.toString()) }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
-            .setCancelable(false)
-            .show()
+        dialogs.ask(
+            this, isNight(), getString(R.string.riot_password_title), null, field, getString(R.string.riot_open),
+            onAction = { bridge?.enterPassword(field.text.toString()); true },
+            onCancel = { finish() }, cancelable = false,
+        )
     }
 
     // ---- tools ----

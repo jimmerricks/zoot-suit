@@ -61,6 +61,9 @@ class AttachmentReaderActivity : ReaderActivity() {
 
     override val appearanceCarriesOver get() = PreferenceManager(this).readerAppearanceCarriesOver()
 
+    /** Its questions laid out like the library's dialogs. */
+    override val dialogs get() = AppReaderDialogs
+
     /** The reader's "As the app" follows Settings → Theme (its window isn't AppCompat's). */
     override fun followedNight(config: Configuration) = AppTheme.isNight(this, config)
 
