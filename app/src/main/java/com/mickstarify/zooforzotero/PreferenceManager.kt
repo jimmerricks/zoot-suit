@@ -408,6 +408,16 @@ class PreferenceManager @Inject constructor(context: Context) {
     /** Whether any type opens in the built-in reader: then annotations are synced. */
     fun usesReader(): Boolean = DocumentType.entries.any { opensInReader(it) }
 
+    /** Whether reading positions are shared with Zotero (Reader/ReadingPositionSync). */
+    fun sharesReadingPositions(): Boolean =
+        sharedPreferences.getBoolean("reader_share_positions", true)
+
+    /** The version of Zotero's settings the last fetch of reading positions was as of; 0 before the first. */
+    fun getReadingPositionsVersion(): Int = sharedPreferences.getInt("reading_positions_version", 0)
+
+    fun setReadingPositionsVersion(version: Int) =
+        sharedPreferences.edit { putInt("reading_positions_version", version) }
+
     /** Whether a change to a document's look applies to every one of its type (riot Appearance). */
     fun readerAppearanceCarriesOver(): Boolean =
         sharedPreferences.getBoolean("reader_appearance_per_type", true)

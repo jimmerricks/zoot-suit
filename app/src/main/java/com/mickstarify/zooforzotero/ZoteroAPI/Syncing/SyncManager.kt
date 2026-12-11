@@ -2,6 +2,7 @@ package com.mickstarify.zooforzotero.ZoteroAPI.Syncing
 
 import android.util.Log
 import com.mickstarify.zooforzotero.PreferenceManager
+import com.mickstarify.zooforzotero.Reader.ReadingPositionSync
 import com.mickstarify.zooforzotero.ZoteroAPI.APIKeyRevokedException
 import com.mickstarify.zooforzotero.ZoteroAPI.ItemScope
 import com.mickstarify.zooforzotero.ZoteroAPI.LibraryVersionMisMatchException
@@ -44,6 +45,8 @@ import kotlinx.coroutines.withContext
  *   when the screen's logic is cleared (Back out of the app), and a cut-off item download
  *   resumes at the next start anyway (ItemsDownloadProgress).
  * @param annotations the reader's annotations, fetched after the items; null: never
+ * @param positions the reader's positions, shared with Zotero beside each complete sync;
+ *   null: never
  */
 class SyncManager(
     val zoteroAPI: ZoteroAPI,
@@ -52,6 +55,7 @@ class SyncManager(
     val syncChangeListener: OnSyncChangeListener,
     private val now: () -> Long = { System.currentTimeMillis() },
     private val annotations: AnnotationSync? = null,
+    private val positions: ReadingPositionSync? = null,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
@@ -131,6 +135,7 @@ class SyncManager(
         Log.d("zotero", "initializing sync for ${zoteroDB.groupID}")
         start(zoteroDB, initialStatus(zoteroDB, upload, StageState(StageState.Phase.RUNNING)), complete = true, upload)
         syncTagColors(zoteroDB.groupID)
+        syncReadingPositions()
     }
 
     /**
@@ -251,6 +256,25 @@ class SyncManager(
                 throw e
             } catch (e: Exception) {
                 Log.w("zotero", "tag colours of library $groupID not synced: $e")
+            }
+        }
+    }
+
+    /**
+     * The reader's positions, sent and fetched beside the sync as tag colours are: a
+     * failure (offline, say) is logged and the next sync tries again. They are the user's,
+     * not a library's, so any library's sync shares them all; Zotero sends only those
+     * changed since the last time.
+     */
+    private fun syncReadingPositions() {
+        val positions = positions ?: return
+        scope.launch {
+            try {
+                withContext(io) { positions.sync() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("zotero", "reading positions not synced: $e")
             }
         }
     }

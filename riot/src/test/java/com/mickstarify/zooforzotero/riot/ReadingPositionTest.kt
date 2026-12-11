@@ -23,6 +23,15 @@ class ReadingPositionTest {
     }
 
     @Test
+    fun `a PDF's position is the page shown, when the stats gave it`() {
+        // the view's top is the end of page 4 (kept clear for the bars), page 5 is shown
+        assertEquals(5, ReadingPosition.of(DocumentType.PDF, pdfState, shownPageIndex = 5))
+        assertEquals(4, ReadingPosition.of(DocumentType.PDF, pdfState, shownPageIndex = null))
+        // only PDFs: an EPUB's page index is a location, not its position
+        assertEquals("epubcfi(/6/8!/4/2)", ReadingPosition.of(DocumentType.EPUB, epubState, shownPageIndex = 5))
+    }
+
+    @Test
     fun `a PDF moved to another page loses its scroll in the old one, keeps its zoom`() {
         val moved = ReadingPosition.moved(DocumentType.PDF, pdfState, 20)!!
         assertEquals(20, moved.getInt("pageIndex"))
@@ -59,6 +68,8 @@ class ReadingPositionTest {
     fun `where navigate goes`() {
         assertEquals(20, ReadingPosition.location(DocumentType.PDF, 20)!!.getInt("pageIndex"))
         assertEquals("epubcfi(/6/2)", ReadingPosition.location(DocumentType.EPUB, "epubcfi(/6/2)")!!.getString("pageNumber"))
+        // the reader's own (and Zotero's) shortened form
+        assertEquals("epubcfi(/6/8!/4/52/1:0)", ReadingPosition.location(DocumentType.EPUB, "/6/8!/4/52/1:0")!!.getString("pageNumber"))
         // the reader's "_start" isn't a CFI it can go to
         assertNull(ReadingPosition.location(DocumentType.EPUB, "_start"))
         assertNull(ReadingPosition.location(DocumentType.SNAPSHOT, 50.0))

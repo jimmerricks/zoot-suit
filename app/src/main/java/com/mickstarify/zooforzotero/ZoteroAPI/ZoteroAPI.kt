@@ -5,6 +5,7 @@ import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import com.mickstarify.zooforzotero.BuildConfig
 import com.mickstarify.zooforzotero.PreferenceManager
 import com.mickstarify.zooforzotero.ZoteroAPI.Model.CollectionPOJO
@@ -90,6 +91,9 @@ private const val ITEMS_PARALLEL_REQUESTS = ZoteroRateLimitPolicy.MAX_CONCURRENT
 // they have their own pass and table (AnnotationSync), run only for the reader. Also stored with resumable download progress:
 // an offset into a differently filtered listing is meaningless.
 const val SYNC_ITEM_TYPE_FILTER = "-annotation"
+
+/** Zotero's synced reading positions: lastPageIndex_u_KEY, lastPageIndex_g123_KEY (Reader/ReadingPositionSync). */
+const val READING_POSITION_PREFIX = "lastPageIndex_"
 
 /**
  * Which items a download asks for. A first sync fetches [TOP] and then [CHILDREN], so the
@@ -357,6 +361,63 @@ class ZoteroAPI(
                 body.get("value")?.takeIf { it.isJsonArray }?.toString()
             }
             else -> throw Exception("tagColors: server responded with code ${response.code()}")
+        }
+    }
+
+    /**
+     * Zotero's reading positions (lastPageIndex_… settings) changed since settings version
+     * [since]: setting name → its value as JSON text and its version; and the version they
+     * are as of, for the next call. Other settings are left out. Blocking; throws on a
+     * network or server error.
+     */
+    fun getReadingPositions(since: Int): Pair<Map<String, Pair<String, Int>>, Int> {
+        val response = shortTimeoutService.getUserSettingsSince(userID, since).execute()
+        if (response.code() != 200) throw Exception("settings: server responded with code ${response.code()}")
+        val body = response.body() ?: throw Exception("settings: empty response")
+        val positions = body.entrySet()
+            .filter { (name, setting) -> name.startsWith(READING_POSITION_PREFIX) && setting.isJsonObject }
+            .mapNotNull { (name, setting) ->
+                val o = setting.asJsonObject
+                val value = o.get("value")?.takeIf { it.isJsonPrimitive } ?: return@mapNotNull null
+                name to (value.toString() to (o.get("version")?.asInt ?: 0))
+            }.toMap()
+        val version = response.headers()["Last-Modified-Version"]?.toIntOrNull() ?: since
+        return positions to version
+    }
+
+    /**
+     * One reading position ([setting], lastPageIndex_…): its value as JSON text and its
+     * version, or null when Zotero has none. Gives up after [timeoutMs]. Blocking; throws
+     * on a network or server error.
+     */
+    fun getReadingPosition(setting: String, timeoutMs: Long = 30_000): Pair<String, Int>? {
+        val call = shortTimeoutService.getUserSetting(userID, setting)
+        call.timeout().timeout(timeoutMs, TimeUnit.MILLISECONDS)
+        val response = call.execute()
+        return when (response.code()) {
+            404 -> null
+            200 -> {
+                val body = response.body() ?: throw Exception("$setting: empty response")
+                val value = body.get("value")?.takeIf { it.isJsonPrimitive } ?: return null
+                value.toString() to (body.get("version")?.asInt ?: 0)
+            }
+            else -> throw Exception("$setting: server responded with code ${response.code()}")
+        }
+    }
+
+    /**
+     * Sets reading position [setting] to [json] (JSON text) over the one at [version] (0:
+     * none). Returns its new version, or null if it changed in Zotero since [version]
+     * (412). Blocking; throws on a network or other server error.
+     */
+    fun putReadingPosition(setting: String, json: String, version: Int): Int? {
+        val body = JsonObject().apply { add("value", JsonParser.parseString(json)) }
+        val response = shortTimeoutService.putUserSetting(userID, setting, version, body).execute()
+        return when (response.code()) {
+            200, 204 -> response.headers()["Last-Modified-Version"]?.toIntOrNull()
+                ?: throw Exception("$setting: no version in the response")
+            412 -> null
+            else -> throw Exception("$setting: server responded with code ${response.code()}")
         }
     }
 

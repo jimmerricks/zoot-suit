@@ -14,11 +14,17 @@ import org.json.JSONObject
  * Positions are Int, String or Double here, and JSON text ([toJson]) where they are kept.
  */
 object ReadingPosition {
-    /** [state]'s position, or null when it has none. */
-    fun of(type: DocumentType, state: JSONObject?): Any? {
+    /**
+     * [state]'s position, or null when it has none. For a PDF, [shownPageIndex] when known:
+     * the page the reader's bar names (the most visible one, from its view stats). The
+     * state's own pageIndex is the page at the very top of the view, which here is the
+     * end of the page before while the top is kept clear for the bars (contentInsets):
+     * a PDF opened at page 33 would say 32, and drift back a page at each open.
+     */
+    fun of(type: DocumentType, state: JSONObject?, shownPageIndex: Int? = null): Any? {
         state ?: return null
         return when (type) {
-            DocumentType.PDF -> wholeNumber(state.opt("pageIndex"))
+            DocumentType.PDF -> shownPageIndex?.takeIf { it >= 0 } ?: wholeNumber(state.opt("pageIndex"))
             DocumentType.EPUB -> state.optString("cfi").ifEmpty { null }
             DocumentType.SNAPSHOT -> (state.opt("scrollYPercent") as? Number)?.toDouble()
         }
@@ -53,7 +59,12 @@ object ReadingPosition {
      */
     fun location(type: DocumentType, position: Any): JSONObject? = when (type) {
         DocumentType.PDF -> wholeNumber(position)?.let { JSONObject().put("pageIndex", it) }
-        DocumentType.EPUB -> (position as? String)?.takeIf { it.startsWith("epubcfi(") }?.let { JSONObject().put("pageNumber", it) }
+        // The view state's CFI is shortened (no "epubcfi(…)" around it), and so is the one
+        // Zotero keeps; navigate takes a page label unless it is wrapped (reader cfi.ts)
+        DocumentType.EPUB -> (position as? String)?.takeIf { it != EPUB_START }?.let {
+            val cfi = if (it.startsWith("epubcfi(") && it.endsWith(")")) it else "epubcfi($it)"
+            JSONObject().put("pageNumber", cfi)
+        }
         DocumentType.SNAPSHOT -> null
     }
 
@@ -78,6 +89,9 @@ object ReadingPosition {
         }
     }
 
+    /** An EPUB's state before its first mapped place: the start, no CFI to go to. */
+    private const val EPUB_START = "_start"
+
     private fun wholeNumber(value: Any?): Int? {
         val n = (value as? Number)?.toDouble() ?: return null
         return if (n == Math.floor(n) && !n.isInfinite() && n >= 0 && n <= Int.MAX_VALUE) n.toInt() else null
@@ -101,8 +115,11 @@ interface PositionStore {
      */
     fun refresh(): Any?
 
-    /** The reader's view state now. On the main thread, as it scrolls: keep it cheap. */
-    fun changed(state: JSONObject)
+    /**
+     * The reader's view state now, and its [position] (ReadingPosition.of). On the main
+     * thread, as it scrolls: keep it cheap.
+     */
+    fun changed(state: JSONObject, position: Any?)
 
     /** The screen is hidden or closing: a moment to pass the position on. */
     fun leave()

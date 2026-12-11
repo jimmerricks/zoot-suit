@@ -11,6 +11,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReadingPositionsTest {
+    private fun ReadingPositions.changedAs(type: DocumentType, group: Int, key: String, state: JSONObject) =
+        changed(group, key, state, com.mickstarify.zooforzotero.riot.ReadingPosition.of(type, state))
+
     private class FakeDao : ReadingPositionDao {
         val rows = LinkedHashMap<Pair<Int, String>, ReadingPosition>()
         override fun get(group: Int, attachmentKey: String) = rows[group to attachmentKey]
@@ -34,7 +37,7 @@ class ReadingPositionsTest {
 
     @Test
     fun `reopens where it was read here`() {
-        positions.changed(-1, "AAAAAAAA", pdf, page(7, top = 300))
+        positions.changedAs(pdf, -1, "AAAAAAAA", page(7, top = 300))
         val state = positions.opening(-1, "AAAAAAAA", pdf)!!
         assertEquals(7, state.getInt("pageIndex"))
         assertEquals(300, state.getInt("top"))
@@ -42,16 +45,16 @@ class ReadingPositionsTest {
 
     @Test
     fun `zooming isn't moving`() {
-        positions.changed(-1, "AAAAAAAA", pdf, page(7))
+        positions.changedAs(pdf, -1, "AAAAAAAA", page(7))
         clock = 2000
-        positions.changed(-1, "AAAAAAAA", pdf, page(7).put("scale", 1.5))
+        positions.changedAs(pdf, -1, "AAAAAAAA", page(7).put("scale", 1.5))
         assertEquals(1000, dao.get(-1, "AAAAAAAA")!!.movedAt)
         assertEquals(1.5, positions.opening(-1, "AAAAAAAA", pdf)!!.getDouble("scale"), 0.0)
     }
 
     @Test
     fun `Zotero's position learned after the last move here wins`() {
-        positions.changed(-1, "AAAAAAAA", pdf, page(7, top = 300))
+        positions.changedAs(pdf, -1, "AAAAAAAA", page(7, top = 300))
         clock = 2000
         assertTrue(positions.fromZotero(-1, "AAAAAAAA", "20", version = 50))
         val state = positions.opening(-1, "AAAAAAAA", pdf)!!
@@ -66,9 +69,9 @@ class ReadingPositionsTest {
     fun `a move here after Zotero's was learned wins, and is to send`() {
         positions.fromZotero(-1, "AAAAAAAA", "20", version = 50)
         clock = 2000
-        positions.changed(-1, "AAAAAAAA", pdf, page(20)) // opened at Zotero's: not a place of this device's own
+        positions.changedAs(pdf, -1, "AAAAAAAA", page(20)) // opened at Zotero's: not a place of this device's own
         clock = 3000
-        positions.changed(-1, "AAAAAAAA", pdf, page(25))
+        positions.changedAs(pdf, -1, "AAAAAAAA", page(25))
         assertEquals(25, positions.opening(-1, "AAAAAAAA", pdf)!!.getInt("pageIndex"))
         assertEquals("25", positions.pending().single().position)
     }
@@ -77,7 +80,7 @@ class ReadingPositionsTest {
     fun `opening at Zotero's position leaves nothing to send`() {
         positions.fromZotero(-1, "AAAAAAAA", "20", version = 50)
         clock = 2000
-        positions.changed(-1, "AAAAAAAA", pdf, page(20, top = 40))
+        positions.changedAs(pdf, -1, "AAAAAAAA", page(20, top = 40))
         assertTrue(positions.pending().isEmpty())
         // and from then on this device's state, scroll and all, is the one to open at
         assertEquals(40, positions.opening(-1, "AAAAAAAA", pdf)!!.getInt("top"))
@@ -98,10 +101,10 @@ class ReadingPositionsTest {
 
     @Test
     fun `sent is Zotero's, unless it moved again meanwhile`() {
-        positions.changed(-1, "AAAAAAAA", pdf, page(3))
+        positions.changedAs(pdf, -1, "AAAAAAAA", page(3))
         val sending = positions.pending().single()
         clock = 2000
-        positions.changed(-1, "AAAAAAAA", pdf, page(4))
+        positions.changedAs(pdf, -1, "AAAAAAAA", page(4))
         positions.sent(sending, version = 60)
         val row = dao.get(-1, "AAAAAAAA")!!
         assertEquals("3", row.zotero)
@@ -116,7 +119,7 @@ class ReadingPositionsTest {
     fun `a snapshot's percentage in either number form is the same place`() {
         positions.fromZotero(-1, "CCCCCCCC", "42", version = 3)
         clock = 2000
-        positions.changed(-1, "CCCCCCCC", DocumentType.SNAPSHOT, JSONObject().put("scrollYPercent", 42.0))
+        positions.changedAs(DocumentType.SNAPSHOT, -1, "CCCCCCCC", JSONObject().put("scrollYPercent", 42.0))
         assertTrue(positions.pending().isEmpty())
     }
 

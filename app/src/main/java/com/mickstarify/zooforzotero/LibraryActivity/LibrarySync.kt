@@ -2,6 +2,8 @@ package com.mickstarify.zooforzotero.LibraryActivity
 
 import android.util.Log
 import com.mickstarify.zooforzotero.PreferenceManager
+import com.mickstarify.zooforzotero.Reader.ReadingPositionSync
+import com.mickstarify.zooforzotero.Reader.ReadingPositions
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.OnSyncChangeListener
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncManager
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncStatus
@@ -61,6 +63,7 @@ class LibrarySync(
     private val syncManager: SyncManager by lazy {
         SyncManager(api(), preferences, zoteroDatabase, this,
             annotations = AnnotationSync(zoteroDatabase.context, api, AnnotationStore(zoteroDatabase)),
+            positions = ReadingPositionSync(api, ReadingPositions(zoteroDatabase.db.readingPositionDao()), preferences),
             scope = scope)
     }
 

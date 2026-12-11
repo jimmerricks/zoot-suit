@@ -90,6 +90,8 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
     /** Until when a page change is the bars' own Back or Forward (see showStats). */
     private var barsMoveUntil = 0L
     private var searchItem: MenuItem? = null
+    /** A PDF's page index as the last view stats gave it: the one the bar names. */
+    private var shownPageIndex: Int? = null
     /** Where the reader is, from the last view stats (for Go to page). */
     private var position: PagePosition? = null
     /** A PDF's page labels by page index, as the reader found them (for Go to page). */
@@ -316,6 +318,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             }
             return
         }
+        // From the state alone, as the check in refreshed(): both are the reader's own view
         openedPosition = ReadingPosition.of(type, viewState)
         viewCreated = true
         val p = Popups(this, view, b, s, readOnly)
@@ -416,7 +419,8 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             }
             "onChangeViewState" -> params.optJSONObject("state")?.let { state ->
                 viewState = state
-                positions?.changed(state)
+                // The view stats come first, so the page shown is this state's
+                positions?.changed(state, ReadingPosition.of(type, state, shownPageIndex))
                 // An EPUB's zoom is kept like its layout (Appearance): the next one opens at it
                 if (type == DocumentType.EPUB && state.has("scale")) {
                     val scale = state.optDouble("scale", 1.0)
@@ -514,6 +518,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             canGoForward = forward
             invalidateOptionsMenu()
         }
+        if (type == DocumentType.PDF) shownPageIndex = stats.optInt("pageIndex", -1).takeIf { it >= 0 }
         val p = PagePosition.from(stats, type)
         if (position?.count != p.count) invalidateOptionsMenu()
         position = p

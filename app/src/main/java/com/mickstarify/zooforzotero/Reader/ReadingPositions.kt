@@ -36,12 +36,13 @@ class ReadingPositions(
     }
 
     /**
-     * Keeps the reader's view state [state]; it moved if its position changed. In the
-     * order the reader reported them (one writer per screen).
+     * Keeps the reader's view state [state] and its [shown] position (riot
+     * ReadingPosition.of); it moved if the position changed. In the order the reader
+     * reported them (one writer per screen).
      */
-    fun changed(group: Int, attachmentKey: String, type: DocumentType, state: JSONObject) = synchronized(LOCK) {
+    fun changed(group: Int, attachmentKey: String, state: JSONObject, shown: Any?) = synchronized(LOCK) {
         val row = dao.get(group, attachmentKey) ?: ReadingPosition(group, attachmentKey)
-        val position = Position.of(type, state)?.let(Position::toJson)
+        val position = shown?.let(Position::toJson)
         val moved = !same(position, row.position)
         dao.put(row.copy(viewState = state.toString(), position = position, movedAt = if (moved) now() else row.movedAt))
     }

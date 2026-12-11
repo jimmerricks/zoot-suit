@@ -131,7 +131,8 @@
     </PreferenceCategory>
 
     <!-- the built-in reader (module riot): which attachments it opens, and how far a change
-         of a document's look reaches (PreferenceManager.opensInReader, readerAppearanceCarriesOver) -->
+         of a document's look reaches, and whether positions are shared (PreferenceManager.opensInReader,
+         readerAppearanceCarriesOver, sharesReadingPositions) -->
     <PreferenceCategory app:iconSpaceReserved="false" android:title="Reader">
         <ListPreference app:iconSpaceReserved="false"
             app:defaultValue="reader"
@@ -162,6 +163,12 @@
             android:key="reader_appearance_per_type"
             android:summary="A change to how a file looks in the reader (colour scheme, page colour, EPUB layout) applies to every file of its type: all PDFs, all EPUBs or all web snapshots. Off: only to that file; the others keep their type's look."
             android:title="Carry appearance over to files of the same type" />
+
+        <SwitchPreference app:iconSpaceReserved="false"
+            android:defaultValue="true"
+            android:key="reader_share_positions"
+            android:summary="Open a file where you last read it, here or in another Zotero app: the page (or the place in an EPUB or web snapshot) is kept in your Zotero account, as Zotero's own apps do. Off: kept on this device only."
+            android:title="Share reading positions with Zotero" />
     </PreferenceCategory>
 
     <PreferenceCategory app:iconSpaceReserved="false" android:title="WebDAV">

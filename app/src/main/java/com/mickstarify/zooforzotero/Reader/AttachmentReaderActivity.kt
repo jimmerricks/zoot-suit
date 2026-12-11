@@ -6,6 +6,8 @@ import android.content.res.Configuration
 import android.net.Uri
 import com.mickstarify.zooforzotero.AppTheme
 import com.mickstarify.zooforzotero.PreferenceManager
+import com.mickstarify.zooforzotero.SyncSetup.domain.AuthenticationStorageImpl
+import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
 import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.di.SingletonComponentsEntryPoint
@@ -18,7 +20,8 @@ import dagger.hilt.android.EntryPointAccessors
 /**
  * The built-in reader (module riot) on one of the library's attachments: its Zotero
  * annotations are read from and written to the database (ReaderAnnotations), uploaded at
- * the next sync, and it opens where it was last read (ReadingPositions). Not exported: only the library opens it ([intent]), so its extras can be
+ * the next sync, and it opens where it was last read, here or elsewhere (ReadingPositions,
+ * ReadingPositionSync). Not exported: only the library opens it ([intent]), so its extras can be
  * trusted as they are.
  */
 class AttachmentReaderActivity : ReaderActivity() {
@@ -35,10 +38,22 @@ class AttachmentReaderActivity : ReaderActivity() {
         return ReaderAnnotations.open(AnnotationStore(database), group, key, intent.getBooleanExtra(EXTRA_READ_ONLY, true))
     }
 
-    /** Where the attachment was read, kept by key: in a group library too (a place isn't an edit). */
+    /**
+     * Where the attachment was read, kept by key and shared with Zotero (ReadingPositionSync):
+     * in a group library too, a place isn't an edit.
+     */
     override fun openPositions(type: DocumentType): PositionStore? {
         val key = attachmentKey ?: return null
-        return AttachmentPositions(ReadingPositions(database.db.readingPositionDao()), group, key, type)
+        val hilt = EntryPointAccessors.fromApplication(applicationContext, SingletonComponentsEntryPoint::class.java)
+        val positions = ReadingPositions(hilt.getZoteroDatabase().db.readingPositionDao())
+        val auth = AuthenticationStorageImpl(applicationContext)
+        val sync = if (auth.hasCredentials()) {
+            val api by lazy {
+                ZoteroAPI(auth.getUserKey(), auth.getUserID(), auth.getUsername(), hilt.getAttachmentStorageManager(), hilt.getPreferences())
+            }
+            ReadingPositionSync({ api }, positions, hilt.getPreferences())
+        } else null
+        return AttachmentPositions(positions, group, key, type, sync)
     }
 
     /** The attachment, wherever its file is: a look of its own survives a new download. */

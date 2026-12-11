@@ -21,6 +21,7 @@ import retrofit2.http.Header
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -141,6 +142,29 @@ interface ZoteroAPIService {
         @Path("user") user: String,
         @Path("setting") setting: String,
     ): Call<JsonObject>
+
+    /**
+     * The user's settings changed since settings version [since] (0: all), as {name:
+     * {"value": …, "version": N}}; Last-Modified-Version is the version they are as of.
+     * Reading positions are among them, for group items too (lastPageIndex_g…).
+     */
+    @GET("users/{user}/settings")
+    fun getUserSettingsSince(
+        @Path("user") user: String,
+        @Query("since") since: Int,
+    ): Call<JsonObject>
+
+    /**
+     * Sets one of the user's settings to {"value": …}. [version] is the setting's own (0:
+     * create): 412 if it changed in Zotero since, 204 with the new Last-Modified-Version.
+     */
+    @PUT("users/{user}/settings/{setting}")
+    fun putUserSetting(
+        @Path("user") user: String,
+        @Path("setting") setting: String,
+        @Header("If-Unmodified-Since-Version") version: Int,
+        @Body body: JsonObject,
+    ): Call<Void>
 
     @GET("groups/{groupID}/settings/{setting}")
     fun getGroupSetting(
