@@ -131,6 +131,9 @@ Fixed:
   clearly leaves it, at any zoom.
 - Reader: in an EPUB's scrolled layout the magnifier over a highlight's handle showed the
   line above the one under the handle.
+- Reader: the magnifier over an EPUB highlight's handle often showed half of one line and
+  half of the next, more so with larger text, and blank page when the finger went out into
+  the margin. It now shows the whole line the highlight's end is on, and stays on its text.
 - A sync asked for while another was still sending your edits (the list pulled down again,
   the sync at startup) sent the same edits a second time alongside it, which could end in
   "Some edits weren't synced". It now waits for the first and sends whatever is left.
