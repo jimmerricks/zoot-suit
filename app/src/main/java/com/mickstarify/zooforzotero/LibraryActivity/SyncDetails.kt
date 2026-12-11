@@ -7,18 +7,19 @@ import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncStatus
 
 /**
  * What the sync dialog says of a sync: a line per stage of the sync, what comes after it
- * and when the library last finished one. Redrawn as the sync goes on. Before a sync, its
+ * and when its items were last fetched. Redrawn as the sync goes on. Before a sync, its
  * [plan] has the same lines without their state, so the dialog's text keeps its lines as
  * the sync starts and ends.
  *
  * @param libraryName "My Library" or a group's name, by library id
- * @param lastSynced when the library last finished a sync, in ms; 0 for never
+ * @param lastFetched when the library's items were last fetched, in ms; 0 for never. Stored
+ *   once a sync's item pass ends, so it says nothing of the stages after it.
  * @param formatTime a date and time as the device shows them
  */
 class SyncDetails(
     private val status: SyncStatus,
     private val libraryName: (Int) -> String,
-    private val lastSynced: Long,
+    private val lastFetched: Long,
     private val formatTime: (Long) -> String,
 ) {
     val title: String
@@ -44,14 +45,14 @@ class SyncDetails(
         get() = (status.ordered().map { (stage, _) -> label(stage) } + "" + after(true)).joinToString("\n")
 
     // what follows the stages: the library queued next, a first sync's note while it runs
-    // ([running]), the last finished sync
+    // ([running]), when the items were last fetched
     private fun after(running: Boolean): List<String> = listOfNotNull(
         status.queued?.let { "Next: ${libraryName(it)}" },
         if (running && status.firstSync) {
             "You can use the library meanwhile. Filters, attachment icons and note search fill in " +
                     "as attachments and notes arrive."
         } else null,
-        lastSyncedLine(lastSynced, formatTime),
+        lastFetchedLine(lastFetched, formatTime),
     )
 
     private fun label(stage: SyncStage) = when (stage) {
@@ -81,8 +82,8 @@ class SyncDetails(
     }
 
     companion object {
-        /** When a library last finished a sync ([lastSynced] in ms, 0 for never). */
-        fun lastSyncedLine(lastSynced: Long, formatTime: (Long) -> String) =
-            if (lastSynced > 0) "Last finished sync: ${formatTime(lastSynced)}" else "Not synced before"
+        /** When a library's items were last fetched ([lastFetched] in ms, 0 for never). */
+        fun lastFetchedLine(lastFetched: Long, formatTime: (Long) -> String) =
+            if (lastFetched > 0) "Items last fetched: ${formatTime(lastFetched)}" else "Not synced before"
     }
 }

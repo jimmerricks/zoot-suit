@@ -181,11 +181,12 @@ class SyncManager (
         } else {
             mapOf(SyncStage.ITEMS to running, SyncStage.CHILDREN to StageState())
         }
+        val annotationsStage =
+            if (annotations?.wanted() == true) mapOf(SyncStage.ANNOTATIONS to StageState()) else emptyMap()
         return SyncStatus(
-            db.groupID, first,
-            items + mapOf(SyncStage.COLLECTIONS to running, SyncStage.TRASH to running) +
-                    (if (annotations?.wanted() == true) mapOf(SyncStage.ANNOTATIONS to StageState()) else emptyMap()) +
-                    mapOf(SyncStage.DELETIONS to StageState())
+            db.groupID, first, fetchedBefore = db.getLastSyncedTimestamp(),
+            stages = items + mapOf(SyncStage.COLLECTIONS to running, SyncStage.TRASH to running) +
+                    annotationsStage + mapOf(SyncStage.DELETIONS to StageState()),
         )
     }
 
@@ -217,7 +218,7 @@ class SyncManager (
             startCompleteSync(db)
             return
         }
-        begin(SyncStatus(db.groupID, false, mapOf(
+        begin(SyncStatus(db.groupID, false, fetchedBefore = db.getLastSyncedTimestamp(), stages = mapOf(
             SyncStage.ITEMS to StageState(StageState.Phase.RUNNING), SyncStage.DELETIONS to StageState()
         )))
         this.loadItems(db)

@@ -35,6 +35,9 @@ data class StageState(
  *
  * @param queued the library a sync waits behind this one for, if any
  * @param counted a first sync's item totals were counted at its start (SyncManager)
+ * @param fetchedBefore when the library's items were last fetched as this sync began, in
+ *   ms (0: never; null: not known). The stored time changes once the item pass ends, before
+ *   the rest of the sync; the details say this one until the sync ends.
  */
 data class SyncStatus(
     val groupID: Int,
@@ -43,7 +46,11 @@ data class SyncStatus(
     val running: Boolean = true,
     val queued: Int? = null,
     val counted: Boolean = false,
+    val fetchedBefore: Long? = null,
 ) {
+    /** When the items were last fetched, for the details: as the sync began while it runs, else [stored]. */
+    fun lastFetched(stored: Long): Long = fetchedBefore?.takeIf { running } ?: stored
+
     fun with(stage: SyncStage, change: (StageState) -> StageState): SyncStatus =
         copy(stages = stages + (stage to change(stages[stage] ?: StageState())))
 

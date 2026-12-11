@@ -9,10 +9,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SyncDetailsTest {
-    private fun details(status: SyncStatus, lastSynced: Long = 0) = SyncDetails(
+    private fun details(status: SyncStatus, lastFetched: Long = 0) = SyncDetails(
         status,
         libraryName = { if (it == GroupInfo.NO_GROUP_ID) "My Library" else "Reading Group" },
-        lastSynced = lastSynced,
+        lastFetched = lastFetched,
         formatTime = { "at $it" },
     )
 
@@ -54,10 +54,10 @@ class SyncDetailsTest {
             ),
             queued = 42,
         )
-        val d = details(status, lastSynced = 7)
+        val d = details(status, lastFetched = 7)
         assertEquals("Syncing My Library", d.title)
         assertEquals(
-            "Your edits: sent\nChanged items: in progress…\n\nNext: Reading Group\nLast finished sync: at 7",
+            "Your edits: sent\nChanged items: in progress…\n\nNext: Reading Group\nItems last fetched: at 7",
             d.message
         )
     }
@@ -76,11 +76,11 @@ class SyncDetailsTest {
             GroupInfo.NO_GROUP_ID, firstSync = false, running = false,
             stages = mapOf(SyncStage.EDITS to StageState(), SyncStage.ITEMS to StageState(), SyncStage.DELETIONS to StageState()),
         )
-        val d = details(planned, lastSynced = 7)
+        val d = details(planned, lastFetched = 7)
         assertEquals("Sync My Library", d.planTitle)
-        assertEquals("Your edits\nChanged items\nDeletions in Zotero\n\nLast finished sync: at 7", d.plan)
+        assertEquals("Your edits\nChanged items\nDeletions in Zotero\n\nItems last fetched: at 7", d.plan)
         val running = planned.copy(running = true).with(SyncStage.EDITS) { StageState(Phase.RUNNING) }
-        assertEquals(d.plan.lines().size, details(running, lastSynced = 7).message.lines().size)
+        assertEquals(d.plan.lines().size, details(running, lastFetched = 7).message.lines().size)
     }
 
     @Test

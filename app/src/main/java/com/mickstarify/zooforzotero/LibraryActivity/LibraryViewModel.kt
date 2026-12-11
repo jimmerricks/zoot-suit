@@ -345,7 +345,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         libraryName = { id ->
             if (id == GroupInfo.NO_GROUP_ID) "My Library" else parts.groups.getGroupById(id)?.name ?: "a group library"
         },
-        lastSynced = library.library(status.groupID).getLastSyncedTimestamp(),
+        lastFetched = status.lastFetched(library.library(status.groupID).getLastSyncedTimestamp()),
         formatTime = ::formatTime,
     )
 

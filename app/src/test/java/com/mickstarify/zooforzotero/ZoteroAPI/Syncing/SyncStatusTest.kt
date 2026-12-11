@@ -50,4 +50,13 @@ class SyncStatusTest {
         assertNull(status(SyncStage.ITEMS to StageState(Phase.RUNNING)).percent())
         assertNull(status(SyncStage.DELETIONS to StageState(Phase.RUNNING)).percent())
     }
+
+    @Test
+    fun `a running sync says when the items were fetched before it began`() {
+        val running = SyncStatus(0, false, emptyMap(), fetchedBefore = 5)
+        // the item pass has stored a newer time; the rest of the sync still runs
+        assertEquals(5, running.lastFetched(stored = 9))
+        assertEquals(9, running.copy(running = false).lastFetched(stored = 9))
+        assertEquals(9, running.copy(fetchedBefore = null).lastFetched(stored = 9))
+    }
 }
