@@ -172,4 +172,16 @@ class AttachmentDownloadQueueTest {
         assertEquals(0, queue().state().total)
         assertEquals(false, File(file.path + ".progress").exists())
     }
+
+    @Test
+    fun `an attachment is queued once, replacing or not, and settles either way`() {
+        val q = queue()
+        val newer = a.copy(replace = true)
+        assertEquals(1, q.add(listOf(newer)))
+        assertEquals(0, q.add(listOf(a)))
+        assertEquals(listOf(newer), queue().state().pending)
+        assertEquals(newer, q.next())
+        q.settled(a)
+        assertNull(queue().state().inProgress)
+    }
 }

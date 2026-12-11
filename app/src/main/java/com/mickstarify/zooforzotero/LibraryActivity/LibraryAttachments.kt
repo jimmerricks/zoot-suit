@@ -226,10 +226,7 @@ class LibraryAttachments(
             // unedited here: Zotero's replaces it (not while it's open, so on request)
             AttachmentOpenCheck.Action.REDOWNLOAD -> ui.notify(
                 "Zotero has a newer version of \u201c$name\u201d.",
-                NoticeAction("Download") {
-                    ui.updateAttachmentDownloadProgress(0, -1)
-                    downloadAttachment(item, openWhenDone = false)
-                },
+                NoticeAction("Download") { queueDownload(item, replace = true) },
             )
             AttachmentOpenCheck.Action.ASK_EDITED_STALE -> ui.notify(
                 "\u201c$name\u201d changed in Zotero, and your copy has edits of its own.",
@@ -244,7 +241,7 @@ class LibraryAttachments(
                     !localMd5.equals(latestMd5, ignoreCase = true)
                 ) ui.notify(
                     "\u201c$name\u201d differs from Zotero's copy.",
-                    NoticeAction("Download") { keepThenDownload(item, openWhenDone = false) },
+                    NoticeAction("Download") { keepThenDownload(item) },
                 )
             }
         }
@@ -259,7 +256,7 @@ class LibraryAttachments(
                     "newer version.\n\nDownload the newer version (your copy is kept: " +
                     "long-press the attachment to find it), or keep working on your copy.",
             "Download newer", "Keep my copy", {
-                keepThenDownload(item, openWhenDone = false)
+                keepThenDownload(item)
             }, {}
         )
     }
@@ -340,10 +337,7 @@ class LibraryAttachments(
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ exists ->
-                if (exists) checkCopyHere(item, upToDate) else {
-                    ui.updateAttachmentDownloadProgress(0, -1)
-                    downloadAttachment(item, openWhenDone = false)
-                }
+                if (exists) checkCopyHere(item, upToDate) else queueDownload(item, replace = false)
             }, { e -> Log.e("zotero", "looking for ${item.itemKey} on this device failed: $e") })
     }
 
@@ -365,10 +359,7 @@ class LibraryAttachments(
     private fun downloadIfOutdated(item: Item, latestMd5: String, local: LocalCopyState, upToDate: String) {
         val localMd5 = local.md5
         when (AttachmentOpenCheck.decide(local.base, latestMd5, localMd5)) {
-            AttachmentOpenCheck.Action.REDOWNLOAD -> {
-                ui.updateAttachmentDownloadProgress(0, -1)
-                downloadAttachment(item, openWhenDone = false)
-            }
+            AttachmentOpenCheck.Action.REDOWNLOAD -> queueDownload(item, replace = true)
             AttachmentOpenCheck.Action.ASK_EDITED_STALE -> askEditedStale(item)
             AttachmentOpenCheck.Action.RECORD_BASE_AND_OPEN -> {
                 recordBase(item, localMd5)
@@ -378,7 +369,26 @@ class LibraryAttachments(
         }
     }
 
-    fun downloadAttachment(item: Item) = downloadAttachment(item, openWhenDone = true)
+    /**
+     * Downloads [item]'s file in the background (the bulk downloads' queue and worker): the
+     * sync icon turns meanwhile, and the end is said once the round is done. [replace]: over
+     * a copy that is here (Zotero's newer version; the copy is unedited, or kept first),
+     * else a file already here is left as it is.
+     */
+    fun queueDownload(item: Item, replace: Boolean) {
+        val entry = AttachmentDownloadQueue.Entry(state.currentGroup.id, item.itemKey, replace)
+        val name = item.data["filename"] ?: item.getTitle()
+        Single.fromCallable { AttachmentDownloads.enqueue(context, listOf(entry)) }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ added ->
+                ui.notify(if (added == 0) "\u201c$name\u201d is being downloaded already."
+                else "Downloading \u201c$name\u201d in the background.")
+            }, { e ->
+                Log.e("zotero", "queueing the download of ${item.itemKey} failed: $e")
+                ui.createErrorAlert("Couldn't start the download", "Details: ${e.message ?: e}") {}
+            })
+    }
 
     private val keptCopies = KeptCopies(File(context.filesDir, KeptCopies.FOLDER))
 
@@ -387,7 +397,7 @@ class LibraryAttachments(
      * of unknown origin), keeping that copy first (KeptCopies): replacing it lost the edits
      * for good. Nothing is downloaded if the copy can't be kept.
      */
-    private fun keepThenDownload(item: Item, openWhenDone: Boolean) {
+    private fun keepThenDownload(item: Item) {
         Single.fromCallable {
             keptCopies.keep(
                 item.itemKey, attachmentStorageManager.getFilenameForItem(item),
@@ -398,9 +408,8 @@ class LibraryAttachments(
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ kept ->
-                ui.notify("Your copy is kept as \"${kept.name}\".")
-                ui.updateAttachmentDownloadProgress(0, -1)
-                downloadAttachment(item, openWhenDone)
+                ui.notify("Your copy is kept as \u201c${kept.name}\u201d. Downloading Zotero's version.")
+                queueDownload(item, replace = true)
             }, { e ->
                 Log.e("zotero", "keeping ${item.itemKey}'s copy failed: $e")
                 ui.createErrorAlert("Your copy couldn't be kept",
@@ -409,12 +418,14 @@ class LibraryAttachments(
     }
 
     /**
-     * Downloads [item]'s file, then checks it ([verifyDownload]). Online, Zotero's current
-     * md5 is asked for first: the one from the last sync is stale for a file that changed
-     * in Zotero since (edited on another device, or uploaded from this one), and checking
-     * against it threw the new file away as damaged until the next sync.
+     * Downloads [item]'s file to open it, the user waiting (BusyDialog, with Cancel); then
+     * checks it ([verifyDownload]) and opens it. Downloads not to open go to the queue
+     * ([queueDownload]). Online, Zotero's current md5 is asked for first: the one from the
+     * last sync is stale for a file that changed in Zotero since (edited on another device,
+     * or uploaded from this one), and checking against it threw the new file away as
+     * damaged until the next sync.
      */
-    fun downloadAttachment(item: Item, openWhenDone: Boolean) {
+    fun downloadAttachment(item: Item) {
         if (isDownloading) {
             Log.d("zotero", "not downloading ${item.getTitle()} because i am already downloading.")
             return
@@ -426,15 +437,15 @@ class LibraryAttachments(
             .observeOn(AndroidSchedulers.mainThread())
             .doOnSubscribe { downloadDisposable = it } // cancellable while it asks
             .subscribe({ latest ->
-                startDownload(item, openWhenDone, latest.orElse("").ifEmpty { null })
+                startDownload(item, latest.orElse("").ifEmpty { null })
             }, { e ->
                 Log.e("zotero", "asking for the latest md5 failed: $e") // not expected: it falls back
-                startDownload(item, openWhenDone, null)
+                startDownload(item, null)
             })
     }
 
     /** [latestMd5]: Zotero's md5 for the file now, or null if it couldn't be asked. */
-    private fun startDownload(item: Item, openWhenDone: Boolean, latestMd5: String?) {
+    private fun startDownload(item: Item, latestMd5: String?) {
         val expected = latestMd5 ?: zoteroDB.getMd5Key(item)
         api().downloadItemRx(item, state.currentGroup.id, expected)
             .subscribeOn(Schedulers.io())
@@ -445,7 +456,7 @@ class LibraryAttachments(
                 override fun onComplete() {
                     isDownloading = false
                     ui.finishDownloadingAttachment()
-                    verifyDownload(item, openWhenDone, expected, mtime)
+                    verifyDownload(item, expected, mtime)
                 }
 
                 override fun onSubscribe(d: Disposable) {
@@ -488,10 +499,10 @@ class LibraryAttachments(
 
     /**
      * Checks a finished download against Zotero's md5 and records it (settleDownload, as a
-     * bulk download does; then its md5 and [mtime]), off the main thread; then opens it or
-     * says it's there. A damaged download is deleted and recorded nowhere.
+     * bulk download does; then its md5 and [mtime]), off the main thread; then opens it.
+     * A damaged download is deleted and recorded nowhere.
      */
-    private fun verifyDownload(item: Item, openWhenDone: Boolean, expected: String, mtime: Long) {
+    private fun verifyDownload(item: Item, expected: String, mtime: Long) {
         val group = state.currentGroup.id
         // the md5 if the file is intact, else "" (the copy is then deleted)
         Single.fromCallable {
@@ -520,11 +531,7 @@ class LibraryAttachments(
                     return@subscribe
                 }
                 onFilesChanged()
-                if (openWhenDone) {
-                    openPDF(item)
-                } else {
-                    ui.notify("Downloaded ${item.data["filename"] ?: item.getTitle()}.")
-                }
+                openPDF(item)
             }, { e ->
                 Log.e("zotero", "checking the download of ${item.itemKey} failed: $e")
                 ui.attachmentDownloadError("The downloaded file can't be read.\n\nDetails: ${e.message}")

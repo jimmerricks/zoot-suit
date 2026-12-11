@@ -25,8 +25,8 @@ private const val TAG = "AttachmentDownloads"
 /**
  * Downloads the queued attachments ([AttachmentDownloadQueue]) one after another, in the
  * background, so the app can be left meanwhile. Each file is checked against Zotero's md5
- * and recorded as the copy's base, as a download from the attachment menu is. A file
- * already on the device is skipped: bulk downloads fetch what's missing.
+ * and recorded as the copy's base, as a download to open is. A file already on the device
+ * is skipped (bulk downloads fetch what's missing) unless its entry replaces it.
  *
  * Runs only with a network (AttachmentDownloads). Offline, or stopped by Android, it asks
  * to be run again and carries on from the queue. A download goes to a temporary file
@@ -97,7 +97,7 @@ class AttachmentDownloadWorker(context: Context, params: WorkerParameters) : Cor
     private fun download(api: ZoteroAPI, entry: AttachmentDownloadQueue.Entry): Pair<Outcome, String?> {
         val item = load(entry) ?: return Outcome.SKIPPED to null // gone from the library since
         val exists = runCatching { storage.checkIfAttachmentExists(item, checkMd5 = false) }.getOrDefault(false)
-        if (exists) return Outcome.SKIPPED to null
+        if (exists && !entry.replace) return Outcome.SKIPPED to null
         queue.next()
 
         // Zotero's md5 now; the one from the last sync is stale for a file changed since

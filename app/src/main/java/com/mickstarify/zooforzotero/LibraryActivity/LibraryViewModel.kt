@@ -230,6 +230,12 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private fun reportDownloads() {
         val state = AttachmentDownloads.queue(context).takeReport() ?: return
+        // the worker records its downloads in the database only: the open library's copy
+        // of those records (the md5s an upload or a download checks against) is read again
+        if (library.isLoaded()) {
+            library.db.loadAttachmentInfoFromDatabase()
+                .subscribe({}, { Log.e("zotero", "re-reading the download records failed: $it") })
+        }
         if (state.stopped) {
             notify("Downloads stopped. ${DialogText.files(state.downloaded)} downloaded.")
         } else if (state.failed == 0) {

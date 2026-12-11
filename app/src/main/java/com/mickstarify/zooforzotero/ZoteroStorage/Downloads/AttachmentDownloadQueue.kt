@@ -12,7 +12,14 @@ import java.io.File
  */
 class AttachmentDownloadQueue(private val file: File) {
 
-    data class Entry(val group: Int, val key: String)
+    /**
+     * An attachment to download. [replace]: over the copy that is here (Zotero's newer
+     * version, asked for from the attachment menu); otherwise a file already here is
+     * skipped, as bulk downloads fetch what's missing. Lists from before it read as false.
+     */
+    data class Entry(val group: Int, val key: String, val replace: Boolean = false) {
+        fun isFor(other: Entry) = group == other.group && key == other.key
+    }
 
     enum class Outcome { DOWNLOADED, SKIPPED, FAILED }
 
@@ -74,8 +81,9 @@ class AttachmentDownloadQueue(private val file: File) {
         val state = state()
         // a new round: the last one's tally is forgotten
         val base = if (state.pending.isEmpty() && state.inProgress == null) State() else state
-        val queued = base.pending.toHashSet()
-        val added = entries.filter { queued.add(it) }
+        // one entry per attachment, whether it replaces or not
+        val queued = base.pending.mapTo(HashSet()) { it.group to it.key }
+        val added = entries.filter { queued.add(it.group to it.key) }
         rewrite(base.copy(pending = base.pending + added))
         added.size
     }
@@ -114,7 +122,7 @@ class AttachmentDownloadQueue(private val file: File) {
     /** [entry] wasn't done (offline): it stays queued, no longer in progress. */
     fun release(entry: Entry) = synchronized(LOCK) {
         val progress = progress()
-        if (progress.inProgress == entry) writeProgress(progress.copy(inProgress = null))
+        if (progress.inProgress?.isFor(entry) == true) writeProgress(progress.copy(inProgress = null))
     }
 
     /**
