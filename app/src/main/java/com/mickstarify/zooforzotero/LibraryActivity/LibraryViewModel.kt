@@ -5,8 +5,6 @@ import android.text.format.DateUtils
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import com.mickstarify.zooforzotero.common.DialogText
 import com.mickstarify.zooforzotero.SyncSetup.domain.AuthenticationStorageImpl
@@ -501,9 +499,11 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         parts.attachments.uploadAttachment(item)
     }
 
-    fun backButtonPressed() {
-        loadPriorState()
+    /** Back: the previous place in the library. False at the first place: Back is Android's then. */
+    fun backButtonPressed(): Boolean {
+        if (!loadPriorState()) return false
         refreshSidebar()
+        return true
     }
 
     override fun setCollection(collectionKey: String) {
@@ -758,24 +758,15 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         showGroups()
     }
 
-    private var doubleBackToExitPressedOnce = false
-
-    /** Back: the previous place in the library; at the top, twice within 2 s exits. */
-    private fun loadPriorState() {
+    /**
+     * Goes back to the previous place in the library; false (and nothing done) at the first.
+     * There, Back leaves the app as in any other ("Press Back again to exit" was here: Android
+     * keeps the screen as it was, so a Back too many costs nothing).
+     */
+    private fun loadPriorState(): Boolean {
         val states = navigator.states
-        // check to see if we're at the root level, the first state is a junk state, so we
-        // check at 2.
-        if (states.size <= 2) {
-            if (doubleBackToExitPressedOnce) {
-                finishLibrary()
-                return
-            }
-
-            this.doubleBackToExitPressedOnce = true
-            makeToastAlert("Press Back again to exit.")
-            Handler(Looper.getMainLooper()).postDelayed({ doubleBackToExitPressedOnce = false }, 2000)
-            return
-        }
+        // the first state is a junk state, so the first place is at 2
+        if (states.size <= 2) return false
         val oldState = states.peek()
         states.pop()
         val state = library.state
@@ -793,5 +784,6 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         } else {
             Log.e("zotero", "error unable to determine state differences!!")
         }
+        return true
     }
 }

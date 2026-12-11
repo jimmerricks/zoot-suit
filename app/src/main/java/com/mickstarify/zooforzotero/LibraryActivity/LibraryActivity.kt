@@ -87,8 +87,8 @@ class LibraryActivity : AppCompatActivity(),
 
         setContentView(R.layout.activity_library)
 
-        // Back closes the sidebar, else steps back through the library (Back twice at
-        // the top exits). A callback rather than onBackPressed(): with targetSdk 36,
+        // Back closes the sidebar, else ends the selection, else steps back through the
+        // library; at its first place, Android's Back. A callback rather than onBackPressed(): with targetSdk 36,
         // Android 16 no longer calls onBackPressed() and Back would just close the app.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -97,8 +97,11 @@ class LibraryActivity : AppCompatActivity(),
                     drawer.closeDrawer(GravityCompat.START)
                 } else if (libraryListViewModel.isSelecting()) {
                     libraryListViewModel.changeSelection { end() }
-                } else {
-                    viewModel.backButtonPressed()
+                } else if (!viewModel.backButtonPressed()) {
+                    // at the library's first place: Android's Back (leaves, keeping the screen)
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    isEnabled = true
                 }
             }
         })
