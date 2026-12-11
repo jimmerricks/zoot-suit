@@ -94,9 +94,7 @@ class ItemViewFragment : DialogFragment(),
             dismiss()
         }
 
-        requireView().findViewById<Button>(R.id.button_item_close).setOnClickListener {
-            dismiss()
-        }
+        requireView().findViewById<DialogActions>(R.id.dialog_actions).leave("Close") { dismiss() }
         requireView().findViewById<View>(R.id.row_add_tag).setOnClickListener {
             libraryViewModel.getOnItemClicked().value?.let { showAddTagDialog(it) }
         }

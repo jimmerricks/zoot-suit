@@ -1,7 +1,6 @@
 package com.mickstarify.zooforzotero.LibraryActivity
 
 import android.content.Context
-import androidx.appcompat.app.AlertDialog
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 import com.mickstarify.zooforzotero.common.ConfirmDialog
 import com.mickstarify.zooforzotero.common.DialogText
@@ -11,11 +10,7 @@ class SelectionDialogs(private val context: Context) {
 
     /** Says the library has no collections to put items in. */
     fun noCollections() {
-        AlertDialog.Builder(context)
-            .setTitle("No collections")
-            .setMessage("This library has no collections. Make them in Zotero.")
-            .setPositiveButton("OK", null)
-            .show()
+        ConfirmDialog.inform(context, "No collections", "This library has no collections. Make them in Zotero.")
     }
 
     /**

@@ -246,16 +246,14 @@ class LibraryAttachments(
 
     /** Edited here and changed in Zotero: Zotero's version (keeping this one), or this one as it is. */
     private fun askEditedStale(item: Item) {
-        ui.createYesNoPrompt(
+        ui.confirm(
             "Newer version in Zotero",
             "This file changed in Zotero after you downloaded it, and your copy has " +
                     "edits of its own. Your copy can't be uploaded without overwriting the " +
                     "newer version.\n\nDownload the newer version (your copy is kept: " +
                     "long-press the attachment to find it), or keep working on your copy.",
-            "Download newer", "Keep my copy", {
-                keepThenDownload(item)
-            }, {}
-        )
+            "Download newer",
+        ) { keepThenDownload(item) }
     }
 
     private var downloadDisposable: Disposable? = null
@@ -821,16 +819,16 @@ class LibraryAttachments(
                 val inFolder = folder.orElse(null)
                     ?.let { SelectionDialogs.deletedFromFolder(it, 1) }
                 when {
-                    edited -> ui.createYesNoPrompt(
+                    edited -> ui.confirm(
                         "Remove your edits?",
                         "This copy has edits that haven't been uploaded. Removing it loses them." +
                                 (inFolder?.let { "\n\n$it" } ?: ""),
-                        "Remove", "Cancel", delete, {}
+                        "Remove", delete,
                     )
-                    inFolder != null -> ui.createYesNoPrompt(
+                    inFolder != null -> ui.confirm(
                         "Remove from this device?",
                         "$inFolder\n\nIt stays in Zotero and can be downloaded again.",
-                        "Remove", "Cancel", delete, {}
+                        "Remove", delete,
                     )
                     else -> delete()
                 }

@@ -321,15 +321,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         commands.send { it.finish() }
     }
 
-    override fun createYesNoPrompt(
-        title: String,
-        message: String,
-        yesText: String,
-        noText: String,
-        onYesClick: () -> Unit,
-        onNoClick: () -> Unit
-    ) {
-        commands.send { it.createYesNoPrompt(title, message, yesText, noText, onYesClick, onNoClick) }
+    override fun confirm(title: String, message: String, action: String, onConfirm: () -> Unit) {
+        commands.send { it.confirm(title, message, action, onConfirm) }
     }
 
     override fun showSyncStatus(status: SyncStatus) {

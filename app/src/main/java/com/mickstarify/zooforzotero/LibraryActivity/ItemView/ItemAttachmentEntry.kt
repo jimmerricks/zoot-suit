@@ -2,6 +2,7 @@ package com.mickstarify.zooforzotero.LibraryActivity.ItemView
 
 
 import android.content.Context
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -11,13 +12,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.mickstarify.zooforzotero.LibraryActivity.ItemIcons
 import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.LibraryListViewModel
 import com.mickstarify.zooforzotero.R
+import com.mickstarify.zooforzotero.common.ConfirmDialog
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentLocalState
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 
@@ -81,17 +82,15 @@ class ItemAttachmentEntry(
             } else if (linkMode == "linked_url") {
                 filename.text = "Link: ${attachment?.getItemData("title")}"
                 layout.setOnClickListener {
-                    val url = attachment?.getItemData("url")
-                    AlertDialog.Builder(requireContext())
-                        .setTitle("Open this link?")
-                        .setMessage(url)
-                        .setPositiveButton("Open") { dialog, which ->
-                            val intent = Intent(Intent.ACTION_VIEW)
-                            intent.setData(Uri.parse(url))
-                            startActivity(intent)
+                    val url = attachment?.getItemData("url") ?: return@setOnClickListener
+                    // the same question as the reader's for a link in a document
+                    ConfirmDialog.show(requireContext(), "Open this link?", url, "Open" to {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        } catch (e: ActivityNotFoundException) {
+                            ConfirmDialog.inform(requireContext(), "No app opens this link", url)
                         }
-                        .setNegativeButton("Cancel", { _, _ -> })
-                        .show()
+                    })
                 }
             }
 

@@ -8,10 +8,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 interface LibraryScreen {
     fun notify(message: String, action: NoticeAction? = null)
     fun createErrorAlert(title: String, message: String, onClick: () -> Unit)
-    fun createYesNoPrompt(
-        title: String, message: String, yesText: String, noText: String, onYesClick: () -> Unit,
-        onNoClick: () -> Unit
-    )
+    fun confirm(title: String, message: String, action: String, onConfirm: () -> Unit)
     fun showLoadingAlertDialog(message: String)
     fun hideLoadingAlertDialog()
     fun updateAttachmentDownloadProgress(progress: Int, total: Int)

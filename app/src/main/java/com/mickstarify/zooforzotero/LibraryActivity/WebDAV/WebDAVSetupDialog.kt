@@ -1,6 +1,7 @@
 package com.mickstarify.zooforzotero.LibraryActivity.WebDAV
 
 import android.content.Context
+import com.mickstarify.zooforzotero.common.ConfirmDialog
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -211,11 +212,8 @@ class WebDAVSetupDialog(private val context: Context, private val onChanged: () 
                 before.restore()
                 connect.isEnabled = true
                 connect.setText(R.string.save_connect)
-                AlertDialog.Builder(context)
-                    .setTitle("Couldn't connect to the WebDAV server")
-                    .setMessage("Check the address, username and password.\n\nDetails: ${e.message ?: e}")
-                    .setPositiveButton("OK", null)
-                    .show()
+                ConfirmDialog.inform(context, "Couldn't connect to the WebDAV server",
+                    "Check the address, username and password.\n\nDetails: ${e.message ?: e}")
             })
     }
 

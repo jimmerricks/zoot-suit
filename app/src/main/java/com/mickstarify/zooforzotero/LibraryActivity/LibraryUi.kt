@@ -15,14 +15,12 @@ interface LibraryUi {
     /**
      * A short message at the foot of the screen (a snackbar), with [action] as its button
      * if given. For what the user should know but needn't answer: questions and failures
-     * that need reading are dialogs (createYesNoPrompt, createErrorAlert).
+     * that need reading are dialogs (confirm, createErrorAlert).
      */
     fun notify(message: String, action: NoticeAction? = null)
     fun createErrorAlert(title: String, message: String, onClick: () -> Unit)
-    fun createYesNoPrompt(
-        title: String, message: String, yesText: String, noText: String, onYesClick: () -> Unit,
-        onNoClick: () -> Unit
-    )
+    /** Asks [title]: [action] does [onConfirm]; Cancel does nothing (ConfirmDialog). */
+    fun confirm(title: String, message: String, action: String, onConfirm: () -> Unit)
     fun showLoadingAlertDialog(message: String)
     fun hideLoadingAlertDialog()
     /**

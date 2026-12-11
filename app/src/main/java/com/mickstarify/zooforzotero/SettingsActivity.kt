@@ -1,6 +1,7 @@
 package com.mickstarify.zooforzotero
 
 import android.content.Intent
+import com.mickstarify.zooforzotero.common.BusyDialog
 import com.mickstarify.zooforzotero.common.ConfirmDialog
 import com.mickstarify.zooforzotero.common.DialogText
 import android.content.SharedPreferences
@@ -12,7 +13,6 @@ import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
@@ -284,10 +284,7 @@ class SettingsActivity : AppCompatActivity() {
      * Android's "isn't responding". The process restarts when it's done.
      */
     private fun signOut() {
-        AlertDialog.Builder(this)
-            .setMessage("Signing out…")
-            .setCancelable(false)
-            .show()
+        BusyDialog(this, null).show("Signing out…")
         Thread { SignOut.signOut(this, zoteroDatabase) }.start()
     }
 

@@ -53,6 +53,7 @@ import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.LibraryListViewMo
 import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.LibraryLoadingScreenViewModel
 import com.mickstarify.zooforzotero.R
 import com.mickstarify.zooforzotero.common.BusyDialog
+import com.mickstarify.zooforzotero.common.ConfirmDialog
 import com.mickstarify.zooforzotero.SettingsActivity
 import com.mickstarify.zooforzotero.ZoteroAPI.Model.Note
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentLocalState
@@ -510,16 +511,11 @@ class LibraryActivity : AppCompatActivity(),
     }
 
     override fun createErrorAlert(title: String, message: String, onClick: () -> Unit) {
-        val alert = AlertDialog.Builder(this)
-        alert.setIcon(R.drawable.ic_error_black_24dp)
-        alert.setTitle(title)
-        alert.setMessage(message)
-        alert.setPositiveButton("OK") { _, _ -> onClick() }
-        try {
-            alert.show()
-        } catch (exception: WindowManager.BadTokenException) {
-            Log.e("zotero", "error cannot show error dialog. ${message}")
+        if (isFinishing || isDestroyed) {
+            Log.e("zotero", "cannot show \"$title\": the screen is gone")
+            return
         }
+        ConfirmDialog.inform(this, title, message, onClick)
     }
 
     lateinit var mDrawerToggle: ActionBarDrawerToggle
@@ -631,22 +627,12 @@ class LibraryActivity : AppCompatActivity(),
         uploadDialog = null
     }
 
-    override fun createYesNoPrompt(
-        title: String,
-        message: String, yesText: String, noText: String,
-        onYesClick: () -> Unit,
-        onNoClick: () -> Unit
-    ) {
-        val alert = AlertDialog.Builder(this)
-        alert.setTitle(title)
-        alert.setMessage(message)
-        alert.setPositiveButton(yesText) { _, _ -> onYesClick() }
-        alert.setNegativeButton(noText) { _, _ -> onNoClick() }
-        try {
-            alert.show()
-        } catch (exception: WindowManager.BadTokenException) {
-            Log.e("zotero", "cannot show the question \"$title\": the screen is gone")
+    override fun confirm(title: String, message: String, action: String, onConfirm: () -> Unit) {
+        if (isFinishing || isDestroyed) {
+            Log.e("zotero", "cannot ask \"$title\": the screen is gone")
+            return
         }
+        ConfirmDialog.show(this, title, message, action to onConfirm)
     }
 
     /* Is called by the fragment when an attachment is openned by the user. */
@@ -716,12 +702,12 @@ class LibraryActivity : AppCompatActivity(),
                 when (which) {
                     0 -> viewModel.openKeptCopy(item, file)
                     1 -> viewModel.shareKeptCopy(item, file)
-                    else -> createYesNoPrompt(
+                    else -> confirm(
                         "Delete this copy?",
-                        "\"${file.name}\" holds edits made on this device before Zotero's newer " +
+                        "\u201c${file.name}\u201d holds edits made on this device before Zotero's newer " +
                                 "version replaced them. Deleted, they are gone.",
-                        "Delete", "Cancel", { viewModel.deleteKeptCopy(file) }, {}
-                    )
+                        "Delete",
+                    ) { viewModel.deleteKeptCopy(file) }
                 }
             }.show()
     }
@@ -737,7 +723,7 @@ class LibraryActivity : AppCompatActivity(),
         val dialog = itemView?.dialog?.takeIf { it.isShowing }
         val host = dialog?.findViewById<View>(android.R.id.content) ?: findViewById(R.id.nav_host_fragment_container)
         val bar = Snackbar.make(host, message, if (action == null) Snackbar.LENGTH_LONG else ACTION_DURATION)
-        dialog?.findViewById<View>(R.id.button_item_close)?.let { bar.anchorView = it }
+        dialog?.findViewById<View>(R.id.dialog_actions)?.let { bar.anchorView = it }
         bar.setTextMaxLines(4)
         action?.let { bar.setAction(it.label) { _ -> it.run() } }
         bar.show()

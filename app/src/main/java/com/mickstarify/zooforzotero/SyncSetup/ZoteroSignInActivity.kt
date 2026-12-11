@@ -1,6 +1,7 @@
 package com.mickstarify.zooforzotero.SyncSetup
 
 import android.annotation.SuppressLint
+import com.mickstarify.zooforzotero.common.ConfirmDialog
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -90,12 +91,8 @@ class ZoteroSignInActivity : AppCompatActivity() {
 
     private fun showError(message: String) {
         if (errorDialog?.isShowing == true) return
-        errorDialog = AlertDialog.Builder(this)
-            .setTitle("Sign-in failed")
-            .setMessage(message)
-            .setPositiveButton("OK", null)
-            .setOnDismissListener { viewModel.handleEvent(Event.DismissError) }
-            .show()
+        errorDialog = ConfirmDialog.inform(this, "Sign-in failed", message)
+        errorDialog?.setOnDismissListener { viewModel.handleEvent(Event.DismissError) }
     }
 
     override fun onSupportNavigateUp(): Boolean {

@@ -1,6 +1,7 @@
 package com.mickstarify.zooforzotero.LibraryActivity.Notes
 
 import android.content.Context
+import com.mickstarify.zooforzotero.common.ConfirmDialog
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.WindowManager
@@ -65,12 +66,9 @@ class EditNoteDialog {
 fun editNoteAsText(context: Context, note: Note, onSave: (Note) -> Unit) {
     val text = ItemEdits.noteText(note.note)
     if (text == null) {
-        AlertDialog.Builder(context)
-            .setTitle("Edit in Zotero")
-            .setMessage("This note has formatting (such as headings, bold, links, citations or " +
+        ConfirmDialog.inform(context, "Edit in Zotero",
+            "This note has formatting (such as headings, bold, links, citations or " +
                     "images) that editing it here would remove. Edit it in Zotero instead.")
-            .setPositiveButton("OK", null)
-            .show()
         return
     }
     EditNoteDialog().show(context, text, object : onEditNoteChangeListener {
@@ -80,11 +78,8 @@ fun editNoteAsText(context: Context, note: Note, onSave: (Note) -> Unit) {
             if (noteText.trim() == text) return // unchanged
             val html = ItemEdits.editedNoteHtml(note.note, noteText)
             if (html == null) {
-                AlertDialog.Builder(context)
-                    .setTitle("The note is empty")
-                    .setMessage("An empty note isn't saved. To remove the note, delete it.")
-                    .setPositiveButton("OK", null)
-                    .show()
+                ConfirmDialog.inform(context, "The note is empty",
+                    "An empty note isn't saved. To remove the note, move it to the trash.")
                 return
             }
             onSave(Note().apply {
