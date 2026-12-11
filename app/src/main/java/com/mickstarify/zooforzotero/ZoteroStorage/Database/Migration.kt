@@ -199,3 +199,15 @@ val MIGRATION_14_15 = object : Migration(14, 15) {
         database.execSQL("CREATE INDEX IF NOT EXISTS `index_Annotation_state` ON `Annotation` (`state`)")
     }
 }
+
+/** Adds the ReadingPosition table (where attachments were read in the reader, here and in Zotero). */
+val MIGRATION_15_16 = object : Migration(15, 16) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `ReadingPosition` (`group` INTEGER NOT NULL, `attachmentKey` TEXT NOT NULL, " +
+                    "`viewState` TEXT, `position` TEXT, `movedAt` INTEGER NOT NULL, `zotero` TEXT, " +
+                    "`zoteroVersion` INTEGER NOT NULL, `zoteroSeenAt` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`group`, `attachmentKey`))"
+        )
+    }
+}

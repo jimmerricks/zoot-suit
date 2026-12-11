@@ -9,14 +9,16 @@ import com.mickstarify.zooforzotero.PreferenceManager
 import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.di.SingletonComponentsEntryPoint
+import com.mickstarify.zooforzotero.riot.DocumentType
 import com.mickstarify.zooforzotero.riot.KeptAnnotationStore
+import com.mickstarify.zooforzotero.riot.PositionStore
 import com.mickstarify.zooforzotero.riot.ReaderActivity
 import dagger.hilt.android.EntryPointAccessors
 
 /**
  * The built-in reader (module riot) on one of the library's attachments: its Zotero
  * annotations are read from and written to the database (ReaderAnnotations), uploaded at
- * the next sync. Not exported: only the library opens it ([intent]), so its extras can be
+ * the next sync, and it opens where it was last read (ReadingPositions). Not exported: only the library opens it ([intent]), so its extras can be
  * trusted as they are.
  */
 class AttachmentReaderActivity : ReaderActivity() {
@@ -25,11 +27,18 @@ class AttachmentReaderActivity : ReaderActivity() {
 
     override val keepsAnnotations get() = attachmentKey != null
 
+    private val database get() = EntryPointAccessors.fromApplication(applicationContext, SingletonComponentsEntryPoint::class.java)
+        .getZoteroDatabase()
+
     override fun openStore(): KeptAnnotationStore? {
         val key = attachmentKey ?: return null
-        val database = EntryPointAccessors.fromApplication(applicationContext, SingletonComponentsEntryPoint::class.java)
-            .getZoteroDatabase()
         return ReaderAnnotations.open(AnnotationStore(database), group, key, intent.getBooleanExtra(EXTRA_READ_ONLY, true))
+    }
+
+    /** Where the attachment was read, kept by key: in a group library too (a place isn't an edit). */
+    override fun openPositions(type: DocumentType): PositionStore? {
+        val key = attachmentKey ?: return null
+        return AttachmentPositions(ReadingPositions(database.db.readingPositionDao()), group, key, type)
     }
 
     /** The attachment, wherever its file is: a look of its own survives a new download. */

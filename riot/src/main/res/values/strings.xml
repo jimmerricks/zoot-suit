@@ -43,6 +43,7 @@
     <string name="riot_go_to_print_hint">Print page</string>
     <string name="riot_go_to_percent_hint">How far in, 0–100%</string>
     <string name="riot_no_such_page">No such page</string>
+    <string name="riot_moved_to_synced">Moved to where this was last read on another device. Go back returns.</string>
     <string name="riot_appearance">Appearance</string>
 
     <string name="riot_tool_highlight">Highlight</string>

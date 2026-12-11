@@ -32,9 +32,10 @@ import javax.inject.Singleton
         AttachmentBase::class,
         PendingItemEdit::class,
         FileHash::class,
-        Annotation::class
+        Annotation::class,
+        ReadingPosition::class
     ),
-    version = 15,
+    version = 16,
     exportSchema = true
 )
 abstract class ZoteroRoomDatabase : RoomDatabase() {
@@ -47,6 +48,7 @@ abstract class ZoteroRoomDatabase : RoomDatabase() {
     abstract fun pendingItemEditDao(): PendingItemEditDao
     abstract fun fileHashDao(): FileHashDao
     abstract fun annotationDao(): AnnotationDao
+    abstract fun readingPositionDao(): ReadingPositionDao
 }
 
 private const val VACUUM_DUE = "vacuumDue"
@@ -81,6 +83,7 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
             }
         })
         .addMigrations(MIGRATION_14_15)
+        .addMigrations(MIGRATION_15_16)
         .build()
 
     /** md5 of the file this device last downloaded/uploaded for the attachment, or null. */
@@ -109,7 +112,8 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
 
     /**
      * Forgets a group the user is no longer in: its items (their fields, creators, tags
-     * and collection links go with them), collections, download records and row, and its
+     * and collection links go with them), collections, download records, annotations,
+     * reading positions and row, and its
      * sync versions, so that rejoining it downloads it whole again. Files already
      * downloaded stay. Call off the main thread.
      */
@@ -119,6 +123,7 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
             db.collectionDao().deleteForGroup(group.id)
             db.AttachmentInfoDao().deleteForGroup(group.id)
             db.annotationDao().deleteForGroup(group.id)
+            db.readingPositionDao().deleteForGroup(group.id)
             db.groupInfoDao().delete(group)
         }
         context.deleteSharedPreferences("zoteroDB_${group.id}")
@@ -422,8 +427,10 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
     fun deleteItem(itemKey: String): Completable {
         return Completable.fromAction(Action {
             db.itemDao().deleteUsingItemKey(itemKey)
-            // deleted keys come without their type: it may be an annotation
+            // deleted keys come without their type: it may be an annotation, or an
+            // attachment read here
             db.annotationDao().delete(listOf(itemKey))
+            db.readingPositionDao().delete(listOf(itemKey))
         })
     }
 
@@ -439,6 +446,7 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
             for (chunk in itemKeys.chunked(500)) {
                 db.itemDao().deleteUsingItemKeys(chunk)
                 db.annotationDao().delete(chunk)
+                db.readingPositionDao().delete(chunk)
             }
             for (chunk in collectionKeys.chunked(500)) db.collectionDao().deleteUsingKeys(chunk)
         }

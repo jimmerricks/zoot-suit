@@ -61,6 +61,22 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
 
     /** Last view state the reader reported (page, scroll, scale), to reopen at it. */
     private var viewState: JSONObject? = null
+
+    /** Where this document was read before ([openPositions]); null: not kept. */
+    private var positions: PositionStore? = null
+    /** Whether [positions] has been asked where to open (or there is none to ask). */
+    private var positionsLoaded = false
+    /** Whether [PositionStore.refresh] is still out; the view waits for it a moment. */
+    private var refreshing = false
+    private var refreshWaitStarted = false
+    private var refreshWaitOver = false
+    private val refreshWait = Runnable {
+        refreshWaitOver = true
+        createView()
+    }
+    /** The position the view was created at, to tell whether the reader has moved since. */
+    private var openedPosition: Any? = null
+    private var viewCreated = false
     private var outline: JSONArray? = null
     private var canUndo = false
     private var canRedo = false
@@ -164,6 +180,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         chrome = Chrome(this, tools, findViewById(R.id.reader_container), root)
         chrome.onInsetsChanged = { if (initialized) bridge?.setContentInsets(contentInsets()) }
         loadStore(document, rebuilt)
+        loadPositions(rebuilt)
         startReader()
         invalidateOptionsMenu()
     }
@@ -214,6 +231,68 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         }.start()
     }
 
+    /**
+     * Where this document was read, kept across opens ([openPositions]); null: positions
+     * aren't kept here. Called once per screen on a background thread.
+     */
+    protected open fun openPositions(type: DocumentType): PositionStore? = null
+
+    /**
+     * Asks the kept positions where to open, then whether the document was read further
+     * elsewhere since ([PositionStore.refresh]). The view waits for the first; for the
+     * second only [REFRESH_WAIT_MS] once all else is ready. An answer after that moves the
+     * page, if it hasn't been moved yet: as a jump, so Go back returns. A rebuilt screen
+     * keeps its own state and asks neither.
+     */
+    private fun loadPositions(rebuilt: Boolean) {
+        Thread {
+            val store = try {
+                openPositions(type)
+            } catch (e: Exception) {
+                Log.e(TAG, "positions not available: $e")
+                null
+            }
+            val saved = if (rebuilt || store == null) null else try {
+                store.opening()
+            } catch (e: Exception) {
+                Log.e(TAG, "no position to open at: $e")
+                null
+            }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                positions = store
+                if (viewState == null) viewState = saved
+                positionsLoaded = true
+                refreshing = store != null && !rebuilt
+                createView()
+            }
+            if (store == null || rebuilt) return@Thread
+            val newer = try {
+                store.refresh()
+            } catch (e: Exception) {
+                Log.w(TAG, "position not refreshed: $e")
+                null
+            }
+            runOnUiThread { if (!isDestroyed) refreshed(newer) }
+        }.start()
+    }
+
+    private fun refreshed(newer: Any?) {
+        refreshing = false
+        handler.removeCallbacks(refreshWait)
+        if (newer != null) {
+            if (!viewCreated) {
+                viewState = ReadingPosition.moved(type, viewState, newer)
+            } else if (ReadingPosition.same(ReadingPosition.of(type, viewState), openedPosition)) {
+                ReadingPosition.location(type, newer)?.let {
+                    bridge?.navigate(it)
+                    Toast.makeText(this, R.string.riot_moved_to_synced, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        createView()
+    }
+
     private fun useStore(s: AnnotationStore) {
         store = s
         (s as? KeptAnnotationStore)?.let { kept ->
@@ -229,7 +308,16 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         val s = store ?: return
         val view = webView ?: return
         val b = bridge ?: return
-        if (!initialized) return
+        if (!initialized || !positionsLoaded) return
+        if (refreshing && !refreshWaitOver) {
+            if (!refreshWaitStarted) {
+                refreshWaitStarted = true
+                handler.postDelayed(refreshWait, REFRESH_WAIT_MS)
+            }
+            return
+        }
+        openedPosition = ReadingPosition.of(type, viewState)
+        viewCreated = true
         val p = Popups(this, view, b, s, readOnly)
         popups = p
         (view as? RiotWebView)?.onSelectionAdjusting = { p.selectionAdjusting(it) }
@@ -328,6 +416,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             }
             "onChangeViewState" -> params.optJSONObject("state")?.let { state ->
                 viewState = state
+                positions?.changed(state)
                 // An EPUB's zoom is kept like its layout (Appearance): the next one opens at it
                 if (type == DocumentType.EPUB && state.has("scale")) {
                     val scale = state.optDouble("scale", 1.0)
@@ -682,6 +771,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
     override fun onStop() {
         super.onStop()
         if (isChangingConfigurations) return
+        positions?.leave()
         bridge?.trimMemory()
         handler.postDelayed(suspend, SUSPEND_AFTER_MS)
     }
@@ -726,6 +816,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
 
     override fun onDestroy() {
         handler.removeCallbacks(suspend)
+        handler.removeCallbacks(refreshWait)
         if (isFinishing && ::document.isInitialized) store?.let { Sessions.close(document, it) }
         popups?.dismissAll()
         webView?.destroy()
@@ -762,6 +853,12 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         private const val SUSPEND_AFTER_MS = 60_000L
         /** How long after Back or Forward a page change counts as theirs (a PDF's settles in a moment) */
         private const val BARS_MOVE_MS = 1500L
+        /**
+         * How long the view waits for a position from elsewhere once all else is ready.
+         * Short: the reader's own start takes a second or two, and the network question
+         * goes out at the same time, so it is usually in by then.
+         */
+        private const val REFRESH_WAIT_MS = 1000L
         private const val TAG = "Riot"
     }
 }
