@@ -15,12 +15,8 @@ import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.view.animation.Animation
-import android.view.animation.LinearInterpolator
-import android.view.animation.RotateAnimation
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
-import android.widget.ImageView
 import android.widget.Toast
 import com.mickstarify.zooforzotero.SyncSetup.domain.AuthenticationStorageImpl
 import com.mickstarify.zooforzotero.SyncSetup.SyncSetupActivity
@@ -52,7 +48,6 @@ import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.AttachmentStates
 import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.LibraryListViewModel
 import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.LibraryLoadingScreenViewModel
 import com.mickstarify.zooforzotero.R
-import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncStatus
 import com.mickstarify.zooforzotero.SettingsActivity
 import com.mickstarify.zooforzotero.ZoteroAPI.Model.Note
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentLocalState
@@ -129,9 +124,9 @@ class LibraryActivity : AppCompatActivity(),
         viewModel.subtitle.observe(this) { showTitle() }
         libraryListViewModel.getSelection().observe(this) { showSelectionMode(it.active, it.isEmpty()) }
         viewModel.sidebar.observe(this) { showSidebar(it) }
-        viewModel.pendingEdits.observe(this) { showPendingEdits(it) }
-        viewModel.syncStatus.observe(this) { showSyncStatus(it) }
-        viewModel.downloadProgress.observe(this) { showDownloads(it) }
+        viewModel.pendingEdits.observe(this) { syncButton.showPendingEdits(it) }
+        viewModel.syncStatus.observe(this) { syncButton.showSyncStatus(it) }
+        viewModel.downloadProgress.observe(this) { syncButton.showDownloads(it) }
         libraryListViewModel.getItems().observe(this) { pages ->
             val none = pages.size == 0 && !viewModel.isListNarrowed()
             // set with the place, before its list arrives
@@ -406,151 +401,14 @@ class LibraryActivity : AppCompatActivity(),
         toolbar.postDelayed(action, resources.getInteger(android.R.integer.config_shortAnimTime).toLong())
     }
 
-    private var pendingEdits = 0
-
-    /** Edits waiting to go up: the toolbar's sync icon has a dot; its dialog lists them. */
-    fun showPendingEdits(count: Int) {
-        if (count == pendingEdits) return
-        pendingEdits = count
-        invalidateOptionsMenu()
-    }
-
-    // "Syncing n%" while a sync runs (the turning icon's tooltip), else null; in place of the edit count
-    private var syncLabel: String? = null
-    // "Downloading 3 of 12" while bulk downloads work, else null: the icon turns for them too
-    private var downloadLabel: String? = null
-    private val busyLabel get() = syncLabel ?: downloadLabel
-
-    private fun showSyncStatus(status: SyncStatus?) {
-        val label = status?.takeIf { it.running }?.let { running ->
-            running.percent()?.let { getString(R.string.syncing_progress, it) }
-                ?: getString(R.string.syncing)
-        }
-        if ((label == null) != (syncLabel == null)) {
-            // The display stays on while a sync runs: once it sleeps, Doze cuts the
-            // network off within minutes and a first sync of a large library stops.
-            if (label != null) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            } else {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            }
-            val wasTurning = busyLabel != null
-            syncLabel = label
-            if (wasTurning != (busyLabel != null)) invalidateOptionsMenu() else relabelSyncIcon()
-        } else if (label != syncLabel) {
-            // only the count: rebuilding the menu for each page would close it while open
-            syncLabel = label
-            relabelSyncIcon()
-        }
-        if (status != null) syncDialog?.update(status)
-    }
-
-    /**
-     * The bulk downloads' progress, or null when none are at work: the sync icon turns
-     * while they work, their progress its tooltip unless a sync runs; the sync dialog
-     * shows it with Stop downloads.
-     */
-    private fun showDownloads(status: String?) {
-        syncDialog?.showDownloads(status)
-        if (status == downloadLabel) return
-        val wasTurning = busyLabel != null
-        downloadLabel = status
-        if (wasTurning != (busyLabel != null)) invalidateOptionsMenu() else relabelSyncIcon()
-    }
-
-    // the turning icon's words changed, not whether it turns
-    private fun relabelSyncIcon() {
-        val label = busyLabel ?: return
-        syncIcon?.let { labelSyncIcon(it, label) }
-    }
-
-    private var syncIcon: View? = null
-
-    // How far the list is pulled down to sync (1 = far enough), null when it isn't: the
-    // sync icon shows the pull, so one icon shows it from the pull to the sync's end. A
-    // pull far enough asks for the sync before it ends (LibraryListFragment), and the sync's
-    // status comes back at once, so the icon goes from the pull straight to turning.
-    private var pull: Float? = null
+    /** The toolbar's sync button and its dialog (SyncButton). */
+    private val syncButton by lazy { SyncButton(this, viewModel) }
 
     /** The list is pulled [fraction] of the way to a sync (PullToSyncLayout). */
-    fun showPull(fraction: Float) {
-        if (busyLabel != null || fraction <= 0f) return // already turning
-        val starting = pull == null
-        pull = fraction
-        if (starting) invalidateOptionsMenu() else syncIcon?.let { turnWithPull(it, fraction) }
-    }
+    fun showPull(fraction: Float) = syncButton.showPull(fraction)
 
     /** The pull ended (after the sync it asked for, if any, has started). */
-    fun endPull() {
-        if (pull == null) return
-        pull = null
-        invalidateOptionsMenu()
-    }
-
-    /** The still sync icon, turned and faded in as far as the list is pulled. */
-    private fun pullSyncIcon(fraction: Float): View =
-        layoutInflater.inflate(R.layout.sync_status_action, null).apply {
-            labelSyncIcon(this, getString(R.string.pull_to_sync))
-            turnWithPull(this, fraction)
-        }
-
-    /** The sync button while nothing runs: the sync icon, still, with a dot while edits wait. */
-    private fun stillSyncIcon(): View =
-        layoutInflater.inflate(R.layout.sync_status_action, null).apply {
-            this as ImageView
-            if (pendingEdits > 0) setImageResource(R.drawable.sync_with_edits_24)
-            labelSyncIcon(this, if (pendingEdits > 0)
-                resources.getQuantityString(R.plurals.pending_edits, pendingEdits, pendingEdits)
-            else getString(R.string.sync))
-        }
-
-    // anticlockwise like the turning icon, three quarters of a turn on the way; far enough
-    // it snaps to a whole turn, the angle the turning icon then starts from
-    private fun turnWithPull(icon: View, fraction: Float) {
-        icon.rotation = if (fraction >= 1f) -360f else -270f * fraction
-        icon.alpha = 0.4f + 0.6f * fraction.coerceAtMost(1f)
-    }
-
-    /** The sync button while a sync or bulk downloads run: the sync icon turning. */
-    private fun turningSyncIcon(): View =
-        layoutInflater.inflate(R.layout.sync_status_action, null).apply {
-            labelSyncIcon(this, busyLabel ?: getString(R.string.syncing))
-            // anticlockwise, the way the icon's arrows point
-            startAnimation(RotateAnimation(
-                0f, -360f, Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f
-            ).apply {
-                duration = 1200
-                repeatCount = Animation.INFINITE
-                interpolator = LinearInterpolator()
-            })
-        }
-
-    // an action view shows no title: the label goes to TalkBack. A tap opens the sync
-    // dialog (edits waiting, last sync, what runs, Sync now) in every state; a pull of the
-    // list syncs at once.
-    private fun labelSyncIcon(icon: View, label: String?) {
-        icon.contentDescription = label
-        icon.setOnClickListener { showSyncDialog() }
-    }
-
-    // open while the user reads it; redrawn as the sync goes on
-    private var syncDialog: SyncDialog? = null
-
-    /** The sync dialog (SyncDialog): the sync button tapped. */
-    private fun showSyncDialog() {
-        syncDialog?.dismiss()
-        syncDialog = SyncDialog(
-            this,
-            details = viewModel::syncDetails,
-            planned = viewModel::plannedSyncStatus,
-            editCount = { pendingEdits },
-            describeEdits = { onResult ->
-                viewModel.describePendingEdits { if (!isFinishing && !isDestroyed) onResult(it) }
-            },
-            syncNow = viewModel::requestLibraryRefresh,
-            stopDownloads = viewModel::stopDownloads,
-        ).apply { show(viewModel.syncStatus.value, viewModel.downloadProgress.value) }
-    }
+    fun endPull() = syncButton.endPull()
 
     private var manageAttachmentsDialog: ManageAttachmentsDialog? = null
 
@@ -572,7 +430,7 @@ class LibraryActivity : AppCompatActivity(),
     }
 
     override fun onDestroy() {
-        syncDialog?.dismiss() // its window would leak with the activity (rotation)
+        syncButton.dismissDialog()
         manageAttachmentsDialog?.dismiss()
         super.onDestroy()
     }
@@ -595,23 +453,8 @@ class LibraryActivity : AppCompatActivity(),
         // the actions need something selected; choosing (select all, invert) stays
         menu.setGroupVisible(R.id.selection_edits, viewModel.canEditItems() && !selectedNone)
         menu.setGroupVisible(R.id.selection_files, !selectedNone)
-        // the sync button, at any width and always first, so it never moves: turning while a
-        // sync or bulk downloads run, following the list while it's pulled down to sync, else
-        // still (with a dot while edits wait)
-        val turning = busyLabel != null
-        val pulled = pull?.takeIf { !turning }
-        menu.findItem(R.id.sync)?.apply {
-            title = busyLabel ?: getString(R.string.sync)
-            // A view removed mid-animation is drawn by its parent until the animation ends,
-            // which this one never does: stop the old icon before the menu drops it.
-            syncIcon?.clearAnimation()
-            syncIcon = when {
-                turning -> turningSyncIcon()
-                pulled != null -> pullSyncIcon(pulled)
-                else -> stillSyncIcon()
-            }
-            actionView = syncIcon
-        }
+        // the sync button, at any width and always first, so it never moves
+        menu.findItem(R.id.sync)?.let { syncButton.prepare(it) }
         // Android caps the toolbar's buttons by its width, and the sync icon takes a place:
         // search (and filter, from 600dp wide) keep theirs beside it rather than move to the
         // menu. Narrower, filter and sort are in the menu always, so they don't move.

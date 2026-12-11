@@ -10,7 +10,7 @@ import android.widget.FrameLayout
 /**
  * Pull the list down from its top to sync, without a spinner of its own: [onPull] reports
  * how far (1 = far enough), and the toolbar's sync icon shows it, then the sync itself
- * (LibraryActivity.showPull). Replaces SwipeRefreshLayout, whose round spinner showed the
+ * (SyncButton.showPull). Replaces SwipeRefreshLayout, whose round spinner showed the
  * same sync a second time.
  *
  * It watches the finger without taking it from the list: the pull is how far the finger
