@@ -80,6 +80,12 @@ Changed:
   at 16 megapixels on devices with less than 4 GB of memory.
 
 Fixed:
+- Reader: a long press on PDF text could select from a word on one line to one on the next,
+  where lines sit close or the finger moved slightly while held. It now selects the word
+  under the finger, and the end of the selection stays on its word until the finger
+  clearly leaves it, at any zoom.
+- Reader: in an EPUB's scrolled layout the magnifier over a highlight's handle showed the
+  line above the one under the handle.
 - A sync asked for while another was still sending your edits (the list pulled down again,
   the sync at startup) sent the same edits a second time alongside it, which could end in
   "Some edits weren't synced". It now waits for the first and sends whatever is left.
