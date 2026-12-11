@@ -28,6 +28,9 @@ private const val TAG = "AttachmentDownloads"
  * and recorded as the copy's base, as a download to open is. A file already on the device
  * is skipped (bulk downloads fetch what's missing) unless its entry replaces it.
  *
+ * It runs in the foreground, under a notification with the progress and Stop
+ * (DownloadNotification), so Android lets a long round finish with the app away.
+ *
  * Runs only with a network (AttachmentDownloads). Offline, or stopped by Android, it asks
  * to be run again and carries on from the queue. A download goes to a temporary file
  * first; one whose process was killed while copying it into place is deleted at the next
@@ -83,6 +86,22 @@ class AttachmentDownloadWorker(context: Context, params: WorkerParameters) : Cor
     private suspend fun report() {
         val state = queue.state()
         setProgress(workDataOf(DONE to state.done, TOTAL to state.total))
+        showNotification(state.done, state.total)
+    }
+
+    // set false once Android refuses the foreground (Android 12+ from the background): the
+    // round goes on as plain background work, as before there was a notification
+    private var foreground = true
+
+    /** Runs in the foreground under the downloads' notification, updated to [done] of [total]. */
+    private suspend fun showNotification(done: Int, total: Int) {
+        if (!foreground) return
+        try {
+            setForeground(DownloadNotification.foregroundInfo(applicationContext, done, total))
+        } catch (e: Exception) {
+            Log.w(TAG, "no foreground for the downloads: $e")
+            foreground = false
+        }
     }
 
     private fun load(entry: AttachmentDownloadQueue.Entry): Item? =

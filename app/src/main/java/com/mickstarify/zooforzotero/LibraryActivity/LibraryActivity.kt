@@ -1,6 +1,9 @@
 package com.mickstarify.zooforzotero.LibraryActivity
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
@@ -23,6 +26,8 @@ import com.mickstarify.zooforzotero.SyncSetup.SyncSetupActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -128,7 +133,10 @@ class LibraryActivity : AppCompatActivity(),
         viewModel.sidebar.observe(this) { showSidebar(it) }
         viewModel.pendingEdits.observe(this) { syncButton.showPendingEdits(it) }
         viewModel.syncStatus.observe(this) { syncButton.showSyncStatus(it) }
-        viewModel.downloadProgress.observe(this) { syncButton.showDownloads(it) }
+        viewModel.downloadProgress.observe(this) {
+            syncButton.showDownloads(it)
+            if (it != null) askForDownloadNotifications()
+        }
         libraryListViewModel.getItems().observe(this) { pages ->
             val none = pages.size == 0 && !viewModel.isListNarrowed()
             // set with the place, before its list arrives
@@ -402,6 +410,23 @@ class LibraryActivity : AppCompatActivity(),
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         toolbar.dismissPopupMenus()
         toolbar.postDelayed(action, resources.getInteger(android.R.integer.config_shortAnimTime).toLong())
+    }
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* shown or not, they run */ }
+
+    /**
+     * Downloads run under a notification (DownloadNotification); from Android 13 the app
+     * must ask to show it. Asked the first time downloads start, once: a refusal stands
+     * (it can be changed in Android's settings) and the downloads run all the same.
+     */
+    private fun askForDownloadNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        if (prefs.getBoolean(ASKED_NOTIFICATIONS, false)) return
+        prefs.edit().putBoolean(ASKED_NOTIFICATIONS, true).apply()
+        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     /** The toolbar's sync button and its dialog (SyncButton). */
@@ -788,6 +813,9 @@ class LibraryActivity : AppCompatActivity(),
         toolbar.setOnTouchListener { _, event -> taps.onTouchEvent(event); false }
     }
 }
+
+// whether the notification permission was asked for (askForDownloadNotifications)
+private const val ASKED_NOTIFICATIONS = "asked_post_notifications"
 
 // a message with a button stays long enough to reach for it
 private const val ACTION_DURATION = 6000
