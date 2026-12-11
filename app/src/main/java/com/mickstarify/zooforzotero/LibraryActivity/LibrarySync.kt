@@ -15,14 +15,12 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
 import com.mickstarify.zooforzotero.ZoteroStorage.EditedAttachments
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditStore
 import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ZoteroDB
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.core.Maybe
-import io.reactivex.rxjava3.schedulers.Schedulers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.rx3.await
+import kotlinx.coroutines.rx3.awaitSingleOrNull
 import kotlinx.coroutines.withContext
 import java.util.LinkedList
 import java.util.concurrent.TimeUnit
@@ -272,18 +270,24 @@ class LibrarySync(
         if (!syncManager.isLoadingChildren(db.groupID)) return
         fun childKeys(i: Item) = i.attachments.map { it.itemKey }.toSet() + i.notes.map { it.key }.toSet()
         val before = childKeys(item)
-        api().getChildItems(item.itemKey, db.groupID)
-            .flatMapCompletable { zoteroDatabase.writeItemPOJOs(db.groupID, it) }
-            .andThen(Maybe.fromCallable { zoteroDatabase.loadItemsByKeys(listOf(item.itemKey)).firstOrNull() })
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ fresh ->
-                if (childKeys(fresh) == before) return@subscribe
-                item.attachments = fresh.attachments
-                item.notes = fresh.notes
-                // redraws the open dialog in place too
-                ui.showEditedItem(item)
-            }, { Log.d(TAG, "fetching the children of ${item.itemKey} failed: $it") })
+        scope.launch {
+            val fresh = try {
+                withContext(Dispatchers.IO) {
+                    zoteroDatabase.writeItemPOJOs(db.groupID, api().getChildItems(item.itemKey, db.groupID).await()).await()
+                    zoteroDatabase.loadItemsByKeys(listOf(item.itemKey)).firstOrNull()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.d(TAG, "fetching the children of ${item.itemKey} failed: $e")
+                return@launch
+            }
+            if (fresh == null || childKeys(fresh) == before) return@launch
+            item.attachments = fresh.attachments
+            item.notes = fresh.notes
+            // redraws the open dialog in place too
+            ui.showEditedItem(item)
+        }
     }
 
     override fun showNewItems(db: ZoteroDB) {
@@ -339,17 +343,22 @@ class LibrarySync(
             return
         }
         if (!preferences.isGroupLibrarySyncEnabled()) return
-        zoteroDatabase.getGroups()
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ groups ->
-                val group = groups.firstOrNull { it.id == groupId } ?: return@subscribe
-                // only if nothing else was opened meanwhile
-                if (state.isUsingGroup() || state.currentCollection != LibraryNavigator.ALL) return@subscribe
-                if (collection != LibraryNavigator.GROUP_ALL) openingGroupCollection = collection
-                lists.keepThroughRestore(groupId, collection)
-                startGroupSync(group)
-            }, { Log.e(TAG, "could not restore the open group: $it") })
+        scope.launch {
+            val groups = try {
+                withContext(Dispatchers.IO) { zoteroDatabase.getGroups().awaitSingleOrNull() }.orEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "could not restore the open group: $e")
+                return@launch
+            }
+            val group = groups.firstOrNull { it.id == groupId } ?: return@launch
+            // only if nothing else was opened meanwhile
+            if (state.isUsingGroup() || state.currentCollection != LibraryNavigator.ALL) return@launch
+            if (collection != LibraryNavigator.GROUP_ALL) openingGroupCollection = collection
+            lists.keepThroughRestore(groupId, collection)
+            startGroupSync(group)
+        }
     }
 
     /** Whether [collection] (a collection key or a fixed view) exists in the open library. */
