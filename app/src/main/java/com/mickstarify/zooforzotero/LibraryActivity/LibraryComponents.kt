@@ -76,6 +76,7 @@ class LibraryComponents(
             editedAttachments, uploader, zoteroDatabase,
             onDevice = { deviceState.current.onDevice },
             onFilesChanged = { deviceState.refresh() },
+            scope = syncScope,
         )
     }
 

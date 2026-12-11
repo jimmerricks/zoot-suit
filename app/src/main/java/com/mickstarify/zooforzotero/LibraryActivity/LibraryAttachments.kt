@@ -43,14 +43,16 @@ import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.disposables.Disposable
 import io.reactivex.rxjava3.schedulers.Schedulers
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.rx3.await
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.Optional
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
 
 /**
  * The library screen's attachment actions: opening a file (fetching Zotero's newer
@@ -60,6 +62,7 @@ import kotlin.coroutines.resume
  * @param api the API client, built on first use (see LibraryComponents)
  * @param onDevice keys of the open library's attachments whose file is on this device, as
  *   last worked out (LibraryDeviceState)
+ * @param scope where uploads and an attachment's sync run (the sync's, LibraryComponents)
  * @param onFilesChanged called when files on the device may have changed (downloaded,
  *   uploaded, deleted), so the screen's attachment states are worked out again
  */
@@ -75,6 +78,7 @@ class LibraryAttachments(
     private val zoteroDatabase: ZoteroDatabase,
     private val onDevice: () -> Set<String>,
     private val onFilesChanged: () -> Unit,
+    private val scope: CoroutineScope,
 ) {
     private val state get() = library.state
     private val zoteroDB get() = library.db
@@ -275,73 +279,69 @@ class LibraryAttachments(
     private var downloadDisposable: Disposable? = null
 
     /**
-     * Puts [item]'s file on the device without opening it. A copy that's already there is
-     * checked against Zotero's current version (when online) and kept, unless it's an
-     * unedited copy of an older version (replaced) or an edited copy of one (asks, as
-     * opening does).
-     */
-    /**
      * Brings [item] (My Library) and Zotero level, without a whole sync: its annotation
      * changes go up, Zotero's annotations of it come down (those deleted there go), then
      * its file: an edited one is uploaded, one here is checked for a newer version. A file
      * not on this device isn't downloaded.
      */
     fun syncAttachment(item: Item) {
-        val annotations = AnnotationStore(zoteroDatabase)
-        Single.fromCallable {
-            val pending = annotations.pending(zoteroDB.groupID).any { it.parentKey == item.itemKey }
-            val sent = if (pending) AnnotationUploader(api(), annotations).uploadAll(item.itemKey) else AnnotationUploader.Result()
-            if (!sent.offline && AnnotationSync(context, api, annotations).wanted()) {
-                try {
-                    annotations.replaceForAttachment(zoteroDB.groupID, item.itemKey, api().getAnnotationsOf(item.itemKey))
-                } catch (e: Exception) {
-                    Log.e("zotero", "fetching the annotations of ${item.itemKey} failed: $e")
-                    return@fromCallable sent + if (NetworkErrors.isOffline(e)) AnnotationUploader.Result(offline = true)
-                    else AnnotationUploader.Result(failures = listOf(e))
-                }
+        scope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { syncAnnotationsOf(item) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("zotero", "syncing ${item.itemKey} failed: $e")
+                return@launch
             }
-            sent
+            onFilesChanged() // the attachment's edited mark and the edit count
+            if (result.offline) {
+                ui.makeToastAlert("Offline: nothing synced.")
+                return@launch
+            }
+            result.problems()?.let { ui.createErrorAlert("Some annotations weren't synced", it) {} }
+            val said = when (result.uploaded) {
+                0 -> ""
+                1 -> "1 annotation sent. "
+                else -> "${result.uploaded} annotations sent. "
+            }
+            // then the file; [said] leads what it reports
+            when (localState(item) ?: return@launch) {
+                AttachmentLocalState.NOT_DOWNLOADED -> ui.makeToastAlert("${said}Synced; the file isn't on this device.")
+                // uploadChanges reports the upload; a conflict is refused there, with why
+                AttachmentLocalState.EDITED, AttachmentLocalState.CONFLICT -> {
+                    if (said.isNotEmpty()) ui.makeToastAlert(said.trim())
+                    uploadChanges(item)
+                }
+                AttachmentLocalState.ON_DEVICE, AttachmentLocalState.OUTDATED ->
+                    downloadAttachmentOnly(item, upToDate = "${said}Synced; the file is up to date.")
+            }
         }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ result ->
-                onFilesChanged() // the attachment's edited mark and the edit count
-                if (result.offline) {
-                    ui.makeToastAlert("Offline: nothing synced.")
-                    return@subscribe
-                }
-                result.problems()?.let { ui.createErrorAlert("Some annotations weren't synced", it) {} }
-                val sent = when (result.uploaded) {
-                    0 -> ""
-                    1 -> "1 annotation sent. "
-                    else -> "${result.uploaded} annotations sent. "
-                }
-                syncAttachmentFile(item, sent)
-            }, { e -> Log.e("zotero", "syncing ${item.itemKey} failed: $e") })
     }
 
-    /** [syncAttachment]'s file step; [said] leads what it reports. */
-    private fun syncAttachmentFile(item: Item, said: String) {
-        Single.fromCallable {
-            AttachmentLocalState.of(editedAttachments.currentMd5(item.itemKey), attachmentBase(item), zoteroDB.getMd5Key(item))
+    // syncAttachment's annotations step: [item]'s changes up, Zotero's down; blocking
+    private fun syncAnnotationsOf(item: Item): AnnotationUploader.Result {
+        val annotations = AnnotationStore(zoteroDatabase)
+        val pending = annotations.pending(zoteroDB.groupID).any { it.parentKey == item.itemKey }
+        val sent = if (pending) AnnotationUploader(api(), annotations).uploadAll(item.itemKey) else AnnotationUploader.Result()
+        if (!sent.offline && AnnotationSync(context, api, annotations).wanted()) {
+            try {
+                annotations.replaceForAttachment(zoteroDB.groupID, item.itemKey, api().getAnnotationsOf(item.itemKey))
+            } catch (e: Exception) {
+                Log.e("zotero", "fetching the annotations of ${item.itemKey} failed: $e")
+                return sent + if (NetworkErrors.isOffline(e)) AnnotationUploader.Result(offline = true)
+                else AnnotationUploader.Result(failures = listOf(e))
+            }
         }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ state ->
-                when (state) {
-                    AttachmentLocalState.NOT_DOWNLOADED -> ui.makeToastAlert("${said}Synced; the file isn't on this device.")
-                    // uploadChanges reports the upload; a conflict is refused there, with why
-                    AttachmentLocalState.EDITED, AttachmentLocalState.CONFLICT -> {
-                        if (said.isNotEmpty()) ui.makeToastAlert(said.trim())
-                        uploadChanges(item)
-                    }
-                    AttachmentLocalState.ON_DEVICE, AttachmentLocalState.OUTDATED ->
-                        downloadAttachmentOnly(item, upToDate = "${said}Synced; the file is up to date.")
-                }
-            }, { e -> Log.e("zotero", "checking ${item.itemKey} for changes failed: $e") })
+        return sent
     }
 
-    /** [upToDate]: what to say when the copy here is Zotero's latest. */
+    /**
+     * Puts [item]'s file on the device without opening it. A copy that's already there is
+     * checked against Zotero's current version (when online) and kept, unless it's an
+     * unedited copy of an older version (replaced) or an edited copy of one (asks, as
+     * opening does). [upToDate]: what to say when the copy here is Zotero's latest.
+     */
     fun downloadAttachmentOnly(item: Item, upToDate: String = "Already on this device.") {
         if (item.data["linkMode"] == "linked_file" || item.data["linkMode"] == "linked_url") {
             ui.makeToastAlert("Linked attachments aren't stored in Zotero.")
@@ -561,85 +561,88 @@ class LibraryAttachments(
 
     /** "Upload my changes" for one attachment: uploads it only if it differs from its base. */
     fun uploadChanges(item: Item) {
-        Single.fromCallable {
-            AttachmentLocalState.of(
-                editedAttachments.currentMd5(item.itemKey), attachmentBase(item), zoteroDB.getMd5Key(item)
-            )
+        scope.launch {
+            when (localState(item) ?: return@launch) {
+                AttachmentLocalState.NOT_DOWNLOADED ->
+                    ui.makeToastAlert("This file isn't on this device.")
+                AttachmentLocalState.ON_DEVICE, AttachmentLocalState.OUTDATED ->
+                    if (attachmentBase(item) != null) {
+                        ui.makeToastAlert("No changes to upload.")
+                    } else {
+                        uploadAttachments(listOf(item)) // can't tell; upload as asked
+                    }
+                // CONFLICT goes through too: the preflight refuses it and says why
+                AttachmentLocalState.EDITED, AttachmentLocalState.CONFLICT ->
+                    uploadAttachments(listOf(item))
+            }
         }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ state ->
-                when (state) {
-                    AttachmentLocalState.NOT_DOWNLOADED ->
-                        ui.makeToastAlert("This file isn't on this device.")
-                    AttachmentLocalState.ON_DEVICE, AttachmentLocalState.OUTDATED ->
-                        if (attachmentBase(item) != null) {
-                            ui.makeToastAlert("No changes to upload.")
-                        } else {
-                            uploadAttachments(listOf(item)) // can't tell; upload as asked
-                        }
-                    // CONFLICT goes through too: the preflight refuses it and says why
-                    AttachmentLocalState.EDITED, AttachmentLocalState.CONFLICT ->
-                        uploadAttachments(listOf(item))
-                }
-            }, { e -> Log.e("zotero", "checking ${item.itemKey} for changes failed: $e") })
     }
 
-    private var uploadDisposable: Disposable? = null
+    // where [item]'s file stands (hashed off the main thread); null if that failed (logged)
+    private suspend fun localState(item: Item): AttachmentLocalState? = try {
+        withContext(Dispatchers.IO) {
+            AttachmentLocalState.of(editedAttachments.currentMd5(item.itemKey), attachmentBase(item), zoteroDB.getMd5Key(item))
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e("zotero", "checking ${item.itemKey} for changes failed: $e")
+        null
+    }
+
+    // the upload at work (from the menu, or a sync's first stage), if any
+    private var uploadJob: Job? = null
+
+    fun isUploading() = uploadJob?.isActive == true
 
     /**
      * Uploads [attachments] one after another and reports once at the end. A file that is
      * refused (changed elsewhere, damaged) or fails doesn't stop the others; it stays in
-     * RecentlyOpenedAttachment, so it is offered again.
+     * RecentlyOpenedAttachment, so it is offered again. One upload at a time.
      */
-    fun isUploading() = uploadDisposable?.isDisposed == false
-
-    fun uploadAttachments(attachments: List<Item>, onDone: (() -> Unit)? = null) {
+    fun uploadAttachments(attachments: List<Item>) {
         if (attachments.isEmpty()) return
         if (isUploading()) {
             ui.makeToastAlert("Already uploading attachments.")
             return
         }
-        val total = attachments.size
-        uploadDisposable = Observable.fromIterable(attachments.withIndex())
-            .concatMapSingle { (index, attachment) ->
+        uploadJob = scope.launch { upload(attachments) }
+    }
+
+    // uploadAttachments' work: returns once all are sent or failed, and said
+    private suspend fun upload(attachments: List<Item>) {
+        val outcomes = try {
+            attachments.mapIndexed { index, attachment ->
                 val name = attachment.data["filename"] ?: attachment.itemKey
-                Completable.fromAction {
-                    ui.startUploadingAttachmentProgress(attachment, index + 1, total)
-                }.subscribeOn(AndroidSchedulers.mainThread())
-                    .andThen(uploader.upload(attachment).subscribeOn(Schedulers.io()))
-                    .toSingleDefault(AttachmentUploadBatch.Outcome(name))
-                    .onErrorReturn { e ->
-                        Log.e("zotero", "upload of ${attachment.itemKey} failed: $e")
-                        AttachmentUploadBatch.outcome(name, e)
-                    }
-            }
-            .toList()
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ outcomes ->
-                ui.stopUploadingAttachmentProgress()
-                val summary = AttachmentUploadBatch.summary(outcomes)
-                if (summary.quiet) {
-                    ui.makeToastAlert(summary.message)
-                } else {
-                    ui.createErrorAlert(summary.title, summary.message, {})
+                ui.startUploadingAttachmentProgress(attachment, index + 1, attachments.size)
+                try {
+                    withContext(Dispatchers.IO) { uploader.upload(attachment).await() }
+                    AttachmentUploadBatch.Outcome(name)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e("zotero", "upload of ${attachment.itemKey} failed: $e")
+                    AttachmentUploadBatch.outcome(name, e)
                 }
-                onFilesChanged()
-                onDone?.invoke()
-            }, { e ->
-                Log.e("zotero", "upload batch failed: $e")
-                ui.stopUploadingAttachmentProgress()
-                ui.createErrorAlert("Upload failed", "Details: ${e.message ?: e}", {})
-                onFilesChanged()
-                onDone?.invoke()
-            })
+            }
+        } finally {
+            ui.stopUploadingAttachmentProgress()
+            onFilesChanged()
+        }
+        val summary = AttachmentUploadBatch.summary(outcomes)
+        if (summary.quiet) {
+            ui.makeToastAlert(summary.message)
+        } else {
+            ui.createErrorAlert(summary.title, summary.message, {})
+        }
     }
 
     /**
      * Uploads My Library's edited attachment files: part of a sync's first stage
      * (LibrarySync's SyncUpload). An upload already at work (from the attachment menu) is
      * left to go on beside the sync; the sync after it sends what it leaves. Returns once the
-     * files are sent, or failed (uploadAttachments reports how it went).
+     * files are sent, or failed (the upload reports how it went). Counts as the upload at
+     * work meanwhile, so the menu's waits its turn.
      */
     suspend fun sendEditedAttachments() {
         if (isUploading()) return
@@ -652,7 +655,7 @@ class LibraryAttachments(
             return
         }
         if (edited.isEmpty() || isUploading()) return
-        suspendCancellableCoroutine { done -> uploadAttachments(edited) { done.resume(Unit) } }
+        scope.launch { upload(edited) }.also { uploadJob = it }.join()
     }
 
     /**
