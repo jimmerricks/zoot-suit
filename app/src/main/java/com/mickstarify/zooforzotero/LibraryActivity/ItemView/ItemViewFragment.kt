@@ -21,7 +21,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.fragment.app.DialogFragment
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEdits
 import com.mickstarify.zooforzotero.LibraryActivity.Notes.EditNoteDialog
-import com.mickstarify.zooforzotero.LibraryActivity.Notes.editNoteAsText
 import com.mickstarify.zooforzotero.LibraryActivity.QuickTags
 import com.mickstarify.zooforzotero.LibraryActivity.TagColors
 import com.mickstarify.zooforzotero.LibraryActivity.Notes.NoteInteractionListener
@@ -56,13 +55,13 @@ class ItemViewFragment : DialogFragment(),
         setStyle(STYLE_NO_TITLE, theme.resourceId)
     }
 
+    // the note rows ask this fragment; the activity does it
     override fun editNote(note: Note) {
-        val context = context ?: return
-        editNoteAsText(context, note) { edited -> listener?.onNoteEdit(edited) }
+        listener?.editNote(note)
     }
 
     override fun deleteNote(note: Note) {
-        listener?.onNoteDelete(note)
+        listener?.deleteNote(note)
     }
 
 
@@ -84,8 +83,8 @@ class ItemViewFragment : DialogFragment(),
     }
 
 
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        super.onActivityCreated(savedInstanceState)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
 
         libraryViewModel =
             ViewModelProvider(requireActivity()).get(LibraryListViewModel::class.java)
@@ -328,11 +327,8 @@ class ItemViewFragment : DialogFragment(),
      * [Communicating with Other Fragments](http://developer.android.com/training/basics/fragments/communicating.html)
      * for more information.
      */
-    interface OnItemFragmentInteractionListener {
-        fun onListFragmentInteraction(item: Item?)
+    interface OnItemFragmentInteractionListener : NoteInteractionListener {
         fun onNoteAdd(item: Item, text: String)
-        fun onNoteEdit(note: Note)
-        fun onNoteDelete(note: Note)
         fun onTagAdd(item: Item, tag: String)
         fun onTagRemove(item: Item, tag: String)
 

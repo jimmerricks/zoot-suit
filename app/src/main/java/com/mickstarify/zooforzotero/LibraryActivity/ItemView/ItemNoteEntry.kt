@@ -42,8 +42,8 @@ class ItemNoteEntry() : Fragment() {
         return view
     }
 
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        super.onActivityCreated(savedInstanceState)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
         libraryViewModel =
             ViewModelProvider(requireActivity()).get(LibraryListViewModel::class.java)
 

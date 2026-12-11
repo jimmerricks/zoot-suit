@@ -43,8 +43,8 @@ class ItemAttachmentEntry(
         return view
     }
 
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        super.onActivityCreated(savedInstanceState)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
 
         if (itemKey == "") {
             Log.e("Zotero", "error item key is null")
@@ -101,22 +101,13 @@ class ItemAttachmentEntry(
             )
 
             if (attachment?.isDownloadable() == true) {
+                // linked files too: openAttachment tells them apart
                 layout.setOnClickListener {
-                    if (linkMode == "linked_file") {
-                        fileOpenListener?.openLinkedAttachmentListener(
-                            attachment ?: throw Exception("No Attachment given.")
-                        )
-                    } else {
-                        fileOpenListener?.openAttachmentFileListener(
-                            attachment ?: throw Exception("No Attachment given.")
-                        )
-                    }
+                    attachment?.let { fileOpenListener?.openAttachmentFileListener(it) }
                 }
 
                 layout.setOnLongClickListener {
-                    fileOpenListener?.showAttachmentMenu(
-                        attachment ?: throw Exception("No Attachment given.")
-                    )
+                    attachment?.let { fileOpenListener?.showAttachmentMenu(it) }
                     true
                 }
             }
@@ -158,7 +149,6 @@ class ItemAttachmentEntry(
         fun openAttachmentFileListener(item: Item)
         fun showAttachmentMenu(item: Item)
         fun describeAttachment(item: Item, onState: (AttachmentLocalState) -> Unit)
-        fun openLinkedAttachmentListener(item: Item)
     }
 
     companion object {

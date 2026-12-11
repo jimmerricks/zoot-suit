@@ -41,7 +41,6 @@ import com.mickstarify.zooforzotero.LibraryActivity.Fragments.LibraryListFragmen
 import com.mickstarify.zooforzotero.LibraryActivity.Fragments.LibraryLoadingScreen
 import com.mickstarify.zooforzotero.LibraryActivity.ItemView.ItemAttachmentEntry
 import com.mickstarify.zooforzotero.LibraryActivity.ItemView.ItemViewFragment
-import com.mickstarify.zooforzotero.LibraryActivity.Notes.NoteInteractionListener
 import com.mickstarify.zooforzotero.LibraryActivity.Notes.NoteView
 import com.mickstarify.zooforzotero.LibraryActivity.Notes.editNoteAsText
 import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.AttachmentStates
@@ -61,9 +60,8 @@ private const val TAG = "LibraryActivity"
 @AndroidEntryPoint
 class LibraryActivity : AppCompatActivity(),
     SidebarAdapter.Listener,
-    ItemViewFragment.OnItemFragmentInteractionListener,
+    ItemViewFragment.OnItemFragmentInteractionListener, // and its notes' NoteInteractionListener
     ItemAttachmentEntry.OnAttachmentFragmentInteractionListener,
-    NoteInteractionListener,
     LibraryScreen {
 
     private lateinit var viewModel: LibraryViewModel
@@ -705,14 +703,6 @@ class LibraryActivity : AppCompatActivity(),
             }.show()
     }
 
-    override fun openLinkedAttachmentListener(item: Item) {
-        viewModel.openAttachment(item)
-    }
-
-
-    override fun onListFragmentInteraction(item: Item?) {
-        Log.d("zotero", "got onListFragmentInteraction from item ${item?.itemKey}")
-    }
 
     override fun makeToastAlert(message: String) {
         val toast = Toast.makeText(this, message, Toast.LENGTH_LONG)
@@ -745,14 +735,6 @@ class LibraryActivity : AppCompatActivity(),
     }
 
     override fun onNoteAdd(item: Item, text: String) = viewModel.addNote(item, text)
-
-    override fun onNoteEdit(note: Note) {
-        viewModel.modifyNote(note)
-    }
-
-    override fun onNoteDelete(note: Note) {
-        viewModel.deleteNote(note)
-    }
 
     override fun deleteNote(note: Note) {
         viewModel.deleteNote(note)
