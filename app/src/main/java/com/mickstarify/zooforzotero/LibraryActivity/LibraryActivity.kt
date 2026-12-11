@@ -436,8 +436,6 @@ class LibraryActivity : AppCompatActivity(),
             }
             val wasTurning = busyLabel != null
             syncLabel = label
-            // the sync a pull asked for has started: its own icon takes over
-            if (label != null) stopPullTurning()
             if (wasTurning != (busyLabel != null)) invalidateOptionsMenu() else relabelSyncIcon()
         } else if (label != syncLabel) {
             // only the count: rebuilding the menu for each page would close it while open
@@ -469,34 +467,24 @@ class LibraryActivity : AppCompatActivity(),
     private var syncIcon: View? = null
 
     // How far the list is pulled down to sync (1 = far enough), null when it isn't: the
-    // sync icon shows the pull, so one icon shows it from the pull to the sync's end.
+    // sync icon shows the pull, so one icon shows it from the pull to the sync's end. A
+    // pull far enough asks for the sync before it ends (LibraryListFragment), and the sync's
+    // status comes back at once, so the icon goes from the pull straight to turning.
     private var pull: Float? = null
-    // let go far enough: the icon turns until the sync's status arrives, else not for long
-    private var pullTurning = false
-    private val pullTurningTimeout = Runnable { pullTurning = false; invalidateOptionsMenu() }
 
     /** The list is pulled [fraction] of the way to a sync (PullToSyncLayout). */
     fun showPull(fraction: Float) {
-        if (busyLabel != null || pullTurning || fraction <= 0f) return // already turning
+        if (busyLabel != null || fraction <= 0f) return // already turning
         val starting = pull == null
         pull = fraction
         if (starting) invalidateOptionsMenu() else syncIcon?.let { turnWithPull(it, fraction) }
     }
 
-    /** The pull ended; [sync]: far enough, a sync was asked for. */
-    fun endPull(sync: Boolean) {
+    /** The pull ended (after the sync it asked for, if any, has started). */
+    fun endPull() {
         if (pull == null) return
         pull = null
-        if (sync && busyLabel == null) {
-            pullTurning = true
-            window.decorView.postDelayed(pullTurningTimeout, 5000)
-        }
         invalidateOptionsMenu()
-    }
-
-    private fun stopPullTurning() {
-        pullTurning = false
-        window.decorView.removeCallbacks(pullTurningTimeout)
     }
 
     /** The still sync icon, turned and faded in as far as the list is pulled. */
@@ -584,7 +572,6 @@ class LibraryActivity : AppCompatActivity(),
     }
 
     override fun onDestroy() {
-        window.decorView.removeCallbacks(pullTurningTimeout)
         syncDialog?.dismiss() // its window would leak with the activity (rotation)
         manageAttachmentsDialog?.dismiss()
         super.onDestroy()
@@ -611,7 +598,7 @@ class LibraryActivity : AppCompatActivity(),
         // the sync button, at any width and always first, so it never moves: turning while a
         // sync or bulk downloads run, following the list while it's pulled down to sync, else
         // still (with a dot while edits wait)
-        val turning = busyLabel != null || pullTurning
+        val turning = busyLabel != null
         val pulled = pull?.takeIf { !turning }
         menu.findItem(R.id.sync)?.apply {
             title = busyLabel ?: getString(R.string.sync)

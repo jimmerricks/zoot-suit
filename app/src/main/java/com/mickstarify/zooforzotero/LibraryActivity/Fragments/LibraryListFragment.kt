@@ -132,8 +132,9 @@ class LibraryListFragment : Fragment(), LibraryListInteractionListener {
         pull.canChildScrollUp = { pull.childScrolls() && list.canScrollVertically(-1) }
         pull.onPull = { (activity as? LibraryActivity)?.showPull(it) }
         pull.onRelease = { sync ->
-            (activity as? LibraryActivity)?.endPull(sync)
+            // the sync first: its status (at once) turns the icon as the pull lets go of it
             if (sync) viewModel.onLibraryRefreshRequested()
+            (activity as? LibraryActivity)?.endPull()
         }
         // a sync while selecting would change the list under the selection
         viewModel.getSelection().observe(viewLifecycleOwner) { pull.isEnabled = !it.active }
