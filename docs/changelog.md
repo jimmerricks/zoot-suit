@@ -42,6 +42,10 @@ Added:
   libraries aren't uploaded.
 
 Changed:
+- Dialog buttons: Cancel or Close is at the left now, as in most apps. On one line the
+  other buttons sit at the right, the main one rightmost; when they stack, the main one is
+  on top and Cancel or Close under them at the left. Lower in the stack is further left
+  on a line, so the order reads the same at every width.
 - The sync dialog keeps one layout from opening to closing, so a sync plays out in place
   instead of reshaping the dialog at each step: the edits stay listed through it (Waiting
   to sync, Sending, Sent); before a sync it lists what the sync will do (Next sync), which

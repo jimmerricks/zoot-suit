@@ -16,19 +16,21 @@ import com.mickstarify.zooforzotero.R
  * first is the main act) and the one that leaves (Cancel or Close, [leave]), which stands in
  * for AlertDialog's button bar. Laid out the first way that fits, each label on one line:
  *
- * 1. all on one line: the leaving button at the end, the others from the start, the main
- *    act first; each at its own width, with the leaving button's padding beside its label
- *    (not stretched to fill the row);
- * 2. the acting buttons side by side in equal shares, the leaving one under them at the end,
- *    where the button bar would have it;
+ * 1. all on one line: the leaving button at the start, the others from the end, the main
+ *    act last (rightmost); each at its own width, with the leaving button's padding beside
+ *    its label (not stretched to fill the row);
+ * 2. the acting buttons side by side in equal shares, the main act at the end; the leaving
+ *    one under them at the start;
  * 3. the acting buttons stacked, each the whole width, the main act on top; the leaving one
- *    under them as in 2.
+ *    under them at the start, as in 2.
  *
- * The leaving button is always at the end, so it stays in one place whatever else shows
+ * So the order reads the same in every arrangement: what is lower in the stack is further
+ * left on a line, the leaving button lowest and leftmost, the main act topmost and rightmost.
+ * The leaving button is always at the start, so it stays in one place whatever else shows
  * (an acting button shown or hidden doesn't move Close). Decided when the dialog opens, from
- * its width and the labels then. While it is open the buttons only move down that list (a count in a label grows), never back up, so they don't
- * jump about as the user ticks things. A new width (rotation) or another button shown or
- * hidden decides afresh.
+ * its width and the labels then. While it is open the buttons only move down that list (a
+ * count in a label grows), never back up, so they don't jump about as the user ticks
+ * things. A new width (rotation) or another button shown or hidden decides afresh.
  */
 class DialogActions @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null,
@@ -146,17 +148,15 @@ class DialogActions @JvmOverloads constructor(
         when (arrangement) {
             Arrangement.ONE_LINE, Arrangement.SIDE_BY_SIDE -> {
                 val row = buttons.maxOf { it.measuredHeight }
-                var x = paddingLeft
                 if (arrangement == Arrangement.ONE_LINE && leave != null) {
-                    val end = r - l - paddingRight
                     val top = y + (row - leave.measuredHeight) / 2
-                    leave.layout(end - leave.measuredWidth, top, end, top + leave.measuredHeight)
+                    leave.layout(paddingLeft, top, paddingLeft + leave.measuredWidth, top + leave.measuredHeight)
                 }
-                // one line: from the start, the main act first; side by side: the main act
-                // at the end, over the leaving button
-                (if (arrangement == Arrangement.ONE_LINE) buttons else buttons.asReversed()).forEach {
-                    it.layout(x, y, x + it.measuredWidth, y + it.measuredHeight)
-                    x += it.measuredWidth + gap
+                // from the end, the main act first, so it is rightmost
+                var x = r - l - paddingRight
+                buttons.forEach {
+                    it.layout(x - it.measuredWidth, y, x, y + it.measuredHeight)
+                    x -= it.measuredWidth + gap
                 }
                 y += row
             }
@@ -166,8 +166,7 @@ class DialogActions @JvmOverloads constructor(
             }
         }
         if (leave != null && arrangement != Arrangement.ONE_LINE) {
-            val end = r - l - paddingRight
-            leave.layout(end - leave.measuredWidth, y, end, y + leave.measuredHeight)
+            leave.layout(paddingLeft, y, paddingLeft + leave.measuredWidth, y + leave.measuredHeight)
         }
     }
 

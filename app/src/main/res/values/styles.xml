@@ -24,7 +24,7 @@
          outlined one the other, together in a DialogActions with the button that leaves
          (Cancel or Close, in place of AlertDialog's button bar): all on one line when the
          labels fit, else the acting ones side by side or stacked and the leaving one under
-         them. -->
+         them. The leaving one is always at the left, the main act rightmost or on top. -->
     <style name="DialogBody">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
