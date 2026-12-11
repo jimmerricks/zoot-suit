@@ -54,11 +54,15 @@ class ItemNoteEntry() : Fragment() {
         }
 
         libraryViewModel.getOnItemClicked().observe(viewLifecycleOwner) { item ->
-            note = item?.notes?.filter { it.key == noteKey }?.firstOrNull()
+            // the row can outlive its note for a moment (deleted, or gone in a sync) until
+            // the item view draws its rows again
+            val shown = item?.notes?.firstOrNull { it.key == noteKey }
+            val listener = listener
+            note = shown
+            if (shown == null || listener == null) return@observe
 
-            val htmlText = stripHtml(note?.note ?: "")
-            noteText.text = htmlText
-            val noteView = NoteView(requireContext(), note!!, listener!!)
+            noteText.text = stripHtml(shown.note)
+            val noteView = NoteView(requireContext(), shown, listener)
 
             requireView().setOnClickListener {
                 noteView.show()
