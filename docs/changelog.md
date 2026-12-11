@@ -3,6 +3,14 @@
 ## Unreleased
 
 Added:
+- Downloads of attachments run under a notification with their progress and Stop, so
+  they go on while the app is away (as a foreground service, as Android expects of
+  long work). Android 13 and later ask once, as downloads first start, whether the app
+  may show it; without it they run the same.
+- Notes can be moved to the trash from the note's menu or the note view ("Move to
+  trash"), and a snackbar offers Undo.
+- "Search in…" in the menu while the search field is open: which fields a search
+  looks in, as the search dialog's boxes did.
 - Reader: Go back and Go forward on the bar after a jump (a link, the contents, an
   annotation, a search result, Go to page) return to where you were, scrolled as you left
   it, and forward again. They show only while there is somewhere to go.
@@ -50,6 +58,35 @@ Added:
   A removal made here wins over an edit made in Zotero meanwhile.
 
 Changed:
+- Search is in the toolbar, as in other Android apps (and the reader): the search
+  button opens the field with the search that's on, selected; the keyboard's search key
+  runs it. Back or ← closes the field and keeps the search; Back with a search on
+  clears it. The search dialog is gone.
+- Notes are edited and deleted offline, like tags: a change to a synced note, or its
+  move to the trash, is kept on the device and goes up with the next sync. Deleting a
+  note moves it to Zotero's trash (it was deleted for good, after a question); Undo
+  takes it back before the sync. If a note changed in Zotero too, your edit stays on the
+  device and the sync says so. A note's edits show on its item ("edits waiting to sync",
+  and in the sync dialog).
+- A file already on the device opens at once; Zotero is asked about it afterwards.
+  If Zotero has a newer version, a message on the library offers to download it (it
+  used to wait up to 5 s for the answer before opening, and download a newer version
+  first). Offline nothing is said (it said so at every open).
+- Downloads that don't open the file (the attachment menu's Download, "Check for a
+  newer version", "Download again") run in the background with bulk downloads: the
+  sync icon turns, and the end is said when they're done. Only a file being opened
+  waits in a dialog, which now shows how far it is and its size.
+- Messages are snackbars at the foot of the screen (over the item view while it's
+  open, above its Close), not toasts. Removing a tag in the item view offers Undo;
+  removing a file from the device offers Download again. "Already up to date." and
+  "Note saved." are no longer said: the screen shows it.
+- Back at the library's first place leaves the app at once (Android's own Back),
+  instead of "Press Back again to exit".
+- Every question and message has its buttons where the other dialogs do (Cancel, OK or
+  Close at the left, the answer at the right), the item view's Close and the reader's
+  questions (open a link, go to page, a PDF's password) included.
+- When no app opens an attachment, the app says so instead of offering to install a PDF
+  reader whatever the file is.
 - Dialog buttons: Cancel or Close is at the left now, as in most apps. On one line the
   other buttons sit at the right, the main one rightmost; when they stack, the main one is
   on top and Cancel or Close under them at the left. Lower in the stack is further left
@@ -80,6 +117,11 @@ Changed:
   at 16 megapixels on devices with less than 4 GB of memory.
 
 Fixed:
+- A link attachment in the item view crashed the app when no app could open it.
+- The item view could crash when one of its notes was deleted or went in a sync while
+  it was open.
+- The download dialog and the "busy" dialog shared one window: one finishing closed the
+  other's.
 - Reader: a link under a highlight couldn't be followed by tapping it (on a PDF the tap
   followed it and also selected the highlight). A tap on a link now follows it; tap the
   highlight off the link, or long press on the link, to select the highlight.

@@ -13,6 +13,11 @@ larger work behind them.
   filter, sort and sync have been checked on an Android 16 emulator; predictive Back,
   edge-to-edge display, rotation, the item view and attachments still need a
   systematic pass. Android 15 is untested.
+- **The item view as a screen.** An item opens in a dialog that builds each attachment,
+  note and tag as a fragment of its own and builds them all again at any change. As a
+  full screen (toolbar with the item's title and its actions, Back to the list) it would
+  be what Android apps show for an item, would have room for editing fields, and its
+  rows would be one list. On a tablet it is the right half of the next item.
 - **Tablet layouts.** There are no layouts for large screens yet: the sidebar overlays
   the list, and a wide screen could show the list and an item side by side.
 - **Tested on a real device.** So far the app is tested on emulators (Android 7.0, 14
@@ -47,8 +52,9 @@ Smaller items, none blocking a release:
   Observer throwing inside a Completable, and the database still allows main-thread
   queries (`allowMainThreadQueries`), which hides any left on the main thread.
   `ZoteroAPI` pages
-  items, collections and the trash three ways, and has three near-identical PATCH
-  helpers (notes, attachments, item edits); each could be one.
+  items, collections and the trash three ways, and has two near-identical PATCH helpers
+  (attachments, item edits); each could be one. Most of the library's text is still in
+  the code rather than in string resources (the reader's is in resources).
 - **Reader navigation:** on a phone, Go back takes Search's place on the bar while it
   shows (Search moves into the menu). Only the bar has Back and Forward: Android's Back
   still leaves the reader. A link tapped with the bars hidden needs a tap to show them
@@ -59,11 +65,15 @@ Smaller items, none blocking a release:
   Positions Zotero deletes (with an attachment deleted there) aren't fetched; the
   attachment's own deletion removes them here. An EPUB whose file changed keeps its old
   place, as in Zotero desktop.
-- **Notes added on this device:** once uploaded, such a note keeps version 0 here until
-  the sync's download brings Zotero's copy. If that download fails (offline right after
-  the upload), deleting the note says it's only on this device and then fails, and
-  editing it fails, both asking for a sync; nothing is lost. Recording the version
-  Zotero returns for the new note would close the gap.
+- **Android conventions, after the normalisation round:** syncing still keeps the
+  screen on (Doze would cut a long first sync off); as background work under a
+  notification, like downloads, it could run with the screen off and the app away.
+  Uploads of edited files still wait in a dialog that can't be closed; they could go the
+  same way. Settings' list choices need Apply, where Android applies a tap at once. Back
+  clears a search but not a filter. The reader's list and picker dialogs (contents,
+  annotations, colours, appearance) keep Android's button bar, as the library's list
+  pickers do. Snackbars offer Undo for one tag and for a note; bulk tag and collection
+  changes have none.
 - **Storage:** the file provider still shares the pre-0.5.0 App storage folder (the
   app's external cache) so files not yet moved open; it can go once no installs older
   than 0.5.0 are around.
@@ -138,6 +148,12 @@ all of the app's own classes (`proguard-rules.pro`).
 - **Zotero Web API v3** compatibility (`Zotero-API-Version: 3`).
 
 ## Ideas, not planned
+
+- **The trash, both ways:** only notes can be moved to the trash from the app. The
+  selection could move items there too (the edit exists, MOVE_TO_TRASH), and the Trash
+  view could restore them (the same edit the other way).
+- **Undo for bulk edits:** a tag or collection change on a selection could be undone from
+  its message, as one tag's removal is.
 
 For the library screen's search, filter and sort:
 

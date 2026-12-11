@@ -10,11 +10,11 @@ forked at v4.0.0. The main differences:
 | Edit detection | Files opened through the app | Every downloaded file |
 | Opening a PDF | Uses the version from the last library sync | Fetches the latest version first when online |
 | Upload | Overwrites the server copy | Checks for a newer server version first |
-| Search | Every field, on each keystroke | Chosen fields (title, creators, year by default), indexed; runs on Search |
+| Search | Every field, on each keystroke | In the toolbar; chosen fields (title, creators, year by default), indexed; runs on the search key |
 | Filtering | One tag at a time | Several tags plus attachment and edit filters |
 | Tags | Read only | Add and remove, offline too, on one item or a selection; uploaded at the next sync |
 | Collections | Read only | Add a selection to a collection or remove it from one, offline too |
-| New notes | Online only, uploaded at once | Offline too; uploaded at the next sync |
+| Notes | Added, edited and deleted (for good) online only, at once | Added, edited and moved to the trash offline too, with Undo; uploaded at the next sync |
 | Large libraries | Whole library held in memory | List, sort and search read from the database |
 | Sidebar | Top-level collections; groups in a flat list | Collection tree; groups with their own collections; Settings at its foot |
 | Syncing | Sync in the menu; a spinner over the list | A sync button always in the toolbar (or pull the list down); it shows edits waiting (with a dot) and turns while a sync runs |
@@ -22,7 +22,7 @@ forked at v4.0.0. The main differences:
 | Theme | Follows the system | Settings → Theme: auto, light or dark (dark on Android 7–9 too) |
 | List rows | Type icon, title, first creator | Settings → Appearance: compact rows, year and publication after the creator, type icons on or off, and Zotero's coloured and emoji tags at the start of the second line |
 | Adding items | Zotero Save, ISBN scanner, share target | Removed |
-| Downloading many attachments | Attachment Manager: the whole library, while the screen stays open | Manage attachments: the PDFs, snapshots or other files of the items selected or listed, in the background; resumes after interruptions |
+| Downloading many attachments | Attachment Manager: the whole library, while the screen stays open | Manage attachments: the PDFs, snapshots or other files of the items selected or listed, in the background under a notification with Stop; resumes after interruptions |
 | Sharing an item | Share button in the item view | Removed |
 | Signing out | Clear the app's data | Settings → Sign out, which first lists the edits not synced yet |
 

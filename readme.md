@@ -22,10 +22,10 @@ by Michael Johnston, forked at v4.0.0 (commit `0261040`) in October 2026. What c
   (Settings → Reader).
 - Edit PDFs in any PDF app that saves to the file; the next sync uploads them to Zotero
   Storage or your WebDAV server, without overwriting a newer version made elsewhere.
-- Add notes, tags and items to collections, offline too; changes made elsewhere are
-  kept (My Library only).
+- Add, edit and delete notes (to Zotero's trash, with Undo), add and remove tags, put
+  items in collections, offline too; changes made elsewhere are kept (My Library only).
 - Select many items at once to tag them, file them, or download or remove their
-  attachments in the background.
+  attachments in the background, with the downloads' progress in a notification.
 - Built for large libraries (tested with 18,000 items): a fast first sync that resumes
   if interrupted, with progress in the toolbar. Tap the toolbar's sync button or pull the
   list down to sync; a dot on the button shows edits waiting to go up.

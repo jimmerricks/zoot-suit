@@ -118,6 +118,12 @@ their sources, is a release requirement (AGPL-3.0, see the roadmap).
 - Uploads are the sync's (`AnnotationUploader`): new ones with version 0 (create, never
   overwrite), changes as the properties changed, 412 → fetch, merge, retry once.
 
+- The reader's questions (open a link, go to page, a PDF's password) go through
+  `ReaderDialogs`: the module's own `Framework` (Android's AlertDialog) when it stands
+  alone, the app's `AppReaderDialogs` when hosted, laid out like the library's dialogs
+  and themed light or dark by the document's look. The module depends only on the
+  Kotlin standard library, so the app's dialog code stays on the app's side.
+
 ## Seam 5: reading positions ↔ Zotero's settings
 
 - **What crosses:** one value per attachment, the part of the reader's view state Zotero
