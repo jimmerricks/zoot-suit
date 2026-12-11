@@ -36,7 +36,8 @@ Smaller items, none blocking a release:
 - **Size:** the release APK is about 2.6 MB. Keeping only the classes Gson, Room and
   Hilt reach by reflection, instead of all of the app's own, would save a few hundred
   KB more; for now the R8 rules keep all of them, so changes don't need new rules.
-- **Code:** RxJava is being replaced by coroutines part by part; the library screen's dialogs
+- **Code:** RxJava is being replaced by coroutines part by part (the sync is done, see
+  Architecture); the library screen's dialogs
   and navigation still go presenter to view rather than through the ViewModel; the
   library list's derived maps are rebuilt just after a new list is published, so they
   can briefly disagree with it; lint reports about 150 warnings (mostly hardcoded text).
@@ -83,7 +84,7 @@ The app is a hybrid of upstream's code and newer layers:
 | Area | Now |
 |---|---|
 | Language, build | Kotlin 2.1, KSP (Room, Hilt), JDK 17+ |
-| Reactive | RxJava 3 in the library and sync core; coroutines and Flow in `domain/` and the newer screens |
+| Reactive | Coroutines for the sync (`SyncManager`, `LibrarySync`, uploads) and in `domain/` and the newer screens; RxJava 3 still in `ZoteroAPI`, Room's queries, downloads and parts of the library screen |
 | UI | Views and Fragments (Material Components) throughout; the sign-in screens moved off Jetpack Compose after 0.4.3, which took 1.3 MB of the app |
 | Database | Room 2.7 |
 | Tests | JUnit 5 (with JUnit 4 via Vintage), Turbine, mockito-kotlin |
@@ -101,8 +102,18 @@ the process.
 
 Planned, one small, behaviour-preserving step at a time, each checked on a device:
 
-1. **RxJava → coroutines** everywhere, which would remove four RxJava dependencies.
-   The parts above are where it would start, one at a time.
+1. **RxJava → coroutines**, part by part. Done: the sync. `SyncManager` runs a sync as
+   one coroutine (this device's changes first, then items, collections and trash at
+   once, then annotations and deletions), owns its status and queue, and is given the
+   changes to send (`SyncUpload`); `LibrarySync`, the attachment uploads and an
+   attachment's own sync followed. `ZoteroAPI` and Room still return Rx types, awaited
+   through `kotlinx-coroutines-rx3`.
+   Next, only as code is touched for other reasons: downloads, opening attachments,
+   item edits, groups. Removing RxJava altogether means moving `ZoteroAPI` to
+   Retrofit's suspend functions; it would drop four dependencies and the bridge, but
+   not size: R8 keeps about 60 KB of RxJava in the release build (December 2026, of
+   2.7 MB of code), so the case for it is one way of writing asynchronous code, not
+   space.
 2. **Smaller updates:** Retrofit 2.9 → 2.11; an OkHttp-based OAuth flow to replace
    `oauth.signpost` and its Apache HttpComponents dependency.
 

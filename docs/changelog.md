@@ -42,6 +42,14 @@ Added:
   libraries aren't uploaded.
 
 Changed:
+- The sync dialog keeps one layout from opening to closing, so a sync plays out in place
+  instead of reshaping the dialog at each step: the edits stay listed through it (Waiting
+  to sync, Sending, Sent); before a sync it lists what the sync will do (Next sync), which
+  then fills in (This sync) and stays (Last sync); Sync now stays, reading "Syncing…"
+  while one runs. A sync's annotations line is there from the start.
+- The sync dialog's last line says "Items last fetched", which is what its time is, and
+  while a sync runs it gives the time from before that sync.
+- The list pulled down to sync turns the sync icon straight from the pull.
 - A first sync writes what it fetches several times faster: on an emulator a library of
   18,000 items went from about 0.7 s to 0.1 s per 100 items written, and the whole first
   sync took about two minutes. Removing items deleted in Zotero (at a first sync, every
@@ -60,6 +68,11 @@ Changed:
   at 16 megapixels on devices with less than 4 GB of memory.
 
 Fixed:
+- A sync asked for while another was still sending your edits (the list pulled down again,
+  the sync at startup) sent the same edits a second time alongside it, which could end in
+  "Some edits weren't synced". It now waits for the first and sends whatever is left.
+- A sync that ran into an unexpected error could leave the sync icon turning for good; it
+  now ends, saying which parts didn't finish.
 - Downloading Zotero's newer version of a file you had edited on this device ("Download
   newer"), or Zotero's version of a file that differs from yours ("Download"), replaced
   your copy for good. Your copy is now kept first, as "name (my edits, date).ext", and
