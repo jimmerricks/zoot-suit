@@ -1,6 +1,5 @@
 package com.mickstarify.zooforzotero.LibraryActivity
 
-import android.app.ProgressDialog
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
@@ -8,6 +7,7 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.os.Looper
 import android.os.PersistableBundle
+import android.text.format.Formatter
 import android.util.Log
 import android.view.GestureDetector
 import android.view.Menu
@@ -47,6 +47,7 @@ import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.AttachmentStates
 import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.LibraryListViewModel
 import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.LibraryLoadingScreenViewModel
 import com.mickstarify.zooforzotero.R
+import com.mickstarify.zooforzotero.common.BusyDialog
 import com.mickstarify.zooforzotero.SettingsActivity
 import com.mickstarify.zooforzotero.ZoteroAPI.Model.Note
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentLocalState
@@ -547,76 +548,62 @@ class LibraryActivity : AppCompatActivity(),
         itemView = null
     }
 
-    override fun showLoadingAlertDialog(message: String) {
-        if (progressDialog == null) {
-            progressDialog = ProgressDialog(this)
-        }
-        progressDialog?.isIndeterminate = true
-        progressDialog?.setMessage(message)
-        progressDialog?.show()
+    // Three kinds of waiting, each its own dialog (BusyDialog), so one ending never closes another
 
+    /** A bulk edit or a count the screen waits for ("Looking at the attachments…"). */
+    private var loadingDialog: BusyDialog? = null
+
+    override fun showLoadingAlertDialog(message: String) {
+        (loadingDialog ?: BusyDialog(this, null).also { loadingDialog = it }).show(message)
     }
 
     override fun hideLoadingAlertDialog() {
-        // dismiss, not hide: a hidden dialog stays attached and showed again, stale, when
+        // dismissed, not hidden: a hidden dialog stays attached and showed again, stale, when
         // the screen came back from another app (the file just opened, a share)
-        progressDialog?.dismiss()
-        progressDialog = null
+        loadingDialog?.dismiss()
+        loadingDialog = null
     }
 
-    @Suppress("DEPRECATION")
-    var progressDialog: ProgressDialog? = null
+    /** A file downloading to be opened, with Cancel. */
+    private var downloadDialog: BusyDialog? = null
 
-    @Suppress("DEPRECATION")
     override fun updateAttachmentDownloadProgress(progress: Int, total: Int) {
-        if (progressDialog == null) {
-            progressDialog = ProgressDialog(this)
-            progressDialog?.setTitle("Downloading")
-            progressDialog?.setButton("Cancel") { dialogInterface, _ ->
-                viewModel.cancelAttachmentDownload()
-            }
-        }
-        if (true) { // if (total == 0) {
-            progressDialog?.isIndeterminate = true
-            val progressString = if (progress == 0) {
-                ""
-            } else {
-                if (total > 0) {
-                    "$progress/${total}KB"
-                } else {
-                    "${progress}KB"
-                }
-            }
-
-            progressDialog?.setMessage(progressString.ifEmpty { "Starting…" })
-        }
-        progressDialog?.show()
+        val dialog = downloadDialog
+            ?: BusyDialog(this, getString(R.string.downloading)) { viewModel.cancelAttachmentDownload() }
+                .also { downloadDialog = it }
+        // in KB; the size once the server has said it
+        val size = { kb: Int -> Formatter.formatShortFileSize(this, kb * 1024L) }
+        dialog.show(
+            getString(R.string.downloading_to_open),
+            progress.toLong(), total.toLong(),
+            when {
+                progress == 0 -> null
+                total > 0 -> getString(R.string.progress_of, size(progress), size(total))
+                else -> size(progress)
+            },
+        )
     }
 
     override fun hideAttachmentDownloadProgress() {
-        progressDialog?.dismiss() // see hideLoadingAlertDialog
-        progressDialog = null
+        downloadDialog?.dismiss() // see hideLoadingAlertDialog
+        downloadDialog = null
     }
 
-    var uploadProgressDialog: ProgressDialog? = null
+    /** Edited files uploading; not cancellable (a half-sent file is Zotero's problem). */
+    private var uploadDialog: BusyDialog? = null
+
     override fun showAttachmentUploadProgress(attachment: Item, position: Int, total: Int) {
-        if (uploadProgressDialog == null) {
-            uploadProgressDialog = ProgressDialog(this)
-            uploadProgressDialog?.isIndeterminate = true
-            uploadProgressDialog?.setCancelable(false)
-        }
-        uploadProgressDialog?.setTitle(
-            if (total == 1) "Uploading" else "Uploading $position of $total"
+        val dialog = uploadDialog ?: BusyDialog(this, null).also { uploadDialog = it }
+        dialog.show(
+            (if (total == 1) "Uploading" else "Uploading $position of $total") + ": " +
+                    (attachment.data["filename"] ?: attachment.getTitle()),
+            progressText = "Keep the app open until it finishes.",
         )
-        uploadProgressDialog?.setMessage(
-            "${attachment.data["filename"] ?: attachment.getTitle()}\n\nKeep the app open until it finishes."
-        )
-        uploadProgressDialog?.show()
     }
 
     override fun hideAttachmentUploadProgress() {
-        uploadProgressDialog?.dismiss()
-        uploadProgressDialog = null
+        uploadDialog?.dismiss()
+        uploadDialog = null
     }
 
     override fun createYesNoPrompt(

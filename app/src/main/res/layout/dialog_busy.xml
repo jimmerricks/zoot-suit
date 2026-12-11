@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Work the user waits for (BusyDialog): what is being done, a progress bar (moving
+     while how far isn't known), and Cancel when the work can be stopped (DialogActions). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/DialogBody">
+
+    <TextView
+        android:id="@+id/textView_busy_message"
+        style="@style/DialogHint"
+        android:textAppearance="@style/TextAppearance.AppCompat.Subhead"
+        android:textColor="?android:attr/textColorPrimary" />
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progress_busy"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="8dp"
+        android:indeterminate="true"
+        app:trackCornerRadius="2dp" />
+
+    <TextView
+        android:id="@+id/textView_busy_detail"
+        style="@style/DialogHint"
+        android:visibility="gone" />
+
+    <com.mickstarify.zooforzotero.common.DialogActions
+        android:id="@+id/dialog_actions"
+        style="@style/DialogActions"
+        android:visibility="gone" />
+</LinearLayout>

@@ -1,6 +1,10 @@
 <resources>
     <string name="app_name">Zoot Suit</string>
     <string name="sync">Sync</string>
+    <!-- a file downloading to be opened (BusyDialog), and its size so far -->
+    <string name="downloading">Downloading</string>
+    <string name="downloading_to_open">The file opens once it\'s here.</string>
+    <string name="progress_of">%1$s of %2$s</string>
     <string name="search_and_filter_cleared">Search and filter cleared</string>
     <string name="syncing">Syncing…</string>
     <string name="pull_to_sync">Pull down to sync</string>
