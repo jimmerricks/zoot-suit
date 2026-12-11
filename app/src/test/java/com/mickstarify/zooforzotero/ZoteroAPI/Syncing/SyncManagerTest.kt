@@ -5,6 +5,7 @@ import com.mickstarify.zooforzotero.ZoteroAPI.ItemScope
 import com.mickstarify.zooforzotero.ZoteroAPI.LibraryVersionMisMatchException
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPIItemsResponse
+import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationSync
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
 import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ItemsDownloadProgress
@@ -306,5 +307,20 @@ class SyncManagerTest {
         assertEquals(10_306, now.stages[SyncStage.ITEMS]?.total)
         assertEquals(8_007, now.stages[SyncStage.CHILDREN]?.total)
         assertEquals(0, now.percent())
+    }
+
+    @Test
+    fun anItemsSyncListsTheAnnotationsPassItWillReach() {
+        itemsVersion = 500
+        whenever(api.getItems(any(), any(), anyOrNull(), eq(ItemScope.ALL))) doReturn Observable.never()
+        val annotations = mock<AnnotationSync> { on { wanted() } doReturn true }
+        sync = SyncManager(api, mock<PreferenceManager>(), database, listener, now = { clock }, annotations = annotations)
+
+        sync.startItemsSync(db)
+
+        assertEquals(
+            listOf(SyncStage.ITEMS, SyncStage.ANNOTATIONS, SyncStage.DELETIONS),
+            statuses.first().ordered().map { it.first }
+        )
     }
 }

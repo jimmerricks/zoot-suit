@@ -181,14 +181,16 @@ class SyncManager (
         } else {
             mapOf(SyncStage.ITEMS to running, SyncStage.CHILDREN to StageState())
         }
-        val annotationsStage =
-            if (annotations?.wanted() == true) mapOf(SyncStage.ANNOTATIONS to StageState()) else emptyMap()
         return SyncStatus(
             db.groupID, first, fetchedBefore = db.getLastSyncedTimestamp(),
             stages = items + mapOf(SyncStage.COLLECTIONS to running, SyncStage.TRASH to running) +
-                    annotationsStage + mapOf(SyncStage.DELETIONS to StageState()),
+                    annotationsStage() + mapOf(SyncStage.DELETIONS to StageState()),
         )
     }
+
+    // the annotations pass, listed from the start when it will run (loadAnnotations)
+    private fun annotationsStage(): Map<SyncStage, StageState> =
+        if (annotations?.wanted() == true) mapOf(SyncStage.ANNOTATIONS to StageState()) else emptyMap()
 
     /**
      * Asks Zotero how many items each pass of a first sync of [db] will fetch, so the
@@ -218,9 +220,10 @@ class SyncManager (
             startCompleteSync(db)
             return
         }
-        begin(SyncStatus(db.groupID, false, fetchedBefore = db.getLastSyncedTimestamp(), stages = mapOf(
-            SyncStage.ITEMS to StageState(StageState.Phase.RUNNING), SyncStage.DELETIONS to StageState()
-        )))
+        // the items, then the passes every sync ends with: annotations and deletions
+        begin(SyncStatus(db.groupID, false, fetchedBefore = db.getLastSyncedTimestamp(),
+            stages = mapOf(SyncStage.ITEMS to StageState(StageState.Phase.RUNNING)) +
+                    annotationsStage() + mapOf(SyncStage.DELETIONS to StageState())))
         this.loadItems(db)
     }
 
