@@ -1,6 +1,5 @@
 package com.mickstarify.zooforzotero.ZoteroStorage
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -25,7 +24,6 @@ import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 
-const val STORAGE_ACCESS_REQUEST = 1  // The request code
 
 /** App storage's folder in filesDir; res/xml/file_paths.xml shares it. */
 const val APP_STORAGE_FOLDER = "attachments"
@@ -199,19 +197,6 @@ class AttachmentStorageManager @Inject constructor(
         val directory = DocumentFile.fromTreeUri(context, tree)?.findFile(key)
             ?.takeIf { it.isDirectory } ?: return null
         return directory.findFile(filename)?.takeIf { it.exists() }
-    }
-
-    fun askUserForPath(activity: Activity) {
-        /* Attempts to get access to a directory to store zotero storage. */
-        val intent = Intent()
-        intent.action = Intent.ACTION_OPEN_DOCUMENT_TREE
-        intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        activity.startActivityForResult(
-            intent,
-            STORAGE_ACCESS_REQUEST
-        )
     }
 
     fun openAttachment(attachment: Item): Intent =

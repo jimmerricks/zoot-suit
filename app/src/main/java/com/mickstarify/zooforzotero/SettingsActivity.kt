@@ -10,6 +10,7 @@ import android.text.InputType
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -28,7 +29,6 @@ import com.mickstarify.zooforzotero.SyncSetup.domain.SignOut
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentStorageManager
 import com.mickstarify.zooforzotero.ZoteroStorage.FilesOnDevice
-import com.mickstarify.zooforzotero.ZoteroStorage.STORAGE_ACCESS_REQUEST
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -68,25 +68,20 @@ class SettingsActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
     }
 
-    fun openStoragePicker() {
-        myStorageManager.askUserForPath(this)
+    // Android's folder picker for "A folder you choose" (the tree's grant is made persistent in setStorage)
+    private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val fragment = supportFragmentManager.findFragmentById(R.id.settings) as? SettingsFragment
+        if (uri != null) {
+            myStorageManager.setStorage(uri.toString())
+        } else {
+            // no folder chosen: back to app storage, rather than a folder that isn't there
+            fragment?.findPreference<ListPreference>("attachment_sync_location")?.value = "EXTERNAL_CACHE"
+        }
+        fragment?.showAttachmentFolder()
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        Log.d("zotero", "got back result request=$requestCode result=$resultCode data=$data")
-        when (requestCode) {
-            STORAGE_ACCESS_REQUEST -> {
-                val fragment = supportFragmentManager.findFragmentById(R.id.settings) as? SettingsFragment
-                if (resultCode == RESULT_OK && data?.data != null) {
-                    myStorageManager.setStorage(data.dataString)
-                } else {
-                    // no folder chosen: back to app storage, rather than a folder that isn't there
-                    fragment?.findPreference<ListPreference>("attachment_sync_location")?.value = "EXTERNAL_CACHE"
-                }
-                fragment?.showAttachmentFolder()
-            }
-        }
+    fun openStoragePicker() {
+        folderPicker.launch(null)
     }
     class SettingsFragment : PreferenceFragmentCompat(),
         SharedPreferences.OnSharedPreferenceChangeListener {
