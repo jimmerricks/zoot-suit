@@ -80,6 +80,9 @@ Changed:
   at 16 megapixels on devices with less than 4 GB of memory.
 
 Fixed:
+- Reader: a link under a highlight couldn't be followed by tapping it (on a PDF the tap
+  followed it and also selected the highlight). A tap on a link now follows it; tap the
+  highlight off the link, or long press on the link, to select the highlight.
 - Reader: a long press on PDF text could select from a word on one line to one on the next,
   where lines sit close or the finger moved slightly while held. It now selects the word
   under the finger, and the end of the selection stays on its word until the finger
