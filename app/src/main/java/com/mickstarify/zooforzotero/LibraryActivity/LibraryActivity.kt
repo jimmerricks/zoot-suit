@@ -717,13 +717,15 @@ class LibraryActivity : AppCompatActivity(),
 
     /**
      * A snackbar: over the item dialog while it's open (behind its dim it couldn't be
-     * seen, or its button tapped), else at the foot of the library. Up to four lines, as
-     * some messages say what happened and why; longer when it has a button.
+     * seen, or its button tapped), above its Close so that stays in reach; else at the
+     * foot of the library. Up to four lines, as some messages say what happened and why;
+     * longer when it has a button.
      */
     override fun notify(message: String, action: NoticeAction?) {
-        val host = itemView?.dialog?.takeIf { it.isShowing }?.findViewById<View>(android.R.id.content)
-            ?: findViewById(R.id.nav_host_fragment_container)
+        val dialog = itemView?.dialog?.takeIf { it.isShowing }
+        val host = dialog?.findViewById<View>(android.R.id.content) ?: findViewById(R.id.nav_host_fragment_container)
         val bar = Snackbar.make(host, message, if (action == null) Snackbar.LENGTH_LONG else ACTION_DURATION)
+        dialog?.findViewById<View>(R.id.button_item_close)?.let { bar.anchorView = it }
         bar.setTextMaxLines(4)
         action?.let { bar.setAction(it.label) { _ -> it.run() } }
         bar.show()
