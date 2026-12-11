@@ -49,7 +49,7 @@ class SyncButton(
     fun showPendingEdits(count: Int) {
         if (count == pendingEdits) return
         pendingEdits = count
-        activity.invalidateOptionsMenu()
+        redraw()
     }
 
     fun showSyncStatus(status: SyncStatus?) {
@@ -67,7 +67,7 @@ class SyncButton(
             }
             val wasTurning = busyLabel != null
             syncLabel = label
-            if (wasTurning != (busyLabel != null)) activity.invalidateOptionsMenu() else relabel()
+            if (wasTurning != (busyLabel != null)) redraw() else relabel()
         } else if (label != syncLabel) {
             // only the count: rebuilding the menu for each page would close it while open
             syncLabel = label
@@ -86,7 +86,7 @@ class SyncButton(
         if (status == downloadLabel) return
         val wasTurning = busyLabel != null
         downloadLabel = status
-        if (wasTurning != (busyLabel != null)) activity.invalidateOptionsMenu() else relabel()
+        if (wasTurning != (busyLabel != null)) redraw() else relabel()
     }
 
     /** The list is pulled [fraction] of the way to a sync (PullToSyncLayout). */
@@ -94,18 +94,31 @@ class SyncButton(
         if (busyLabel != null || fraction <= 0f) return // already turning
         val starting = pull == null
         pull = fraction
-        if (starting) activity.invalidateOptionsMenu() else icon?.let { turnWithPull(it, fraction) }
+        if (starting) redraw() else icon?.let { turnWithPull(it, fraction) }
     }
 
     /** The pull ended (after the sync it asked for, if any, has started). */
     fun endPull() {
         if (pull == null) return
         pull = null
-        activity.invalidateOptionsMenu()
+        redraw()
+    }
+
+    // the menu item the icon is in, from the last prepare
+    private var item: MenuItem? = null
+
+    /**
+     * Puts the icon for the present state in place. In the menu item it is in, not by
+     * rebuilding the menu: a rebuild at each sync's start and end also closed the toolbar's
+     * search field while it was being typed in, and other menus open meanwhile.
+     */
+    private fun redraw() {
+        item?.let { prepare(it) } ?: activity.invalidateOptionsMenu()
     }
 
     /** Puts the icon for the present state into the menu's [item] (onPrepareOptionsMenu). */
     fun prepare(item: MenuItem) {
+        this.item = item
         val turning = busyLabel != null
         val pulled = pull?.takeIf { !turning }
         item.title = busyLabel ?: activity.getString(R.string.sync)
