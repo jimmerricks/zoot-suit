@@ -3,6 +3,19 @@
 ## Unreleased
 
 Added:
+- Reader: Go back and Go forward on the bar after a jump (a link, the contents, an
+  annotation, a search result, Go to page) return to where you were, scrolled as you left
+  it, and forward again. They show only while there is somewhere to go.
+- Reader: Go to page, in the menu: a PDF's page as printed ("iv", "12") or its number;
+  an EPUB's print page when it has them, otherwise how far in, as a percentage.
+- Reader: files open where you left them: page, scroll and zoom, or the place in an EPUB
+  or web snapshot.
+- Reader: reading positions are shared with Zotero, as Zotero's own apps do, so a file
+  opens where you last read it on any device; where you stop here opens there too. They
+  come with each sync and are checked again as a file opens; yours go up when you leave
+  the reader. Whichever place this device learned of last wins. Settings → Reader →
+  "Share reading positions with Zotero" (on by default) keeps them on this device when
+  off.
 - Reader: an EPUB's zoom is kept like its layout: the next EPUB opens at it (or, with
   carry-over off, that book does).
 - "Sync" in an attachment's long-press menu (My Library): that attachment alone. Its

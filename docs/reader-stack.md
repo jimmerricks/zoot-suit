@@ -10,6 +10,7 @@ pdf.js fork ──(git submodule)──▶ reader fork ──(Docker build: webp
                                                  polyfills)──▶ riot/src/main/assets/reader/
 riot module ──(WebView: LocalContent + MessagePort)──▶ reader page
 riot module ──(KeptAnnotationStore)──▶ ReaderAnnotations ──▶ Annotation table ──▶ sync
+riot module ──(PositionStore)──▶ AttachmentPositions ──▶ ReadingPosition table ⇄ Zotero's lastPageIndex settings
 ```
 
 Until December 2026 the reader was also a separate app, Zoot Suit Riot, which read and
@@ -116,6 +117,29 @@ their sources, is a release requirement (AGPL-3.0, see the roadmap).
 - A group library's annotations open read-only, and nothing is written for them.
 - Uploads are the sync's (`AnnotationUploader`): new ones with version 0 (create, never
   overwrite), changes as the properties changed, 412 → fetch, merge, retry once.
+
+## Seam 5: reading positions ↔ Zotero's settings
+
+- **What crosses:** one value per attachment, the part of the reader's view state Zotero
+  syncs (`riot/ReadingPosition`): a PDF's page index, an EPUB's shortened CFI, a
+  snapshot's scroll percentage. Zotero keeps it as the user's setting
+  `lastPageIndex_u_KEY` (My Library) or `lastPageIndex_g<group>_KEY` (a group's: still
+  the user's own setting, so read-only groups share positions too). The full view state
+  (scroll inside a page, zoom) stays on the device.
+- **Writes** are one setting at a time (`PUT /users/<id>/settings/<name>`) with
+  `If-Unmodified-Since-Version` set to that setting's own version, so a place another
+  device set is never overwritten unseen: a 412 makes Zotero's the one kept. Checked on
+  the scratch account (2026-12-11): a missing header is refused (428), strings and
+  decimals are accepted.
+- **Reads:** `GET /users/<id>/settings?since=N` beside each complete sync (only what
+  changed), and the one setting as a document opens (5 s timeout; the reader waits at
+  most a second).
+- **The page from a PDF's state:** with the bars' inset at the top, the view state's
+  `pageIndex` is the page before the one shown; the position is the view stats' page
+  instead (found on the emulator: each open would have moved the shared place back a
+  page).
+- **Trust:** a value from Zotero only places the reader (`moved`, `navigate` by page
+  index or CFI); one of the wrong kind for the type is ignored.
 
 ## Efficiency across the seams
 

@@ -49,6 +49,16 @@ Smaller items, none blocking a release:
   `ZoteroAPI` pages
   items, collections and the trash three ways, and has three near-identical PATCH
   helpers (notes, attachments, item edits); each could be one.
+- **Reader navigation:** on a phone, Go back takes Search's place on the bar while it
+  shows (Search moves into the menu). Only the bar has Back and Forward: Android's Back
+  still leaves the reader. A link tapped with the bars hidden needs a tap to show them
+  first; a "Back to page N" button over the page after a jump would save it.
+- **Reading positions:** checked on an emulator only. Not yet seen there: a newer place
+  arriving after the file is already shown (the page moves, with a message), a write
+  refused because another device moved it meanwhile, a group library's positions.
+  Positions Zotero deletes (with an attachment deleted there) aren't fetched; the
+  attachment's own deletion removes them here. An EPUB whose file changed keeps its old
+  place, as in Zotero desktop.
 - **Notes added on this device:** once uploaded, such a note keeps version 0 here until
   the sync's download brings Zotero's copy. If that download fails (offline right after
   the upload), deleting the note says it's only on this device and then fails, and

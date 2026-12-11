@@ -16,8 +16,10 @@ by Michael Johnston, forked at v4.0.0 (commit `0261040`) in October 2026. What c
   with the full collection tree in the sidebar.
 - Read PDFs, EPUBs and web snapshots in Zotero's own reader, built in: highlight,
   underline and add notes (on PDFs also text, image and ink), with the annotations you
-  made in Zotero shown and yours synced back to it. Contents, search, light and dark
-  page colours per file type. Or open any type in another app (Settings → Reader).
+  made in Zotero shown and yours synced back to it. Contents, search, Go to page, back
+  and forward after a jump, light and dark page colours per file type. Files open where
+  you last read them, here or in another Zotero app. Or open any type in another app
+  (Settings → Reader).
 - Edit PDFs in any PDF app that saves to the file; the next sync uploads them to Zotero
   Storage or your WebDAV server, without overwriting a newer version made elsewhere.
 - Add notes, tags and items to collections, offline too; changes made elsewhere are
