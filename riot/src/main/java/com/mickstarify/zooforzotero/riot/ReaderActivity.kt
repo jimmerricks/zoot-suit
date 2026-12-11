@@ -372,6 +372,9 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         put("contentInsets", contentInsets())
         // PDF: larger images are downscaled to this once, when decoded (reader fork)
         put("maxImageArea", maxImageArea())
+        // PDF: pages drawn on software canvases. On the Tab S2 (Chrome 119, Mali-T760) pages
+        // drawn on GPU canvases tear and distort after long renders (reader fork)
+        put("pdfHardwareCanvas", false)
     }
 
     /**
