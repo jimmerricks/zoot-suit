@@ -31,6 +31,7 @@ import androidx.core.content.ContextCompat
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
 
 import androidx.core.content.getSystemService
@@ -94,16 +95,21 @@ class LibraryActivity : AppCompatActivity(),
 
         setContentView(R.layout.activity_library)
 
-        // Back closes the sidebar, else ends the selection, else steps back through the
-        // library; at its first place, Android's Back. A callback rather than onBackPressed(): with targetSdk 36,
+        // Back closes the sidebar, else the search field, else ends the selection, else the
+        // search, else steps back through the library; at its first place, Android's Back. A callback rather than onBackPressed(): with targetSdk 36,
         // Android 16 no longer calls onBackPressed() and Back would just close the app.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val drawer = findViewById<DrawerLayout>(R.id.drawerlayout_library)
                 if (drawer.isDrawerOpen(GravityCompat.START)) {
                     drawer.closeDrawer(GravityCompat.START)
+                } else if (searchItem?.isActionViewExpanded == true) {
+                    searchItem?.collapseActionView()
                 } else if (libraryListViewModel.isSelecting()) {
                     libraryListViewModel.changeSelection { end() }
+                } else if (viewModel.currentSearch().isNotEmpty()) {
+                    // a search's results are left before the place they're in
+                    viewModel.search("")
                 } else if (!viewModel.backButtonPressed()) {
                     // at the library's first place: Android's Back (leaves, keeping the screen)
                     isEnabled = false
@@ -380,10 +386,10 @@ class LibraryActivity : AppCompatActivity(),
                 showFilterMenu()
             }
 
-            R.id.search -> {
-                viewModel.warmSearchIndex()
-                LibrarySearchDialog(this, viewModel.currentSearch()) { viewModel.search(it) }.show()
-            }
+            // R.id.search opens its field in the toolbar itself (setUpSearch)
+            R.id.search_fields -> SearchFieldsDialog(this) {
+                searchView()?.queryHint = searchHint()
+            }.show()
 
             R.id.library_filter -> {
                 viewModel.loadTags { tags ->
@@ -479,9 +485,57 @@ class LibraryActivity : AppCompatActivity(),
         when {
             !::viewModel.isInitialized || viewModel.screen.value != AvailableScreens.LIBRARY_LISTVIEW_SCREEN -> {}
             selecting -> menuInflater.inflate(R.menu.library_selection, menu)
-            else -> menuInflater.inflate(R.menu.activity_library_actionbar, menu)
+            else -> {
+                menuInflater.inflate(R.menu.activity_library_actionbar, menu)
+                menu.findItem(R.id.search)?.let { setUpSearch(it, menu.findItem(R.id.search_fields)) }
+            }
         }
         return true
+    }
+
+    private var searchItem: MenuItem? = null
+
+    private fun searchView() = searchItem?.actionView as? SearchView
+
+    /** "Search title, creators, year": the field's hint, from the fields chosen (SearchFieldsDialog). */
+    private fun searchHint() = getString(R.string.search_hint, SearchFieldsDialog.describe(viewModel.searchFields()))
+
+    /**
+     * The toolbar's search: Android's search field, opened by the search button, with the
+     * search on now (if any) to change. The keyboard's search key runs it (each search scans
+     * the library, so not as it's typed) and closes the field; the search then narrows
+     * whatever list is shown, as the subtitle says, until Back or a search for something
+     * else (Settings → Library also keeps it across collections). Back or ← while the field
+     * is open closes it, the search left as it was. "Search in…" shows meanwhile.
+     */
+    private fun setUpSearch(item: MenuItem, fields: MenuItem?) {
+        searchItem = item
+        val view = item.actionView as SearchView
+        view.queryHint = searchHint()
+        view.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String): Boolean {
+                if (query.isBlank()) return true
+                viewModel.search(query.trim())
+                item.collapseActionView()
+                return true
+            }
+
+            override fun onQueryTextChange(newText: String) = false
+        })
+        item.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
+            override fun onMenuItemActionExpand(item: MenuItem): Boolean {
+                viewModel.warmSearchIndex()
+                fields?.isVisible = true
+                // after the field is laid out, or the text isn't shown
+                view.post { view.setQuery(viewModel.currentSearch(), false) }
+                return true
+            }
+
+            override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
+                fields?.isVisible = false
+                return true
+            }
+        })
     }
 
     // what shows depends on the state now; onCreateOptionsMenu only picks the menu
@@ -494,7 +548,8 @@ class LibraryActivity : AppCompatActivity(),
         // Android caps the toolbar's buttons by its width, and the sync icon takes a place:
         // search (and filter, from 600dp wide) keep theirs beside it rather than move to the
         // menu. Narrower, filter and sort are in the menu always, so they don't move.
-        menu.findItem(R.id.search)?.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        // (and opens its field in the toolbar: collapsible, setUpSearch)
+        menu.findItem(R.id.search)?.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW)
         if (resources.getBoolean(R.bool.sort_filter_in_toolbar)) {
             menu.findItem(R.id.library_filter)?.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         } else {

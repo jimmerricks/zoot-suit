@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Which fields the toolbar's search looks in (SearchFieldsDialog): how a search matches,
+     a checkbox per LibrarySearch.Field (added in code), Apply and Cancel (DialogActions). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/DialogBody">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/DialogHint"
+                android:text="Every word must match, in any of the fields ticked; a &quot;quoted phrase&quot; as it is. Case and accents are ignored." />
+
+            <LinearLayout
+                android:id="@+id/layout_search_fields"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </ScrollView>
+
+    <com.mickstarify.zooforzotero.common.DialogActions
+        android:id="@+id/dialog_actions"
+        style="@style/DialogActions">
+        <!-- enabled with a field ticked, and a change -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/button_apply_fields"
+            style="@style/DialogAction"
+            android:text="Apply" />
+    </com.mickstarify.zooforzotero.common.DialogActions>
+</LinearLayout>
