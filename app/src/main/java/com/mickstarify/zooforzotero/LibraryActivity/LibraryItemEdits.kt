@@ -55,14 +55,22 @@ class LibraryItemEdits(
     private val zoteroDB get() = library.db
 
     /**
+     * Whether the open library is My Library, where edits are made: those in groups aren't
+     * uploaded (upstream behaviour), so they aren't offered there. Says so, as "[what] only
+     * in My Library", for a call that got through anyway.
+     */
+    private fun inMyLibrary(what: String): Boolean {
+        if (!state.isUsingGroup()) return true
+        ui.makeToastAlert("$what only in My Library, not in groups.")
+        return false
+    }
+
+    /**
      * Adds ([add]) or removes [tag] on [item], on this device at once; Zotero gets it with
      * the next sync (refreshLibrary), offline or not. My Library only, like notes.
      */
     fun editTag(item: Item, tag: String, add: Boolean) {
-        if (state.isUsingGroup()) {
-            ui.makeToastAlert("Tags can be edited only in My Library, not in groups.")
-            return
-        }
+        if (!inMyLibrary("Tags can be edited")) return
         val edit = ItemEdit(if (add) ItemEditKind.ADD_TAG else ItemEditKind.REMOVE_TAG, tag)
         Single.fromCallable { itemEdits.record(GroupInfo.NO_GROUP_ID, item, edit) }
             .subscribeOn(Schedulers.io())
@@ -84,10 +92,7 @@ class LibraryItemEdits(
      * sync, like one item's.
      */
     fun editTags(keys: List<String>, add: List<String>, remove: List<String>) {
-        if (state.isUsingGroup()) {
-            ui.makeToastAlert("Tags can be edited only in My Library, not in groups.")
-            return
-        }
+        if (!inMyLibrary("Tags can be edited")) return
         val edits = add.map { ItemEdit(ItemEditKind.ADD_TAG, it) } + remove.map { ItemEdit(ItemEditKind.REMOVE_TAG, it) }
         recordInBulk(edits, "Changing the tags of ${items(keys.size)}…", { keys }) { changed ->
             bulkTagMessage(changed, keys.size)
@@ -101,10 +106,7 @@ class LibraryItemEdits(
      * collections, so attachments and notes among them are left out.
      */
     fun editCollections(keys: List<String>, add: List<String>, remove: List<String>, names: Map<String, String>) {
-        if (state.isUsingGroup()) {
-            ui.makeToastAlert("Collections can be changed only in My Library, not in groups.")
-            return
-        }
+        if (!inMyLibrary("Collections can be changed")) return
         val edits = add.map { ItemEdit(ItemEditKind.ADD_TO_COLLECTION, it) } +
                 remove.map { ItemEdit(ItemEditKind.REMOVE_FROM_COLLECTION, it) }
         var topLevel = keys.size
@@ -217,10 +219,7 @@ class LibraryItemEdits(
      * Zotero gets it with the next sync, like a tag. My Library only.
      */
     fun addNote(item: Item, text: String) {
-        if (state.isUsingGroup()) {
-            ui.makeToastAlert("Notes can be added only in My Library, not in groups.")
-            return
-        }
+        if (!inMyLibrary("Notes can be added")) return
         val html = ItemEdits.noteHtml(text) ?: run {
             ui.makeToastAlert("The note is empty, so it wasn't added.")
             return
@@ -319,10 +318,7 @@ class LibraryItemEdits(
     ).joinToString("\n\n")
 
     fun modifyNote(note: Note) {
-        if (state.isUsingGroup()) {
-            ui.makeToastAlert("Notes can be edited only in My Library, not in groups.")
-            return
-        }
+        if (!inMyLibrary("Notes can be edited")) return
         changeNewNote({ itemEdits.editNewNote(GroupInfo.NO_GROUP_ID, note.key, note.note) },
             notNew = { uploadNoteEdit(note) }) {
             showSavedNote(note)
@@ -377,10 +373,7 @@ class LibraryItemEdits(
 
     /** Deletes [note] from Zotero after asking: the API deletes it for good, not to the trash. */
     fun deleteNote(note: Note) {
-        if (state.isUsingGroup()) {
-            ui.makeToastAlert("Notes can be deleted only in My Library, not in groups.")
-            return
-        }
+        if (!inMyLibrary("Notes can be deleted")) return
         // version 0: made on this device, Zotero doesn't have it (yet)
         val message = if (note.version == 0) "It hasn't been synced yet, so it's only on this device."
         else "It's deleted from Zotero on all your devices, not moved to the trash. This can't be undone."
