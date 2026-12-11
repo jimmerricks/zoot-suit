@@ -6,7 +6,6 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
 import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.AttachmentKind
-import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditKind
 import com.mickstarify.zooforzotero.ZoteroStorage.EditedAttachments
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditStore
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
@@ -44,8 +43,8 @@ class LibraryDeviceState(
         Single.fromCallable {
             val edits = itemEdits.pending(GroupInfo.NO_GROUP_ID)
             val files = findEditedAttachments()
-            val keys = (edits.keys + edits.values.flatten().filter { it.kind == ItemEditKind.CREATE_NOTE }.map { it.name } +
-                    files.mapNotNull { it.data["parentItem"] }).distinct()
+            val shownAs = edits.mapValues { (key, list) -> itemEdits.shownAs(key, list) }
+            val keys = (shownAs.values + files.mapNotNull { it.data["parentItem"] }).distinct()
             // in chunks: a bulk edit can touch thousands of items, past SQLite's variable limit
             val titles = keys.chunked(500).flatMap {
                 zoteroDatabase.loadItemsByKeys(it, listFieldsOnly = true, withChildren = false)
@@ -54,6 +53,7 @@ class LibraryDeviceState(
                 edits, files.map { EditedFile(it.getTitle(), it.data["parentItem"]) }, titles::get,
                 collectionName = { library.collection(it)?.name },
                 annotations = annotations.countPending(GroupInfo.NO_GROUP_ID),
+                shownAs = { key, _ -> shownAs.getValue(key) },
             )
         }
             .subscribeOn(Schedulers.io())

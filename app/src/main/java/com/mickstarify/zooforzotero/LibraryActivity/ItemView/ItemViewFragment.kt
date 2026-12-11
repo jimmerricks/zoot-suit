@@ -60,8 +60,8 @@ class ItemViewFragment : DialogFragment(),
         listener?.editNote(note)
     }
 
-    override fun deleteNote(note: Note) {
-        listener?.deleteNote(note)
+    override fun trashNote(note: Note) {
+        listener?.trashNote(note)
     }
 
 

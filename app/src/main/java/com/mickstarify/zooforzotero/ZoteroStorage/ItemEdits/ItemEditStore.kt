@@ -43,6 +43,8 @@ class ItemEditStore(private val database: ZoteroDatabase) {
             ItemEditKind.CREATE_NOTE -> throw IllegalArgumentException("a new note is made by createNote")
             ItemEditKind.ADD_TO_COLLECTION, ItemEditKind.REMOVE_FROM_COLLECTION ->
                 throw IllegalArgumentException("collections are changed by recordAll")
+            ItemEditKind.MOVE_TO_TRASH, ItemEditKind.RESTORE_FROM_TRASH ->
+                throw IllegalArgumentException("the trash is changed by setTrashed")
         }
         database.fillKeys(listOf(key)) // the title, date or tags sorted and searched by may have changed
         val applied = listOf(edit)
@@ -123,6 +125,44 @@ class ItemEditStore(private val database: ZoteroDatabase) {
         }.also { parent.notes.add(it) }
     }
 
+    /**
+     * Gives the field [name] of item [itemKey] (of library [group], read from the
+     * database rather than from an Item in memory: a note is a Note there) the value
+     * [value], as [record] does for a field. False if it had that value already.
+     */
+    fun recordField(group: Int, itemKey: String, name: String, value: String): Boolean =
+        database.db.runInTransaction<Boolean> {
+            val fields = dao.fieldsOf(itemKey).associate { it.name to it.value }
+            val pending = dao.forItem(group, itemKey).mapNotNull { it.toEdit() }
+            val edit = ItemEdit(ItemEditKind.SET_FIELD, name, value)
+            val recording = ItemEdits.record(pending, edit, emptyList(), fields, fold = itemKey !in uploading)
+            if (recording == ItemEdits.Recording.NONE) return@runInTransaction false
+            if (recording.delete.isNotEmpty()) dao.delete(recording.delete)
+            recording.insert?.let { dao.insert(PendingItemEdit.of(it, itemKey, group)) }
+            writeField(itemKey, name, value)
+            database.fillKeys(listOf(itemKey)) // searched by its text
+            true
+        }
+
+    /**
+     * Moves item [itemKey] of library [group] to the trash ([trashed]) or out of it, here at
+     * once (it leaves the lists; the Trash shows it) and in Zotero with the next sync.
+     * Moving it back before then cancels the edit. False if it was so already.
+     */
+    fun setTrashed(group: Int, itemKey: String, trashed: Boolean): Boolean =
+        database.db.runInTransaction<Boolean> {
+            val pending = dao.forItem(group, itemKey).mapNotNull { it.toEdit() }
+            val edit = ItemEdit(if (trashed) ItemEditKind.MOVE_TO_TRASH else ItemEditKind.RESTORE_FROM_TRASH, "")
+            val recording = ItemEdits.record(
+                pending, edit, emptyList(), emptyMap(), fold = itemKey !in uploading, trashed = dao.isTrashed(itemKey),
+            )
+            if (recording == ItemEdits.Recording.NONE) return@runInTransaction false
+            if (recording.delete.isNotEmpty()) dao.delete(recording.delete)
+            recording.insert?.let { dao.insert(PendingItemEdit.of(it, itemKey, group)) }
+            dao.setTrashed(itemKey, trashed)
+            true
+        }
+
     /** What [editNewNote] or [deleteNewNote] did. */
     enum class NewNoteChange {
         /** Done, on this device only: Zotero doesn't have the note yet. */
@@ -185,12 +225,16 @@ class ItemEditStore(private val database: ZoteroDatabase) {
     fun pendingItemKeys(group: Int): Set<String> = pending(group).keys
 
     /**
-     * Keys of the items to show as having edits to sync: [pendingItemKeys], with a new
-     * note's parent in place of the note, which isn't listed on its own.
+     * Keys of the items to show as having edits to sync: [pendingItemKeys], with a note's
+     * parent in place of the note (new, edited or trashed), as notes aren't listed on their own.
      */
-    fun editedItemKeys(group: Int): Set<String> = pending(group).map { (key, edits) ->
-        edits.firstOrNull { it.kind == ItemEditKind.CREATE_NOTE }?.name ?: key
-    }.toSet()
+    fun editedItemKeys(group: Int): Set<String> = pending(group).map { (key, edits) -> shownAs(key, edits) }.toSet()
+
+    /** The item [key]'s [edits] show on: its parent's for a note's, else its own. */
+    fun shownAs(key: String, edits: List<ItemEdit>): String =
+        edits.firstOrNull { it.kind == ItemEditKind.CREATE_NOTE }?.name
+            ?: (if (edits.any { ItemEdits.isNoteEdit(it) }) dao.parentOf(key) else null)
+            ?: key
 
     /** Forgets edits: uploaded, or of an item that is gone. */
     fun remove(edits: List<ItemEdit>) {
@@ -241,6 +285,8 @@ class ItemEditStore(private val database: ZoteroDatabase) {
             val wantedCollections = ItemEdits.applyToCollections(collections, edits)
             (collections - wantedCollections.toSet()).forEach { dao.deleteCollection(key, it) }
             (wantedCollections - collections.toSet()).forEach { dao.putCollection(ItemCollection(it, key)) }
+
+            ItemEdits.trashed(edits)?.let { dao.setTrashed(key, it) }
 
             val fields = dao.fieldsOf(key).associate { it.name to it.value }
             val wantedFields = ItemEdits.applyToFields(fields, edits)

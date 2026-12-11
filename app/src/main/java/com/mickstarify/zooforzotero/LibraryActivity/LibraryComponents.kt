@@ -86,7 +86,6 @@ class LibraryComponents(
             invalidateList = { lists.invalidate() },
             refreshPendingEdits = { deviceState.refresh(it) },
             selectedItem = selectedItem,
-            syncItems = { sync.syncItems() },
         )
     }
 

@@ -146,8 +146,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         parts.edits.modifyNote(note)
     }
 
-    fun deleteNote(note: Note) {
-        parts.edits.deleteNote(note)
+    fun trashNote(note: Note) {
+        parts.edits.trashNote(note)
     }
 
     override fun redisplayItems() {

@@ -736,8 +736,8 @@ class LibraryActivity : AppCompatActivity(),
 
     override fun onNoteAdd(item: Item, text: String) = viewModel.addNote(item, text)
 
-    override fun deleteNote(note: Note) {
-        viewModel.deleteNote(note)
+    override fun trashNote(note: Note) {
+        viewModel.trashNote(note)
     }
 
     override fun editNote(note: Note) {

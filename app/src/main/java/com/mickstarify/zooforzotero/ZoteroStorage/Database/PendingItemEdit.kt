@@ -62,6 +62,17 @@ interface PendingItemEditDao {
     @Query("SELECT COUNT(*) != 0 FROM ItemInfo WHERE itemKey = :itemKey")
     fun hasItem(itemKey: String): Boolean
 
+    /** The item's parent (a note's or attachment's item), null for a top-level item or none. */
+    @Query("SELECT parent FROM ItemInfo WHERE itemKey = :itemKey")
+    fun parentOf(itemKey: String): String?
+
+    /** Whether the item is in the trash; false if there is no such item. */
+    @Query("SELECT COUNT(*) != 0 FROM ItemInfo WHERE itemKey = :itemKey AND deleted = 1")
+    fun isTrashed(itemKey: String): Boolean
+
+    @Query("UPDATE ItemInfo SET deleted = :trashed WHERE itemKey = :itemKey")
+    fun setTrashed(itemKey: String, trashed: Boolean)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun putItem(item: ItemInfo)
 

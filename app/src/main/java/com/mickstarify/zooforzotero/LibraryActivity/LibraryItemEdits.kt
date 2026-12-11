@@ -1,9 +1,6 @@
 package com.mickstarify.zooforzotero.LibraryActivity
 
 import android.util.Log
-import com.mickstarify.zooforzotero.ZoteroAPI.DeleteItemListener
-import com.mickstarify.zooforzotero.ZoteroAPI.ItemChangedSinceException
-import com.mickstarify.zooforzotero.ZoteroAPI.ItemLockedException
 import com.mickstarify.zooforzotero.ZoteroAPI.Model.Note
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
 import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
@@ -17,9 +14,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditStore
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditUploader
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEdits
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.core.CompletableObserver
 import io.reactivex.rxjava3.core.Single
-import io.reactivex.rxjava3.disposables.Disposable
 import io.reactivex.rxjava3.schedulers.Schedulers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -28,16 +23,15 @@ import kotlinx.coroutines.withContext
 private const val TAG = "LibraryItemEdits"
 
 /**
- * The library screen's edits of item metadata: tags and new notes, recorded on the device
- * at once and uploaded with the next sync ([sendItemEdits]); and edits and deletions of
- * notes, which go to Zotero at once unless the note is new. My Library only.
+ * The library screen's edits of item metadata: tags, collections and notes (new, edited
+ * or moved to the trash), recorded on the device at once and uploaded with the next sync
+ * ([sendItemEdits]). My Library only.
  *
  * @param api the API client, built on first use (see LibraryComponents)
  * @param invalidateList the list's database queries must be run again (an edit changed
  *   what they find)
  * @param refreshPendingEdits works out again what waits to sync, then calls its argument
  * @param selectedItem the item open in the item view, if any
- * @param syncItems fetches the open library's changed items from Zotero
  */
 class LibraryItemEdits(
     private val ui: LibraryUi,
@@ -49,7 +43,6 @@ class LibraryItemEdits(
     private val invalidateList: () -> Unit,
     private val refreshPendingEdits: (onDone: () -> Unit) -> Unit,
     private val selectedItem: () -> Item?,
-    private val syncItems: () -> Unit,
 ) {
     private val state get() = library.state
     private val zoteroDB get() = library.db
@@ -226,6 +219,11 @@ class LibraryItemEdits(
             ui.notify("The note is empty, so it wasn't added.")
             return
         }
+        addNoteHtml(item, html)
+    }
+
+    /** Adds a note of [html] to [item] (addNote; a dropped new note's Undo). */
+    private fun addNoteHtml(item: Item, html: String) {
         Single.fromCallable { itemEdits.createNote(GroupInfo.NO_GROUP_ID, item, html) }
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
@@ -235,32 +233,6 @@ class LibraryItemEdits(
             }, { e ->
                 Log.e("zotero", "adding a note to ${item.itemKey} failed: $e")
                 ui.createErrorAlert("Couldn't add the note", "Details: ${e.message ?: e}") {}
-            })
-    }
-
-    /**
-     * Applies [change] (an edit or a deletion) to a note made on this device that Zotero
-     * doesn't have yet, off the main thread; then [onDone] on the main thread, if it was
-     * such a note, or [notNew] if Zotero has it.
-     */
-    private fun changeNewNote(change: () -> ItemEditStore.NewNoteChange, notNew: () -> Unit, onDone: () -> Unit) {
-        Single.fromCallable(change)
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ result ->
-                when (result) {
-                    ItemEditStore.NewNoteChange.DONE -> {
-                        invalidateList()
-                        refreshPendingEdits { ui.refreshItemView() }
-                        onDone()
-                    }
-                    ItemEditStore.NewNoteChange.NOT_NEW -> notNew()
-                    ItemEditStore.NewNoteChange.UPLOADING ->
-                        ui.notify("The note is being synced. Try again in a moment.")
-                }
-            }, { e ->
-                Log.e("zotero", "changing a new note failed: $e")
-                ui.createErrorAlert("Couldn't change the note", "Details: ${e.message ?: e}") {}
             })
     }
 
@@ -319,12 +291,17 @@ class LibraryItemEdits(
         },
     ).joinToString("\n\n")
 
+    /**
+     * Saves [note] (an edited copy) on this device at once; Zotero gets it with the next
+     * sync, like a tag. If the note changed in Zotero meanwhile, the sync keeps the edit
+     * here and says so (a conflict), rather than overwrite either.
+     */
     fun modifyNote(note: Note) {
         if (!inMyLibrary("Notes can be edited")) return
-        changeNewNote({ itemEdits.editNewNote(GroupInfo.NO_GROUP_ID, note.key, note.note) },
-            notNew = { uploadNoteEdit(note) }) {
-            showSavedNote(note)
-        }
+        changeNote(
+            newNote = { itemEdits.editNewNote(GroupInfo.NO_GROUP_ID, note.key, note.note) },
+            synced = { itemEdits.recordField(GroupInfo.NO_GROUP_ID, note.key, "note", note.note) },
+        ) { _ -> showSavedNote(note) }
     }
 
     /**
@@ -336,97 +313,72 @@ class LibraryItemEdits(
         ui.refreshItemView()
     }
 
-    private fun uploadNoteEdit(note: Note) {
-        api().modifyNote(note)
+    /**
+     * Moves [note] to the trash, as Zotero's own apps delete: here at once, in Zotero with
+     * the next sync; Undo takes it back out. A note made here and not synced yet is
+     * dropped instead (Zotero never had it), and Undo adds it again.
+     */
+    fun trashNote(note: Note) {
+        if (!inMyLibrary("Notes can be deleted")) return
+        val parent = selectedItem()?.takeIf { item -> item.notes.any { it.key == note.key } }
+        changeNote(
+            newNote = { itemEdits.deleteNewNote(GroupInfo.NO_GROUP_ID, note.key) },
+            synced = { itemEdits.setTrashed(GroupInfo.NO_GROUP_ID, note.key, true) },
+        ) { wasNew ->
+            parent?.notes?.removeAll { it.key == note.key }
+            ui.refreshItemView()
+            if (wasNew) {
+                ui.notify("Note deleted.", parent?.let { NoticeAction("Undo") { addNoteHtml(it, note.note) } })
+            } else {
+                ui.notify("Note moved to the trash.", NoticeAction("Undo") { restoreNote(note, parent) })
+            }
+        }
+    }
+
+    /** Takes [note] back out of the trash (trashNote's Undo), into [parent]'s notes if it's open. */
+    private fun restoreNote(note: Note, parent: Item?) {
+        changeNote(newNote = { ItemEditStore.NewNoteChange.NOT_NEW },
+            synced = { itemEdits.setTrashed(GroupInfo.NO_GROUP_ID, note.key, false) }) { _ ->
+            if (parent != null && parent.notes.none { it.key == note.key }) parent.notes.add(note)
+            ui.refreshItemView()
+        }
+    }
+
+    /**
+     * Changes a note on this device, off the main thread: [newNote] if it was made here and
+     * Zotero doesn't have it yet, else [synced], an edit that goes up with the next sync
+     * (false: it changed nothing). Then, on the main thread, redraws and calls [onDone] with
+     * whether it was a new note; nothing if nothing changed.
+     */
+    private fun changeNote(
+        newNote: () -> ItemEditStore.NewNoteChange,
+        synced: () -> Boolean,
+        onDone: (wasNew: Boolean) -> Unit,
+    ) {
+        Single.fromCallable {
+            when (newNote()) {
+                ItemEditStore.NewNoteChange.DONE -> NoteChange.NEW
+                ItemEditStore.NewNoteChange.UPLOADING -> NoteChange.UPLOADING
+                ItemEditStore.NewNoteChange.NOT_NEW -> if (synced()) NoteChange.SYNCED else NoteChange.NONE
+            }
+        }
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
-            .subscribe(object : CompletableObserver {
-                override fun onComplete() {
-                    showSavedNote(note)
-                    syncItems()
-                }
-
-                override fun onSubscribe(d: Disposable) {}
-
-                override fun onError(e: Throwable) {
-                    if (e is ItemLockedException) {
-                        ui.createErrorAlert(
-                            "Couldn't save the note",
-                            "The note is locked, or your API key can't change it."
-                        ) {}
-                    } else if (e is ItemChangedSinceException) {
-                        ui.createErrorAlert(
-                            "Couldn't save the note",
-                            "The note changed in Zotero since this device last synced. Pull down " +
-                                    "to sync, then edit it again."
-                        ) {}
-
-                    } else {
-                        ui.createErrorAlert(
-                            "Couldn't save the note",
-                            "Check your connection and try again.\n\nDetails: ${e.message ?: e}"
-                        ) {}
+            .subscribe({ change ->
+                when (change) {
+                    NoteChange.NONE -> {}
+                    NoteChange.UPLOADING -> ui.notify("The note is being synced. Try again in a moment.")
+                    else -> {
+                        invalidateList() // "Has notes" and searching notes read the database
+                        refreshPendingEdits { ui.refreshItemView() }
+                        onDone(change == NoteChange.NEW)
                     }
                 }
+            }, { e ->
+                Log.e("zotero", "changing a note failed: $e")
+                ui.createErrorAlert("Couldn't change the note", "Details: ${e.message ?: e}") {}
             })
     }
 
-    /** Deletes [note] from Zotero after asking: the API deletes it for good, not to the trash. */
-    fun deleteNote(note: Note) {
-        if (!inMyLibrary("Notes can be deleted")) return
-        // version 0: made on this device, Zotero doesn't have it (yet)
-        val message = if (note.version == 0) "It hasn't been synced yet, so it's only on this device."
-        else "It's deleted from Zotero on all your devices, not moved to the trash. This can't be undone."
-        ui.createYesNoPrompt("Delete this note?", message, "Delete", "Cancel", {
-            changeNewNote({ itemEdits.deleteNewNote(GroupInfo.NO_GROUP_ID, note.key) },
-                notNew = { deleteNoteNow(note) }) {
-                selectedItem()?.notes?.removeAll { it.key == note.key }
-                ui.notify("Note deleted.")
-            }
-        }, {})
-    }
-
-    private fun deleteNoteNow(note: Note) {
-        api().deleteItem(note.key, note.version, object : DeleteItemListener {
-            override fun success() {
-                ui.notify("Note deleted.")
-                // the list reads the database; the next sync would remove it there too
-                zoteroDatabase.deleteItem(note.key)
-                    .subscribeOn(Schedulers.io())
-                    .subscribe({ invalidateList() }, { Log.e(TAG, "deleting note ${note.key} locally failed: $it") })
-                // the open item is a row read before: it still lists the note
-                selectedItem()?.notes?.removeAll { it.key == note.key }
-                ui.refreshItemView()
-            }
-
-            override fun failedItemLocked() {
-                ui.createErrorAlert(
-                    "Couldn't delete the note",
-                    "The note is locked, or your API key can't change it."
-                ) {}
-            }
-
-            override fun failedItemChangedSince() {
-                ui.createErrorAlert(
-                    "Couldn't delete the note",
-                    "The note changed in Zotero since this device last synced. Pull down to " +
-                            "sync, then try again."
-                ) {}
-            }
-
-            override fun failed(code: Int) {
-                ui.createErrorAlert(
-                    "Couldn't delete the note",
-                    "Zotero answered with an error (HTTP $code). Try again later."
-                ) {}
-            }
-
-            override fun failedNoConnection(e: Throwable) {
-                ui.createErrorAlert(
-                    "Couldn't delete the note",
-                    "Couldn't reach Zotero. Check your connection and try again."
-                ) {}
-            }
-        })
-    }
+    private enum class NoteChange { NEW, SYNCED, NONE, UPLOADING }
 }

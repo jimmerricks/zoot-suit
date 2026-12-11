@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A note (NoteView), built like Manage attachments: its text, selectable, scrolling above
-     Edit note, a full-width button. -->
+     Edit note and Move to trash. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/DialogBody">
 
@@ -25,5 +25,9 @@
             android:id="@+id/button_edit_note"
             style="@style/DialogAction"
             android:text="Edit note" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/button_trash_note"
+            style="@style/DialogAction.Other"
+            android:text="Move to trash" />
     </com.mickstarify.zooforzotero.common.DialogActions>
 </LinearLayout>

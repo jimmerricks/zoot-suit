@@ -11,8 +11,8 @@ import com.mickstarify.zooforzotero.common.DialogActions
 import com.mickstarify.zooforzotero.ZoteroAPI.Model.Note
 
 /**
- * A note, its text selectable; laid out like Manage attachments, Edit note is a full-width
- * button under it, Close beside or under it (DialogActions).
+ * A note, its text selectable; laid out like Manage attachments, Edit note and Move to
+ * trash under it, with Close (DialogActions).
  */
 class NoteView(val context: Context, val note: Note, val listener: NoteInteractionListener) {
 
@@ -28,6 +28,11 @@ class NoteView(val context: Context, val note: Note, val listener: NoteInteracti
         view.findViewById<Button>(R.id.button_edit_note).setOnClickListener {
             dialog.dismiss()
             showNoteEditingDialog()
+        }
+        // no question first: the note goes to the trash, and the message after offers Undo
+        view.findViewById<Button>(R.id.button_trash_note).setOnClickListener {
+            dialog.dismiss()
+            listener.trashNote(note)
         }
     }
 

@@ -6,8 +6,10 @@ import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEdit
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditKind.ADD_TAG
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditKind.ADD_TO_COLLECTION
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditKind.CREATE_NOTE
+import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditKind.MOVE_TO_TRASH
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditKind.REMOVE_FROM_COLLECTION
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditKind.REMOVE_TAG
+import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditKind.RESTORE_FROM_TRASH
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditKind.SET_FIELD
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEdits
 import org.junit.Assert.assertEquals
@@ -239,5 +241,43 @@ class ItemEditsTest {
     fun `an item without collections in Zotero gets the added one`() {
         val server = data("""{"key":"ITEM1234","tags":[]}""")
         assertEquals(data("""{"collections":["A"]}"""), ItemEdits.buildPatch(server, listOf(into("A"))).body)
+    }
+
+    // the trash
+
+    private val trash = ItemEdit(MOVE_TO_TRASH, "")
+    private val restore = ItemEdit(RESTORE_FROM_TRASH, "")
+
+    @Test
+    fun `moving to the trash is recorded once, and a restore before the sync cancels it`() {
+        assertEquals(trash, ItemEdits.record(emptyList(), trash, emptyList(), emptyMap()).insert)
+        assertEquals(ItemEdits.Recording.NONE, ItemEdits.record(emptyList(), trash, emptyList(), emptyMap(), trashed = true))
+        val pending = listOf(trash.copy(id = 7))
+        assertEquals(ItemEdits.Recording(delete = listOf(7)), ItemEdits.record(pending, restore, emptyList(), emptyMap(), trashed = true))
+        // while uploading nothing folds: the restore is appended
+        assertEquals(restore, ItemEdits.record(pending, restore, emptyList(), emptyMap(), fold = false, trashed = true).insert)
+    }
+
+    @Test
+    fun `the last trash edit decides`() {
+        assertNull(ItemEdits.trashed(listOf(add("a"))))
+        assertTrue(ItemEdits.trashed(listOf(trash))!!)
+        assertFalse(ItemEdits.trashed(listOf(trash, restore))!!)
+    }
+
+    @Test
+    fun `the patch sets deleted as a number, only when Zotero differs`() {
+        assertEquals(data("""{"deleted":1}"""), ItemEdits.buildPatch(data("""{"note":"x"}"""), listOf(trash)).body)
+        assertEquals(0, ItemEdits.buildPatch(data("""{"deleted":1}"""), listOf(trash)).body.size())
+        assertEquals(data("""{"deleted":0}"""), ItemEdits.buildPatch(data("""{"deleted":1}"""), listOf(restore)).body)
+        assertEquals(0, ItemEdits.buildPatch(data("""{}"""), listOf(trash, restore)).body.size())
+    }
+
+    @Test
+    fun `a note's text is a field, edited, or a conflict if Zotero's changed too`() {
+        val edit = ItemEdit(SET_FIELD, "note", "<p>new</p>", oldValue = "<p>old</p>")
+        assertEquals(data("""{"note":"<p>new</p>"}"""), ItemEdits.buildPatch(data("""{"note":"<p>old</p>"}"""), listOf(edit)).body)
+        val conflict = ItemEdits.buildPatch(data("""{"note":"<p>theirs</p>"}"""), listOf(edit))
+        assertEquals(listOf(edit), conflict.conflicts)
     }
 }

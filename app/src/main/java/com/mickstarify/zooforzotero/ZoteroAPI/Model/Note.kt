@@ -2,7 +2,6 @@ package com.mickstarify.zooforzotero.ZoteroAPI.Model
 
 import android.os.Parcel
 import android.os.Parcelable
-import com.google.gson.JsonObject
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 import java.util.LinkedList
 
@@ -43,12 +42,6 @@ class Note() : Parcelable {
         parcel.writeString(note)
         parcel.writeInt(version)
         parcel.writeStringList(tags)
-    }
-
-    fun getJsonNotePatch(): JsonObject {
-        val noteObject = JsonObject()
-        noteObject.addProperty("note", note)
-        return noteObject
     }
 
     override fun describeContents(): Int {

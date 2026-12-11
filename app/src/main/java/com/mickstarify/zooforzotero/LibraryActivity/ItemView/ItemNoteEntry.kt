@@ -73,12 +73,12 @@ class ItemNoteEntry() : Fragment() {
                     AlertDialog.Builder(requireContext())
                         .setTitle("Note")
                         .setItems(
-                            arrayOf("View", "Edit", "Delete")
+                            arrayOf("View", "Edit", "Move to trash")
                         ) { _dialog, item ->
                             when (item) {
                                 0 -> noteView.show()
                                 1 -> editNote()
-                                2 -> deleteNote()
+                                2 -> trashNote()
                             }
                         }.show()
                     return true
@@ -97,10 +97,10 @@ class ItemNoteEntry() : Fragment() {
         }
     }
 
-    private fun deleteNote() {
+    private fun trashNote() {
         Log.d("zotero", "delete note clicked")
         note?.let {
-            listener?.deleteNote(it)
+            listener?.trashNote(it)
         }
     }
 

@@ -26,6 +26,15 @@ enum class ItemEditKind {
 
     /** Takes the item out of a collection (name: its key); the item itself stays. */
     REMOVE_FROM_COLLECTION,
+
+    /**
+     * Moves the item to Zotero's trash ("deleted": 1), as Zotero's own clients delete:
+     * it can be restored from there. Name unused. Cancels a pending [RESTORE_FROM_TRASH].
+     */
+    MOVE_TO_TRASH,
+
+    /** Takes the item out of the trash ("deleted": 0). Cancels a pending [MOVE_TO_TRASH]. */
+    RESTORE_FROM_TRASH,
 }
 
 /**
@@ -66,6 +75,7 @@ object ItemEdits {
      * it: nothing to upload), and editing a field again replaces the earlier edit but keeps
      * its oldValue. With [fold] false (the item's edits are being uploaded) nothing is
      * deleted: the edit is appended, and replaying in order still gives the right result.
+     * [trashed]: the item is in the trash as this device shows it.
      */
     fun record(
         pending: List<ItemEdit>,
@@ -74,7 +84,12 @@ object ItemEdits {
         fields: Map<String, String>,
         fold: Boolean = true,
         collections: List<String> = emptyList(),
+        trashed: Boolean = false,
     ): Recording = when (edit.kind) {
+        ItemEditKind.MOVE_TO_TRASH ->
+            recordMembership(pending, edit, ItemEditKind.RESTORE_FROM_TRASH, trashed, true, fold)
+        ItemEditKind.RESTORE_FROM_TRASH ->
+            recordMembership(pending, edit, ItemEditKind.MOVE_TO_TRASH, trashed, false, fold)
         ItemEditKind.ADD_TAG -> recordMembership(pending, edit, ItemEditKind.REMOVE_TAG, edit.name in tags, true, fold)
         ItemEditKind.REMOVE_TAG -> recordMembership(pending, edit, ItemEditKind.ADD_TAG, edit.name in tags, false, fold)
         ItemEditKind.ADD_TO_COLLECTION ->
@@ -96,7 +111,7 @@ object ItemEdits {
         }
     }
 
-    /** An add or remove of a tag or collection: nothing if it is so already, else it cancels its [opposite]. */
+    /** An add or remove of a tag or collection, or into or out of the trash: nothing if it is so already, else it cancels its [opposite]. */
     private fun recordMembership(
         pending: List<ItemEdit>, edit: ItemEdit, opposite: ItemEditKind, isMember: Boolean, adding: Boolean, fold: Boolean,
     ): Recording {
@@ -135,6 +150,21 @@ object ItemEdits {
         }
         return result
     }
+
+    /**
+     * Whether [edit] is one the app makes only to notes (their text, the trash), so that it
+     * shows on the note's parent item.
+     */
+    fun isNoteEdit(edit: ItemEdit): Boolean = when (edit.kind) {
+        ItemEditKind.SET_FIELD -> edit.name == "note"
+        ItemEditKind.MOVE_TO_TRASH, ItemEditKind.RESTORE_FROM_TRASH -> true
+        else -> false
+    }
+
+    /** Whether [edits] leave the item in the trash (true), out of it (false), or say nothing of it (null). */
+    fun trashed(edits: List<ItemEdit>): Boolean? =
+        edits.lastOrNull { it.kind == ItemEditKind.MOVE_TO_TRASH || it.kind == ItemEditKind.RESTORE_FROM_TRASH }
+            ?.let { it.kind == ItemEditKind.MOVE_TO_TRASH }
 
     /** [fields] with [edits] applied in order; a field set to "" is left out (blank isn't stored). */
     fun applyToFields(fields: Map<String, String>, edits: List<ItemEdit>): Map<String, String> {
@@ -176,6 +206,12 @@ object ItemEdits {
             if (collections != serverCollections) {
                 body.add("collections", JsonArray().apply { collections.forEach { add(it) } })
             }
+        }
+
+        // a number, as Zotero gives it ("deleted": 1, or no property when not in the trash)
+        trashed(edits)?.let { wanted ->
+            val inTrash = serverData.get("deleted")?.takeUnless { it.isJsonNull }?.asString.let { it == "1" || it == "true" }
+            if (wanted != inTrash) body.addProperty("deleted", if (wanted) 1 else 0)
         }
 
         for (edit in edits.filter { it.kind == ItemEditKind.SET_FIELD }.groupBy { it.name }.map { it.value.last() }) {
