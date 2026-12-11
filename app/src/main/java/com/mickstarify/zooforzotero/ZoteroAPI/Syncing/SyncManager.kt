@@ -15,6 +15,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ItemsDownloadProgress
 import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ZoteroDB
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,15 +25,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.rx3.asFlow
 import kotlinx.coroutines.rx3.await
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.resume
 
 /**
  * Syncs a library with Zotero: this device's changes go up first (a [SyncUpload], My
  * Library's), then its items, collections and trash come down at once, then its annotations
  * (for the reader), then what was deleted in Zotero, then the library is opened again from
- * the database (OnSyncChangeListener.finishLibrarySync). A sync asked for while one runs,
+ * the database (OnSyncChangeListener.openLibrary). A sync asked for while one runs,
  * in either half, waits behind it ([startCompleteSync]). What it does is reported stage by
  * stage as a [SyncStatus].
  *
@@ -207,10 +206,8 @@ class SyncManager(
         unfinished.forEach { report(it, failure(e)) }
     }
 
-    /** Opens [db] again from the database (finishLibrarySync); returns once it's open. */
-    private suspend fun openLibrary(db: ZoteroDB) = suspendCancellableCoroutine { done ->
-        syncChangeListener.finishLibrarySync(db) { done.resume(Unit) }
-    }
+    /** Opens [db] again from the database; returns once it's open. */
+    private suspend fun openLibrary(db: ZoteroDB) = syncChangeListener.openLibrary(db)
 
     /** After the library is open and the animation stopped: runs the first queued sync (the rest after it). */
     private fun finishSync() {
@@ -535,9 +532,12 @@ class SyncManager(
 
     private fun stageOf(scope: ItemScope) = if (scope == ItemScope.CHILDREN) SyncStage.CHILDREN else SyncStage.ITEMS
 
-    /** Shows the library while its attachment records and notes download. */
+    /**
+     * Shows the library while its attachment records and notes download: not waited for,
+     * but begun at once (undispatched, up to its first wait), before the download starts.
+     */
     private fun openBeforeChildren(db: ZoteroDB) {
-        syncChangeListener.finishLibrarySync(db)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { syncChangeListener.openLibrary(db) }
     }
 
     /**

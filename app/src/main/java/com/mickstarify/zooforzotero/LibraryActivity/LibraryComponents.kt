@@ -13,6 +13,9 @@ import com.mickstarify.zooforzotero.ZoteroStorage.EditedAttachments
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditStore
 import com.mickstarify.zooforzotero.di.SingletonComponentsEntryPoint
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * The parts behind the library screen, made once and wired together: the open library,
@@ -33,7 +36,7 @@ class LibraryComponents(
     val attachmentStorageManager: AttachmentStorageManager = hilt.getAttachmentStorageManager()
     val preferences: PreferenceManager = hilt.getPreferences()
 
-    // Built on first use, or in the background once the library is open (finishLibrarySync):
+    // Built on first use, or in the background once the library is open (LibrarySync.openLibrary):
     // OkHttp, Retrofit and Gson take a while to load, and a start without a sync needs none
     // of them before the list is up.
     private val zoteroAPI: ZoteroAPI by lazy {
@@ -42,6 +45,12 @@ class LibraryComponents(
     }
 
     val library = OpenLibrary(context)
+
+    // Where syncs, uploads and library opening run, on the main thread. Not the screen
+    // logic's viewModelScope: a sync or an upload carried on after the screen was left for
+    // good (Back), as their Rx chains did, and still does; an item download cut off by the
+    // process dying resumes at the next start.
+    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val groups by lazy { LibraryGroups(ui, { zoteroAPI }, zoteroDatabase, preferences) }
 
@@ -86,6 +95,7 @@ class LibraryComponents(
             lists, attachments, edits,
             refreshPendingEdits = { deviceState.refresh() },
             hasPendingEdits = { deviceState.current.let { it.edited.isNotEmpty() || it.itemEdits.isNotEmpty() || it.annotationEdits > 0 } },
+            scope = syncScope,
         )
     }
 

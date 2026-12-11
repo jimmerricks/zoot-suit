@@ -16,9 +16,14 @@ import com.mickstarify.zooforzotero.ZoteroStorage.EditedAttachments
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditStore
 import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ZoteroDB
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Maybe
 import io.reactivex.rxjava3.schedulers.Schedulers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.rx3.await
+import kotlinx.coroutines.withContext
 import java.util.LinkedList
 import java.util.concurrent.TimeUnit
 
@@ -31,6 +36,8 @@ private const val TAG = "LibrarySync"
  * startup the screen goes back to the place it was left at.
  *
  * @param api the API client, built on first use (see LibraryComponents)
+ * @param scope where syncs and library opening run (on the main thread); shared with
+ *   SyncManager. Outlives the screen's logic, as the sync does (see SyncManager)
  * @param refreshPendingEdits works out again what's on the device and waits to sync
  * @param hasPendingEdits whether edits wait to sync, as last worked out
  */
@@ -47,6 +54,7 @@ class LibrarySync(
     private val edits: LibraryItemEdits,
     private val refreshPendingEdits: () -> Unit,
     private val hasPendingEdits: () -> Boolean,
+    private val scope: CoroutineScope,
 ) : OnSyncChangeListener {
     private val navigator get() = library.navigator
     private val state get() = library.state
@@ -54,7 +62,8 @@ class LibrarySync(
 
     private val syncManager: SyncManager by lazy {
         SyncManager(api(), preferences, zoteroDatabase, this,
-            annotations = AnnotationSync(zoteroDatabase.context, api, AnnotationStore(zoteroDatabase)))
+            annotations = AnnotationSync(zoteroDatabase.context, api, AnnotationStore(zoteroDatabase)),
+            scope = scope)
     }
 
     /** Fetches the open library's changed items (after a note was changed in Zotero). */
@@ -121,7 +130,7 @@ class LibrarySync(
         syncManager.startCompleteSync(zoteroDB)
     }
 
-    // the group the user asked to open; its load switches the list to it (see finishLibrarySync)
+    // the group the user asked to open; its load switches the list to it (see openLibrary)
     private var openingGroup: GroupInfo? = null
     // a collection to open in that group once it's loaded (restoring the place at startup)
     private var openingGroupCollection: String? = null
@@ -136,7 +145,8 @@ class LibrarySync(
         val db = library.groups.getGroup(group.id)
         if (!refresh) openingGroup = group
         if (!refresh && (db.isOpen() || db.getLastSyncedTimestamp() != 0L)) {
-            finishLibrarySync(db) {
+            scope.launch {
+                openLibrary(db)
                 if (shouldIUpdateLibrary(db) && !syncManager.isSyncing()) {
                     syncManager.startCompleteSync(db)
                 }
@@ -168,11 +178,13 @@ class LibrarySync(
         return true
     }
 
+    /** Opens the open library from the database if it isn't yet, then [onFinish] (only then). */
     fun loadLibraryLocally(onFinish: () -> Unit = {}) {
-        if (!zoteroDB.isOpen())
-            finishLibrarySync(zoteroDB) {
-                onFinish()
-            }
+        if (zoteroDB.isOpen()) return
+        scope.launch {
+            openLibrary(zoteroDB)
+            onFinish()
+        }
     }
 
     fun isFirstSync(): Boolean {
@@ -185,69 +197,69 @@ class LibrarySync(
      * the list reads what it shows from there (RoomItemSource). Then the upkeep that
      * needs no screen: copies downloaded before AttachmentBase existed get a base, a sync
      * that left the library empty is redone in full next time, and the attachment states
-     * are refreshed. [onFinish] runs after all of it. Called by the SyncManager too.
+     * are refreshed. Returns after all of it, or once a failure has been said. Called by
+     * the SyncManager too.
      */
-    override fun finishLibrarySync(db: ZoteroDB, onFinish: () -> Unit) {
-        Log.d(TAG, "finishLibrarySync() called - opening library ${db.groupID}")
+    override suspend fun openLibrary(db: ZoteroDB) {
+        Log.d(TAG, "opening library ${db.groupID}")
         val start = System.nanoTime()
+        try {
+            withContext(Dispatchers.IO) {
+                // a sync wrote Zotero's copies of edited items; edits not uploaded yet go back on
+                if (db.groupID == GroupInfo.NO_GROUP_ID) {
+                    try {
+                        itemEdits.reapply(db.groupID)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "reapplying item edits failed: $e")
+                    }
+                }
+                try {
+                    db.loadCollectionsFromDatabase().await()
+                } catch (e: Exception) {
+                    Log.e(TAG, "loading collections from db got error $e")
+                    db.collections = LinkedList()
+                }
+                db.loadAttachmentInfoFromDatabase().await()
+            }
+            Log.d(TAG, "opened library ${db.groupID} in ${(System.nanoTime() - start) / 1_000_000} ms")
+            lists.invalidate() // the sync may have changed anything
+            ui.showLibraryList()
+            showOpenedLibrary(db)
+            // before any sync can change Zotero's md5s (startup opens the library first)
+            withContext(Dispatchers.IO) { upkeep(db) }
+            refreshPendingEdits()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "opening library ${db.groupID} failed: $e")
+            ui.createErrorAlert("Couldn't load the library", "Details: ${e.message ?: e}", {})
+            ui.showLibraryList()
+        }
+    }
 
-        val loadCollections = db.loadCollectionsFromDatabase().doOnError { e ->
-            Log.e(TAG, "loading collections from db got error $e")
-            db.collections = LinkedList()
-        }.onErrorComplete()
-
-        // a sync wrote Zotero's copies of edited items; edits not uploaded yet go back on
-        val reapplyEdits = Completable.fromAction {
-            if (db.groupID == GroupInfo.NO_GROUP_ID) itemEdits.reapply(db.groupID)
-        }.doOnError { Log.e(TAG, "reapplying item edits failed: $it") }.onErrorComplete()
-
-        // before any sync can change Zotero's md5s (startup opens the library first)
-        val upkeep = Completable.fromAction {
-            runCatching { api() } // built here rather than on the main thread; see its declaration
-            try {
-                editedAttachments.adoptBases(db.groupID)
-            } catch (e: Exception) {
-                Log.e(TAG, "adopting attachment bases failed: $e")
-            }
-            try {
-                // once, after the upgrades that added them; lists sort and search in SQL from then on
-                zoteroDatabase.fillMissingKeys(db.groupID)
-            } catch (e: Exception) {
-                Log.e(TAG, "filling in sort keys failed: $e")
-            }
-            try {
-                zoteroDatabase.reclaimSpace()
-            } catch (e: Exception) {
-                Log.e(TAG, "reclaiming database space failed: $e")
-            }
-            if (zoteroDatabase.countItems(db.groupID) == 0) {
-                // in case a sync failed partway, don't leave the library empty: the next one starts over
-                db.setItemsVersion(0)
-            }
-        }.subscribeOn(Schedulers.io())
-
-        reapplyEdits.andThen(loadCollections)
-            .andThen(db.loadAttachmentInfoFromDatabase())
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .doOnComplete {
-                Log.d(TAG, "opened library ${db.groupID} in ${(System.nanoTime() - start) / 1_000_000} ms")
-                lists.invalidate() // the sync may have changed anything
-                ui.showLibraryList()
-                showOpenedLibrary(db)
-            }
-            .andThen(upkeep)
-            .observeOn(AndroidSchedulers.mainThread())
-            .doOnComplete { refreshPendingEdits() }
-            .onErrorComplete {
-                Log.e(TAG, "opening library ${db.groupID} failed: $it")
-                ui.createErrorAlert("Couldn't load the library", "Details: ${it.message ?: it}", {})
-                ui.showLibraryList()
-                true
-            }
-            .doAfterTerminate {
-                onFinish()
-            }.subscribe()
+    // openLibrary's work that needs no screen; blocking
+    private fun upkeep(db: ZoteroDB) {
+        runCatching { api() } // built here rather than on the main thread; see its declaration
+        try {
+            editedAttachments.adoptBases(db.groupID)
+        } catch (e: Exception) {
+            Log.e(TAG, "adopting attachment bases failed: $e")
+        }
+        try {
+            // once, after the upgrades that added them; lists sort and search in SQL from then on
+            zoteroDatabase.fillMissingKeys(db.groupID)
+        } catch (e: Exception) {
+            Log.e(TAG, "filling in sort keys failed: $e")
+        }
+        try {
+            zoteroDatabase.reclaimSpace()
+        } catch (e: Exception) {
+            Log.e(TAG, "reclaiming database space failed: $e")
+        }
+        if (zoteroDatabase.countItems(db.groupID) == 0) {
+            // in case a sync failed partway, don't leave the library empty: the next one starts over
+            db.setItemsVersion(0)
+        }
     }
 
     /**

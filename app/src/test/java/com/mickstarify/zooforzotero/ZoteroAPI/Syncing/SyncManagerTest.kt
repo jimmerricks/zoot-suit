@@ -62,13 +62,12 @@ class SyncManagerTest {
         // a first sync's counts (countFirstSync); tests that want them answer it
         on { countItems(any(), any()) } doReturn Single.never()
     }
-    private val listener = mock<OnSyncChangeListener> {
-        on { finishLibrarySync(any(), any()) } doAnswer {
-            events += "open"
-            it.getArgument<() -> Unit>(1)()
-        }
-        on { showNewItems(any()) } doAnswer { events += "show"; Unit }
-        on { showSyncStatus(any()) } doAnswer { statuses += it.getArgument<SyncStatus>(0); Unit }
+    private val listener = object : OnSyncChangeListener {
+        override fun createErrorAlert(title: String, message: String, onClick: () -> Unit) {}
+        override fun makeToastAlert(message: String) {}
+        override suspend fun openLibrary(db: ZoteroDB) { events += "open" }
+        override fun showNewItems(db: ZoteroDB) { events += "show" }
+        override fun showSyncStatus(status: SyncStatus) { statuses += status }
     }
     private val statuses = mutableListOf<SyncStatus>()
     private var clock = 0L

@@ -149,7 +149,7 @@ class ZoteroDB(
                 items = loaded
                 loadRestOfFields(loaded)
             }
-                // off the subscriber's thread, which can be the main one (finishLibrarySync);
+                // off the subscriber's thread, which can be the main one (LibrarySync.openLibrary);
                 // Room's Maybe ran on its own executor
                 .subscribeOn(Schedulers.io())
                 .andThen(loadAttachmentInfoFromDatabase())
