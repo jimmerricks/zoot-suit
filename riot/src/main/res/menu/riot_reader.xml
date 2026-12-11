@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Shown only while there is somewhere to go (after a jump: a link, the contents,
+         a search, Go to page); Back first, always on the bar -->
+    <item
+        android:id="@+id/navigate_back"
+        android:icon="@drawable/riot_ic_go_back"
+        android:showAsAction="always"
+        android:title="@string/riot_navigate_back"
+        android:visible="false" />
+    <item
+        android:id="@+id/navigate_forward"
+        android:icon="@drawable/riot_ic_go_forward"
+        android:showAsAction="ifRoom"
+        android:title="@string/riot_navigate_forward"
+        android:visible="false" />
     <item
         android:id="@+id/annotate"
         android:checkable="true"

@@ -135,6 +135,10 @@ class ReaderBridge(
 
     fun navigate(location: JSONObject) = call("navigate({ location: '${b64(location.toString())}' })")
 
+    /** Back and forward through the places jumped between (the reader's own history). */
+    fun navigateBack() = call("navigateBack()")
+    fun navigateForward() = call("navigateForward()")
+
     fun undo() = call("undo()")
     fun redo() = call("redo()")
 

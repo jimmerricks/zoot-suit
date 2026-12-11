@@ -62,6 +62,15 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
     private var outline: JSONArray? = null
     private var canUndo = false
     private var canRedo = false
+    /**
+     * Whether the reader's history has a place before or after this one. It records a jump
+     * (a link, the contents, an annotation, a search result, Go to page) as a place, and
+     * scrolling after it as where that place now is, so Back returns to where you were.
+     */
+    private var canGoBack = false
+    private var canGoForward = false
+    /** Until when a page change is the bars' own Back or Forward (see showStats). */
+    private var barsMoveUntil = 0L
     private var searchItem: MenuItem? = null
     /** "Page 3 of 14", shown again when a search closes. */
     private var pageSubtitle: String? = null
@@ -227,6 +236,9 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         webView?.let { root.removeView(it); it.destroy() }
         // A new page renders as usual; onStop suspends it again if the app is hidden
         suspended = false
+        // A new page starts with no history (the reader keeps it in the page)
+        canGoBack = false
+        canGoForward = false
         val view = RiotWebView(ContextThemeWrapper(this, R.style.Riot_ReaderPage))
         root.addView(view, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         webView = view
@@ -399,6 +411,13 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
 
     private fun showStats(stats: JSONObject?) {
         stats ?: return
+        val back = stats.optBoolean("canNavigateBack")
+        val forward = stats.optBoolean("canNavigateForward")
+        if (back != canGoBack || forward != canGoForward) {
+            canGoBack = back
+            canGoForward = forward
+            invalidateOptionsMenu()
+        }
         pageSubtitle = describe(PagePosition.from(stats, type))
         if (searchItem?.isActionViewExpanded != true) actionBar?.subtitle = pageSubtitle
         // Turning the page (or scrolling past one) goes back to fullscreen, as in other
@@ -407,7 +426,9 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         val position = "${stats.optInt("pageIndex", -1)}/${stats.optInt("sectionScreenIndex", -1)}"
         val moved = lastPosition != null && position != lastPosition
         lastPosition = position
-        if (moved && !tools.open && searchItem?.isActionViewExpanded != true) chrome.hide()
+        // Nor after Back or Forward on the bars, which may well be tapped again
+        val fromBars = System.currentTimeMillis() < barsMoveUntil
+        if (moved && !fromBars && !tools.open && searchItem?.isActionViewExpanded != true) chrome.hide()
     }
 
     /** The reading position last reported, to notice a page turn */
@@ -519,6 +540,10 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         val searching = searchItem?.isActionViewExpanded == true
         menu.findItem(R.id.find_next).isVisible = searching
         menu.findItem(R.id.find_previous).isVisible = searching
+        // Both while either has somewhere to go, so Back doesn't shift when Forward comes
+        val history = !searching && (canGoBack || canGoForward)
+        menu.findItem(R.id.navigate_back).apply { isVisible = history; isEnabled = canGoBack }
+        menu.findItem(R.id.navigate_forward).apply { isVisible = history; isEnabled = canGoForward }
         menu.findItem(R.id.contents).isEnabled = (outline?.length() ?: 0) > 0
         menu.findItem(R.id.annotate).isChecked = started && tools.open
         menu.findItem(R.id.annotate).isVisible = store != null && !readOnly
@@ -534,6 +559,14 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             R.id.annotate -> {
                 tools.open = !tools.open
                 invalidateOptionsMenu()
+            }
+            R.id.navigate_back -> {
+                barsMoveUntil = System.currentTimeMillis() + BARS_MOVE_MS
+                b?.navigateBack()
+            }
+            R.id.navigate_forward -> {
+                barsMoveUntil = System.currentTimeMillis() + BARS_MOVE_MS
+                b?.navigateForward()
             }
             R.id.find_next -> b?.findNext()
             R.id.find_previous -> b?.findPrevious()
@@ -668,6 +701,8 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         private const val STATE_VIEW = "viewState"
         /** As the desktop reader suspends a hidden tab (SUSPEND_WHEN_HIDDEN_AFTER). */
         private const val SUSPEND_AFTER_MS = 60_000L
+        /** How long after Back or Forward a page change counts as theirs (a PDF's settles in a moment) */
+        private const val BARS_MOVE_MS = 1500L
         private const val TAG = "Riot"
     }
 }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- zotero/reader res/icons/20/go-back.svg (AGPL-3.0) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20"
+    android:tint="?android:attr/colorControlNormal">
+    <path
+        android:pathData="M1.61624 6.5L7.11624 1L8.00002 1.88399L4.00901 5.875H12C15.3827 5.875 18.125 8.61726 18.125 12C18.125 15.3827 15.3827 18.125 12 18.125H9.99999V16.875H12C14.6924 16.875 16.875 14.6924 16.875 12C16.875 9.30761 14.6924 7.125 12 7.125H4.00901L8.00004 11.116L7.11624 12L1.61624 6.5Z"
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd" />
+</vector>

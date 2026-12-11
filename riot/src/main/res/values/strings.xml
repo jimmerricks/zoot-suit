@@ -35,6 +35,8 @@
     <string name="riot_annotations_count">Annotations (%d)</string>
     <string name="riot_no_annotations">No annotations yet. Select text, or tap Annotate for the tools.</string>
     <string name="riot_contents">Contents</string>
+    <string name="riot_navigate_back">Go back</string>
+    <string name="riot_navigate_forward">Go forward</string>
     <string name="riot_appearance">Appearance</string>
 
     <string name="riot_tool_highlight">Highlight</string>
