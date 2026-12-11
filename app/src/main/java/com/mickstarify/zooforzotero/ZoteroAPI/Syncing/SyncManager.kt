@@ -503,8 +503,8 @@ class SyncManager(
         } catch (e: CancellationException) {
             throw e
         } catch (e: UpToDateException) {
+            // no message: the sync icon stops, and the sync dialog says "Up to date"
             Log.d("zotero", "our items are already up to date.")
-            syncChangeListener.notify("Already up to date.")
             report(stageOf(itemScope)) { it.copy(phase = StageState.Phase.UP_TO_DATE) }
             db.updateDatabaseLastSyncedTimestamp()
             return

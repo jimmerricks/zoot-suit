@@ -811,7 +811,8 @@ class LibraryAttachments(
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe({
                     onFilesChanged()
-                    ui.notify("Removed from this device: ${attachment.getTitle()}")
+                    ui.notify("Removed from this device: ${attachment.getTitle()}",
+                        NoticeAction("Download again") { downloadAttachmentOnly(attachment) })
                 }, { e ->
                     onFilesChanged()
                     Log.e("zotero", "deleting ${attachment.itemKey} failed: $e")

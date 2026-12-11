@@ -80,6 +80,8 @@ class LibraryItemEdits(
                 invalidateList() // its search holds the item's tags
                 // after the count, so the dialog says whether edits are waiting
                 refreshPendingEdits { ui.showEditedItem(item) }
+                // a removal is one tap on the tag's ✕, easily missed: it can be put back
+                if (!add) ui.notify("Removed the tag \u201c$tag\u201d.", NoticeAction("Undo") { editTag(item, tag, add = true) })
             }, { e ->
                 Log.e("zotero", "editing a tag of ${item.itemKey} failed: $e")
                 ui.createErrorAlert("Couldn't change the tag", "Details: ${e.message ?: e}") {}
@@ -322,7 +324,6 @@ class LibraryItemEdits(
         changeNewNote({ itemEdits.editNewNote(GroupInfo.NO_GROUP_ID, note.key, note.note) },
             notNew = { uploadNoteEdit(note) }) {
             showSavedNote(note)
-            ui.notify("Note saved.")
         }
     }
 
@@ -343,7 +344,6 @@ class LibraryItemEdits(
                 override fun onComplete() {
                     showSavedNote(note)
                     syncItems()
-                    ui.notify("Note saved.")
                 }
 
                 override fun onSubscribe(d: Disposable) {}
