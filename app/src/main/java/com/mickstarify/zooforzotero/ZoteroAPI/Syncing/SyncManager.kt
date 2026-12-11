@@ -153,7 +153,22 @@ class SyncManager (
         )
     }
 
-    /** The stages of a complete sync of [db] about to start; a first sync has two item passes. */
+    /**
+     * The stages a complete sync of [db] would have, none of them started: the sync dialog
+     * lists them before the sync begins, so its lines stay the same from then to the end.
+     * Not [SyncStatus.running].
+     */
+    fun plannedStatus(db: ZoteroDB): SyncStatus = initialStatus(db).let { status ->
+        status.copy(running = false, stages = status.stages.mapValues { (_, state) ->
+            if (state.phase == StageState.Phase.RUNNING) StageState() else state
+        })
+    }
+
+    /**
+     * The stages of a complete sync of [db] about to start; a first sync has two item
+     * passes. Annotations are listed from the start when they will be fetched, so their
+     * line doesn't appear near the end.
+     */
     private fun initialStatus(db: ZoteroDB): SyncStatus {
         val progress = db.getDownloadProgress()
         val first = progress?.scope == ItemScope.TOP || progress?.scope == ItemScope.CHILDREN ||
@@ -168,7 +183,9 @@ class SyncManager (
         }
         return SyncStatus(
             db.groupID, first,
-            items + mapOf(SyncStage.COLLECTIONS to running, SyncStage.TRASH to running, SyncStage.DELETIONS to StageState())
+            items + mapOf(SyncStage.COLLECTIONS to running, SyncStage.TRASH to running) +
+                    (if (annotations?.wanted() == true) mapOf(SyncStage.ANNOTATIONS to StageState()) else emptyMap()) +
+                    mapOf(SyncStage.DELETIONS to StageState())
         )
     }
 

@@ -77,7 +77,8 @@ class LibrarySync(
         if (!state.isUsingGroup()) {
             // listed only when there are some: "sent" for nothing would mislead
             val sending = hasPendingEdits()
-            if (sending) showEditsStage(StageState(StageState.Phase.RUNNING))
+            // the whole sync listed at once, before the edits go up and the download begins
+            showStarting(if (sending) StageState(StageState.Phase.RUNNING) else null)
             val pull = {
                 if (sending) editsStage = StageState(StageState.Phase.DONE)
                 downloadLibrary(doRefresh = true)
@@ -106,11 +107,23 @@ class LibrarySync(
     // My Library's edits going up before its download, for the sync's details
     private var editsStage: StageState? = null
 
-    private fun showEditsStage(stage: StageState) {
-        editsStage = stage
-        val running = syncManager.status?.takeIf { it.running }
-            ?: SyncStatus(GroupInfo.NO_GROUP_ID, isFirstSync(), emptyMap())
-        showSyncStatus(running)
+    // a sync of My Library asked for, its [edits] stage first if it sends any: shown as
+    // running from now, with the stages it will have (or the running sync's, behind which
+    // it will be queued)
+    private fun showStarting(edits: StageState?) {
+        editsStage = edits
+        val status = syncManager.status?.takeIf { it.running }
+            ?: syncManager.plannedStatus(zoteroDB).copy(running = true)
+        showSyncStatus(status)
+    }
+
+    /**
+     * The stages a sync of the open library would have, with its edits stage if edits wait
+     * (My Library only), for the sync dialog before any sync this session.
+     */
+    fun plannedStatus(): SyncStatus {
+        val planned = syncManager.plannedStatus(zoteroDB)
+        return if (!state.isUsingGroup() && hasPendingEdits()) planned.with(SyncStage.EDITS) { it } else planned
     }
 
     /** The sync's stages, with My Library's edits sent before it. */
