@@ -108,18 +108,15 @@ class LibraryAttachments(
         ui.startActivity(intent) { offerViewer(attachment.getFileExtension()) }
     }
 
-    /** No app opens .[extension] files ("": this file): offers a PDF reader from the store. */
+    /**
+     * No app opens .[extension] files ("": this file). Said, not solved: which app a file
+     * needs depends on the file (PDFs, EPUBs and snapshots have the built-in reader).
+     */
     private fun offerViewer(extension: String) {
         val what = if (extension.isEmpty()) "this file" else ".$extension files"
-        ui.createYesNoPrompt("No app opens this file",
-            "Nothing on this device opens $what. Install a PDF reader such as Xodo?",
-            "Get Xodo", "Cancel", onYesClick = {
-                ui.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.xodo.pdf.reader"))) {
-                    // no store app either: the store's web page
-                    ui.startActivity(Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://play.google.com/store/apps/details?id=com.xodo.pdf.reader")))
-                }
-            }, onNoClick = {})
+        ui.createErrorAlert("No app opens this file",
+            "Nothing on this device opens $what. An app that does, from your app store, " +
+                    "will open it from here.") {}
     }
 
     fun openAttachment(item: Item) {
