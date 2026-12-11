@@ -161,7 +161,5 @@ class ItemAttachmentEntry(
             fragment.arguments = args
             return fragment
         }
-
-        fun newInstance() = ItemAttachmentEntry()
     }
 }

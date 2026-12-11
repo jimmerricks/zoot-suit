@@ -34,8 +34,6 @@ import dagger.hilt.android.AndroidEntryPoint
 class LibraryListFragment : Fragment(), LibraryListInteractionListener {
 
     companion object {
-        fun newInstance() = LibraryListFragment()
-
         /** A payload for rows whose selection changed: rebound in place, not crossfaded. */
         private const val SELECTION_CHANGED = "selection"
     }

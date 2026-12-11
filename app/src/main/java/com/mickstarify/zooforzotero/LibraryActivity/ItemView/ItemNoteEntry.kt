@@ -125,7 +125,5 @@ class ItemNoteEntry() : Fragment() {
             fragment.arguments = args
             return fragment
         }
-
-        fun newInstance() = ItemNoteEntry()
     }
 }

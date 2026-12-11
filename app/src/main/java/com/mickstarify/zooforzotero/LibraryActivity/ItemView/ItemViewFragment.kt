@@ -343,12 +343,6 @@ class ItemViewFragment : DialogFragment(),
         fun hasPendingEdits(item: Item): Boolean
     }
 
-    companion object {
-        @JvmStatic
-        fun newInstance() =
-            ItemViewFragment()
-    }
-
     override fun tagRemovePressed(tag: String) {
         libraryViewModel.getOnItemClicked().value?.let { listener?.onTagRemove(it, tag) }
     }

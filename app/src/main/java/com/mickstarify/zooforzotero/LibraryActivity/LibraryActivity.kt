@@ -630,7 +630,7 @@ class LibraryActivity : AppCompatActivity(),
         try {
             alert.show()
         } catch (exception: WindowManager.BadTokenException) {
-            Log.e("zotero", "error creating window bro")
+            Log.e("zotero", "cannot show the question \"$title\": the screen is gone")
         }
     }
 
@@ -717,29 +717,9 @@ class LibraryActivity : AppCompatActivity(),
         toast.show()
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        Log.d(packageName, "got intent ${intent.action} $intent")
-    }
-
-    override fun onPause() {
-        Log.e("zotero", "paused")
-        super.onPause()
-    }
-
     override fun onPostResume() {
         super.onPostResume()
         viewModel.onResume()
-    }
-
-    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
-        super.onRestoreInstanceState(savedInstanceState)
-        Log.e("zotero", "restored!")
-    }
-
-    override fun onResume() {
-        super.onResume()
-        Log.d("zotero", "onResume called.")
     }
 
     override fun onNoteAdd(item: Item, text: String) = viewModel.addNote(item, text)

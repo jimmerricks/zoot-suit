@@ -13,10 +13,6 @@ import com.mickstarify.zooforzotero.R
 
 class LibraryLoadingScreen : Fragment() {
 
-    companion object {
-        fun newInstance() = LibraryLoadingScreen()
-    }
-
     private lateinit var viewModel: LibraryLoadingScreenViewModel
 
     override fun onCreateView(
