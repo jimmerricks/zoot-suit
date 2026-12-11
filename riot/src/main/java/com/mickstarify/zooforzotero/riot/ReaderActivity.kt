@@ -22,6 +22,8 @@ import android.view.ContextThemeWrapper
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.window.OnBackInvokedDispatcher
 import android.webkit.WebView
 import android.widget.EditText
@@ -72,6 +74,10 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
     /** Until when a page change is the bars' own Back or Forward (see showStats). */
     private var barsMoveUntil = 0L
     private var searchItem: MenuItem? = null
+    /** Where the reader is, from the last view stats (for Go to page). */
+    private var position: PagePosition? = null
+    /** A PDF's page labels by page index, as the reader found them (for Go to page). */
+    private var pageLabels: List<String> = emptyList()
     /** "Page 3 of 14", shown again when a search closes. */
     private var pageSubtitle: String? = null
     private var loaded = false
@@ -335,6 +341,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
                 tools.setHistory(canUndo, canRedo)
                 invalidateOptionsMenu()
             }
+            "onSetPageLabels" -> pageLabels = params.optJSONArray("pageLabels").strings()
             "onSetOutline" -> {
                 outline = params.optJSONArray("outline")
                 invalidateOptionsMenu()
@@ -418,7 +425,10 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             canGoForward = forward
             invalidateOptionsMenu()
         }
-        pageSubtitle = describe(PagePosition.from(stats, type))
+        val p = PagePosition.from(stats, type)
+        if (position?.count != p.count) invalidateOptionsMenu()
+        position = p
+        pageSubtitle = describe(p)
         if (searchItem?.isActionViewExpanded != true) actionBar?.subtitle = pageSubtitle
         // Turning the page (or scrolling past one) goes back to fullscreen, as in other
         // readers: the bars over the page are for a moment's control, not for reading.
@@ -481,6 +491,53 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    /**
+     * Asks where to go (GoTo): a PDF's page, an EPUB's print page, else how far into the
+     * book. Starts at where the reader is; a page that isn't there is said under the field.
+     */
+    private fun goTo() {
+        val p = position ?: return
+        val byPercent = type == DocumentType.EPUB && p.kind == PagePosition.Kind.LOCATION
+        val printPage = p.kind == PagePosition.Kind.PRINT_PAGE
+        val field = EditText(this).apply {
+            inputType = if (byPercent) InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL else InputType.TYPE_CLASS_TEXT
+            isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_GO
+            hint = when {
+                byPercent -> getString(R.string.riot_go_to_percent_hint)
+                printPage -> getString(R.string.riot_go_to_print_hint)
+                else -> getString(R.string.riot_go_to_page_hint, p.count)
+            }
+            setText(if (byPercent) p.percent?.toString() else p.label)
+            selectAll()
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.riot_go_to_page)
+            .setView(Dialogs.padded(this, field))
+            .setPositiveButton(R.string.riot_go, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        fun go() {
+            val text = field.text.toString()
+            val location = when {
+                byPercent -> GoTo.percent(text, p.count)
+                printPage -> GoTo.printPage(text)
+                else -> GoTo.pdf(text, pageLabels, p.count)
+            }
+            if (location == null) {
+                field.error = getString(R.string.riot_no_such_page)
+                return
+            }
+            dialog.dismiss()
+            bridge?.navigate(location)
+        }
+        field.setOnEditorActionListener { _, _, _ -> go(); true }
+        // Set after show(), or the button closes the dialog whatever go() decides
+        dialog.setOnShowListener { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { go() } }
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        dialog.show()
     }
 
     private fun askPassword() {
@@ -548,6 +605,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         menu.findItem(R.id.annotate).isChecked = started && tools.open
         menu.findItem(R.id.annotate).isVisible = store != null && !readOnly
         menu.findItem(R.id.appearance).isEnabled = started
+        menu.findItem(R.id.go_to).isVisible = started && type != DocumentType.SNAPSHOT && (position?.count ?: 0) > 0
         menu.findItem(R.id.annotations).isEnabled = store != null
         return true
     }
@@ -570,6 +628,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             }
             R.id.find_next -> b?.findNext()
             R.id.find_previous -> b?.findPrevious()
+            R.id.go_to -> goTo()
             R.id.contents -> outline?.let { Dialogs.outline(this, it) { location -> b?.navigate(location) } }
             R.id.annotations -> store?.let { s -> Dialogs.annotations(this, s.all(), onSelect = { b?.select(it) }, onCopy = ::copyAnnotations) }
             R.id.appearance -> Dialogs.appearance(
