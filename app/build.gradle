@@ -141,6 +141,10 @@ dependencies {
     implementation 'com.squareup.retrofit2:adapter-rxjava3:2.9.0'
     implementation 'io.reactivex.rxjava3:rxjava:3.1.8'
     implementation 'io.reactivex.rxjava3:rxandroid:3.0.2'
+    // Sync runs on coroutines; ZoteroAPI and Room still hand it Rx types, awaited through the
+    // bridge until they move too (docs/roadmap.md). The version kotlinx-coroutines-test has.
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-rx3:1.10.2'
     implementation 'com.squareup.retrofit2:converter-gson:2.9.0'
     // converter-gson brings Gson 2.8.5: CVE-2022-25647 (a crafted JSON exhausts the stack)
     implementation 'com.google.code.gson:gson:2.11.0'

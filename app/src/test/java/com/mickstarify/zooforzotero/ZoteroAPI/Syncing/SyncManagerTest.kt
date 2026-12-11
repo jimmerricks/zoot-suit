@@ -10,28 +10,32 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
 import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ItemsDownloadProgress
 import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ZoteroDB
-import io.reactivex.rxjava3.android.plugins.RxAndroidPlugins
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.core.Single
-import io.reactivex.rxjava3.plugins.RxJavaPlugins
-import io.reactivex.rxjava3.schedulers.Schedulers
-import org.junit.After
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
-/** The order of a sync's item passes, and what each leaves stored. */
+/**
+ * The order of a sync's item passes, and what each leaves stored. The sync runs on one
+ * eager test dispatcher, as its main thread and as its io: with the API's sources
+ * synchronous, a sync asked for has run as far as it can when the call returns.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 class SyncManagerTest {
     // what ZoteroDB keeps in its preferences
     private var itemsVersion = -1
@@ -51,10 +55,9 @@ class SyncManagerTest {
         on { writeItemPOJOs(any(), any()) } doReturn Completable.complete()
     }
     private val api = mock<ZoteroAPI> {
-        // not started yet when the synchronous items pass ends the sync (the last "open");
-        // finishing at once, each would end it again
-        on { getCollections(any(), any()) } doReturn Observable.never()
-        on { getTrashedItems(any(), any()) } doReturn Observable.never()
+        // up to date: the items pass decides when a sync ends
+        on { getCollections(any(), any()) } doReturn Observable.empty()
+        on { getTrashedItems(any(), any()) } doReturn Observable.empty()
         // a first sync's counts (countFirstSync); tests that want them answer it
         on { countItems(any(), any()) } doReturn Single.never()
     }
@@ -68,21 +71,14 @@ class SyncManagerTest {
     }
     private val statuses = mutableListOf<SyncStatus>()
     private var clock = 0L
-    private lateinit var sync: SyncManager
+    private val dispatcher = UnconfinedTestDispatcher()
 
-    @Before
-    fun setUp() {
-        RxAndroidPlugins.setInitMainThreadSchedulerHandler { Schedulers.trampoline() }
-        RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
-        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
-        sync = SyncManager(api, mock<PreferenceManager>(), database, listener, now = { clock })
-    }
+    private fun syncManager(annotations: AnnotationSync? = null) = SyncManager(
+        api, mock<PreferenceManager>(), database, listener, now = { clock }, annotations = annotations,
+        scope = TestScope(dispatcher), io = dispatcher,
+    )
 
-    @After
-    fun tearDown() {
-        RxAndroidPlugins.reset()
-        RxJavaPlugins.reset()
-    }
+    private var sync = syncManager()
 
     private fun page(version: Int, total: Int) = ZoteroAPIItemsResponse(emptyList(), version, total)
 
@@ -105,7 +101,7 @@ class SyncManagerTest {
         assertEquals(listOf("fetch TOP", "show", "open", "fetch CHILDREN", "version 100", "open"), events)
         assertEquals(100, itemsVersion) // the first pass's: the next sync fetches what changed since
         assertNull(progress)
-        assertFalse(sync.loadingItems)
+        assertFalse(sync.isSyncing())
     }
 
     @Test
@@ -121,7 +117,7 @@ class SyncManagerTest {
 
         events.clear()
         serve(ItemScope.CHILDREN, page(100, 0))
-        sync = SyncManager(api, mock<PreferenceManager>(), database, listener, now = { clock }) // the app restarted
+        sync = syncManager() // the app restarted
         sync.startCompleteSync(db)
         assertEquals(listOf("open", "fetch CHILDREN", "version 100", "open"), events)
     }
@@ -157,10 +153,14 @@ class SyncManagerTest {
     @Test
     fun theListIsRedrawnEveryTenSecondsWhileChildrenArrive() {
         progress = ItemsDownloadProgress(100, 0, 0, ItemScope.CHILDREN)
-        // a page every 6 s
+        // a page every 6 s, timed as each is written: the source runs ahead of the sync
+        // (a buffer between them, as observeOn had), and the sync reads the clock per page
         whenever(api.getItems(any(), any(), anyOrNull(), eq(ItemScope.CHILDREN))) doReturn
                 Observable.fromArray(page(100, 400), page(100, 400), page(100, 400), page(100, 400))
-                    .doOnNext { clock += 6_000 }
+        whenever(database.writeItemPOJOs(any(), any())) doAnswer {
+            clock += 6_000
+            Completable.complete()
+        }
 
         sync.startCompleteSync(db)
 
@@ -275,9 +275,6 @@ class SyncManagerTest {
                 else -> Observable.never()
             }
         }
-        // the queued syncs are complete ones: collections and trash up to date
-        whenever(api.getCollections(any(), any())) doReturn Observable.empty()
-        whenever(api.getTrashedItems(any(), any())) doReturn Observable.empty()
         val group = mock<ZoteroDB> {
             on { groupID } doReturn 7
             on { getLibraryVersion() } doReturn 300
@@ -314,7 +311,7 @@ class SyncManagerTest {
         itemsVersion = 500
         whenever(api.getItems(any(), any(), anyOrNull(), eq(ItemScope.ALL))) doReturn Observable.never()
         val annotations = mock<AnnotationSync> { on { wanted() } doReturn true }
-        sync = SyncManager(api, mock<PreferenceManager>(), database, listener, now = { clock }, annotations = annotations)
+        sync = syncManager(annotations)
 
         sync.startItemsSync(db)
 
@@ -322,5 +319,22 @@ class SyncManagerTest {
             listOf(SyncStage.ITEMS, SyncStage.ANNOTATIONS, SyncStage.DELETIONS),
             statuses.first().ordered().map { it.first }
         )
+    }
+
+    @Test
+    fun aSyncThatFailsUnexpectedlyStillEnds() {
+        itemsVersion = 500
+        serve(ItemScope.ALL, page(510, 0))
+        doThrow(IllegalStateException("disk full")).whenever(db).setItemsVersion(any())
+
+        sync.startCompleteSync(db)
+
+        // the library opened again, the sync over, the stages it didn't reach failed
+        assertEquals("open", events.last())
+        assertFalse(sync.isSyncing())
+        val last = statuses.last()
+        assertFalse(last.running)
+        assertEquals(StageState.Phase.FAILED, last.stages[SyncStage.DELETIONS]?.phase)
+        assertEquals("disk full", last.stages[SyncStage.DELETIONS]?.error)
     }
 }
