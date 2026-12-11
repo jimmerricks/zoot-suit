@@ -16,6 +16,7 @@ import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.recyclerview.widget.RecyclerView
 import com.mickstarify.zooforzotero.LibraryActivity.ItemPages
+import com.mickstarify.zooforzotero.LibraryActivity.ItemIcons
 import com.mickstarify.zooforzotero.LibraryActivity.ItemSelection
 import com.mickstarify.zooforzotero.LibraryActivity.ListAppearance
 import com.mickstarify.zooforzotero.LibraryActivity.ListAttachment
@@ -130,129 +131,7 @@ class LibraryListRecyclerViewAdapter(
         }
         holder.imageView.contentDescription = "icon for the item type"
 
-        val iconResource = when (item.itemType) {
-            "note" -> {
-                R.drawable.note_24dp
-            }
-            "book" -> {
-                R.drawable.book_24dp
-            }
-            "bookSection" -> {
-                R.drawable.book_section_24dp
-            }
-            "journalArticle" -> {
-                R.drawable.journal_article_24dp
-            }
-            "magazineArticle" -> {
-                R.drawable.magazine_article_24dp
-            }
-            "newspaperArticle" -> {
-                R.drawable.newspaper_article_24dp
-            }
-            "thesis" -> {
-                R.drawable.thesis_24dp
-            }
-            "letter" -> {
-                R.drawable.letter_24dp
-            }
-            "manuscript" -> {
-                R.drawable.manuscript_24dp
-            }
-            "interview" -> {
-                R.drawable.interview_24dp
-            }
-            "film" -> {
-                R.drawable.film_24dp
-            }
-            "artwork" -> {
-                R.drawable.artwork_24dp
-            }
-            "webpage" -> {
-                R.drawable.web_page_24dp
-            }
-            "attachment" -> {
-                R.drawable.attachment_web_link_24dp
-            }
-            "report" -> {
-                R.drawable.report_24dp
-            }
-            "bill" -> {
-                R.drawable.bill_24dp
-            }
-            "case" -> {
-                R.drawable.case_24dp
-            }
-            "hearing" -> {
-                R.drawable.hearing_24dp
-            }
-            "patent" -> {
-                R.drawable.patent_24dp
-            }
-            "statute" -> {
-                R.drawable.statute_24dp
-            }
-            "email" -> {
-                R.drawable.email_24dp
-            }
-            "map" -> {
-                R.drawable.map_24dp
-            }
-            "blogPost" -> {
-                R.drawable.blog_post_24dp
-            }
-            "instantMessage" -> {
-                R.drawable.instant_message_24dp
-            }
-            "forumPost" -> {
-                R.drawable.forum_post_24dp
-            }
-            "audioRecording" -> {
-                R.drawable.audio_recording_24dp
-            }
-            "presentation" -> {
-                R.drawable.presentation_24dp
-            }
-            "videoRecording" -> {
-                R.drawable.video_recording_24dp
-            }
-            "tvBroadcast" -> {
-                R.drawable.tv_broadcast_24dp
-            }
-            "radioBroadcast" -> {
-                R.drawable.radio_broadcast_24dp
-            }
-            "podcast" -> {
-                R.drawable.podcast_24dp
-            }
-            "computerProgram" -> {
-                R.drawable.computer_program_24dp
-            }
-            "conferencePaper" -> {
-                R.drawable.conference_paper_24dp
-            }
-            "document" -> {
-                R.drawable.document_24dp
-            }
-            "encyclopediaArticle" -> {
-                R.drawable.encyclopedia_article_24dp
-            }
-            "dictionaryEntry" -> {
-                R.drawable.dictionary_entry_24dp
-            }
-            "dataset" -> {
-                R.drawable.dataset_24dp
-            }
-            "preprint" -> {
-                R.drawable.preprint_24dp
-            }
-            "standard" -> {
-                R.drawable.standard_24dp
-            }
-            else -> {
-                R.drawable.document_24dp
-            }
-        }
-        holder.imageView.setImageResource(iconResource)
+        holder.imageView.setImageResource(ItemIcons.forType(item.itemType))
     }
 
     /**
