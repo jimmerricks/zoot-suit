@@ -12,7 +12,7 @@ import androidx.room.Query
 /**
  * A PDF, EPUB or snapshot annotation (Zotero's item type "annotation", a child of the
  * attachment [parentKey]), kept apart from ItemInfo: a library can hold tens of thousands,
- * and nothing but the reader (Zoot Suit Riot, through AnnotationProvider) shows them.
+ * and nothing but the built-in reader shows them.
  *
  * [data] is the annotation as Zotero's "data" object, with this device's changes in it;
  * [base] is that object as Zotero last sent it (null for one made here), so an upload

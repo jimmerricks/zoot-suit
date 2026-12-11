@@ -187,7 +187,7 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
     }
 }
 
-/** Adds the Annotation table (annotations kept for the reader, Zoot Suit Riot). */
+/** Adds the Annotation table (annotations kept for the reader; then Zoot Suit Riot, a separate app). */
 val MIGRATION_14_15 = object : Migration(14, 15) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL(

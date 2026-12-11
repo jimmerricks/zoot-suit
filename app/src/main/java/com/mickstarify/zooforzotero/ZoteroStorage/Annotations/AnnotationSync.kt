@@ -11,8 +11,8 @@ import io.reactivex.rxjava3.schedulers.Schedulers
 /**
  * Fetches a library's annotations changed since the last time into AnnotationStore: its
  * own pass after the items (which leave annotations out), only while something shows
- * them: the built-in reader (Settings → Reader opens a type in it) or Riot. Otherwise the
- * library's annotations version goes back to 0, so the first sync after either starts
+ * them: the built-in reader (Settings → Reader opens a type in it). Otherwise the
+ * library's annotations version goes back to 0, so the first sync after it is turned on
  * fetches them all; deletions meanwhile were applied by the item sync's deletions pass,
  * which drops annotation rows too.
  */
@@ -21,7 +21,7 @@ class AnnotationSync(
     private val api: () -> ZoteroAPI,
     private val store: AnnotationStore,
 ) {
-    fun wanted(): Boolean = PreferenceManager(context).usesReader() || Riot.isInstalled(context)
+    fun wanted(): Boolean = PreferenceManager(context).usesReader()
 
     /**
      * Fetches [db]'s changed annotations, reporting received of total to [onProgress] (on

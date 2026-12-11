@@ -14,8 +14,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The annotations of attachment [attachmentKey] in library [group], for the built-in
- * reader: read from the database once, at the start (Riot's ZootSuitStore, without the
- * provider in between), then held here; each save and deletion is written through at
+ * reader: read from the database once, at the start, then held here; each save and deletion is written through at
  * once, in order, on a thread of its own (a transaction may wait for a sync's), so a crash
  * loses at most the annotation in progress. Uploaded at the next sync. [readOnly] (a
  * group's: their edits aren't uploaded) shows them and writes nothing.

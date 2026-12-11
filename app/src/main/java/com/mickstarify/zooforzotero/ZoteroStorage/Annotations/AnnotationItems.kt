@@ -8,7 +8,7 @@ import com.google.gson.JsonParser
 /**
  * Annotations in Zotero's form (an item's "data" object: annotationType,
  * annotationPosition as a JSON string, tags as {tag, type}) and in zotero/reader's (the
- * form Zoot Suit Riot hands over: type, position as an object, tags as {name}). Checked
+ * form the reader hands over: type, position as an object, tags as {name}). Checked
  * against annotations made through the API on the scratch account (2026-11-17).
  */
 object AnnotationItems {

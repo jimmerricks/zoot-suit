@@ -17,7 +17,7 @@ import dagger.hilt.android.EntryPointAccessors
  * The built-in reader (module riot) on one of the library's attachments: its Zotero
  * annotations are read from and written to the database (ReaderAnnotations), uploaded at
  * the next sync. Not exported: only the library opens it ([intent]), so its extras can be
- * trusted as they are, with none of the token Riot needs.
+ * trusted as they are.
  */
 class AttachmentReaderActivity : ReaderActivity() {
     private val group get() = intent.getIntExtra(EXTRA_GROUP, GroupInfo.NO_GROUP_ID)

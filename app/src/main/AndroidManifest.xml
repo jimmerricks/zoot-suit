@@ -5,19 +5,6 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Riot's access to AnnotationProvider: only apps signed with this app's key. Riot
-         declares the same permission, so either app can be installed first. -->
-    <permission
-        android:name="${applicationId}.permission.ANNOTATIONS"
-        android:protectionLevel="signature" />
-
-    <!-- Zoot Suit Riot, the reader: annotations are synced only while it is installed
-         (Annotations/Riot.kt); Android 11+ hides other apps unless they're named here. -->
-    <queries>
-        <package android:name="se.jmwhite.zootsuitriot" />
-        <package android:name="se.jmwhite.zootsuitriot.debug" />
-    </queries>
-
     <application
         android:name=".ZooForZoteroApplication"
         android:allowBackup="false"
@@ -84,14 +71,6 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="false"
             android:label="@string/riot_reader_label" />
-
-        <!-- Annotations for Riot. call() checks the permission itself (the attributes
-             don't cover call). -->
-        <provider
-            android:name=".ZoteroStorage.Annotations.AnnotationProvider"
-            android:authorities="${applicationId}.annotations"
-            android:exported="true"
-            android:permission="${applicationId}.permission.ANNOTATIONS" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -148,8 +148,7 @@ class AnnotationStore(private val database: ZoteroDatabase) {
         private val changed = MutableLiveData<Unit>()
 
         /**
-         * Set after each save or deletion from a reader (the built-in one or Riot's, through
-         * the provider), so the library's edit count and attachment icons follow without waiting for
+         * Set after each save or deletion from the reader, so the library's edit count and attachment icons follow without waiting for
          * the screen to come back: the reader writes on a thread of its own, which can finish
          * after the library has resumed. Posted, so a burst of writes is seen once.
          */
