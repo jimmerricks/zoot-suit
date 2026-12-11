@@ -21,12 +21,15 @@ import io.reactivex.rxjava3.core.CompletableObserver
 import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.disposables.Disposable
 import io.reactivex.rxjava3.schedulers.Schedulers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val TAG = "LibraryItemEdits"
 
 /**
  * The library screen's edits of item metadata: tags and new notes, recorded on the device
- * at once and uploaded with the next sync ([uploadItemEdits]); and edits and deletions of
+ * at once and uploaded with the next sync ([sendItemEdits]); and edits and deletions of
  * notes, which go to Zotero at once unless the note is new. My Library only.
  *
  * @param api the API client, built on first use (see LibraryComponents)
@@ -261,34 +264,34 @@ class LibraryItemEdits(
     }
 
     /**
-     * Uploads My Library's metadata edits and the reader's annotation changes, if there are
-     * any, says what went wrong, then [onDone].
+     * Sends My Library's metadata edits and the reader's annotation changes, if there are
+     * any, and says what went wrong: part of a sync's first stage (LibrarySync's
+     * SyncUpload). Returns once they're sent, or failed.
      */
-    fun uploadItemEdits(onDone: () -> Unit) {
-        Single.fromCallable {
-            val items = if (itemEdits.pending(GroupInfo.NO_GROUP_ID).isEmpty()) ItemEditUploader.Result()
-            else ItemEditUploader(api(), itemEdits).uploadAll()
-            val notes = if (items.offline || annotations.countPending(GroupInfo.NO_GROUP_ID) == 0) AnnotationUploader.Result()
-            else AnnotationUploader(api(), annotations).uploadAll()
-            items to notes
+    suspend fun sendItemEdits() {
+        val (result, annotationResult) = try {
+            withContext(Dispatchers.IO) {
+                val items = if (itemEdits.pending(GroupInfo.NO_GROUP_ID).isEmpty()) ItemEditUploader.Result()
+                else ItemEditUploader(api(), itemEdits).uploadAll()
+                val notes = if (items.offline || annotations.countPending(GroupInfo.NO_GROUP_ID) == 0) AnnotationUploader.Result()
+                else AnnotationUploader(api(), annotations).uploadAll()
+                items to notes
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("zotero", "uploading item edits failed: $e")
+            return
         }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ (result, annotationResult) ->
-                // offline is said once by the sync that follows
-                val problems = listOfNotNull(
-                    itemEditProblems(result).takeIf { result.hasProblems },
-                    annotationResult.problems(),
-                )
-                if (problems.isNotEmpty()) {
-                    ui.createErrorAlert("Some edits weren't synced", problems.joinToString("\n\n")) {}
-                }
-                refreshPendingEdits {}
-                onDone()
-            }, { e ->
-                Log.e("zotero", "uploading item edits failed: $e")
-                onDone()
-            })
+        // offline is said once by the sync that follows
+        val problems = listOfNotNull(
+            itemEditProblems(result).takeIf { result.hasProblems },
+            annotationResult.problems(),
+        )
+        if (problems.isNotEmpty()) {
+            ui.createErrorAlert("Some edits weren't synced", problems.joinToString("\n\n")) {}
+        }
+        refreshPendingEdits {}
     }
 
     private fun itemEditProblems(result: ItemEditUploader.Result): String = listOfNotNull(

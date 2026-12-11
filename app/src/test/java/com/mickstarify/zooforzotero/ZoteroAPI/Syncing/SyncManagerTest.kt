@@ -13,6 +13,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ZoteroDB
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.core.Single
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -336,5 +337,98 @@ class SyncManagerTest {
         assertFalse(last.running)
         assertEquals(StageState.Phase.FAILED, last.stages[SyncStage.DELETIONS]?.phase)
         assertEquals("disk full", last.stages[SyncStage.DELETIONS]?.error)
+    }
+
+    /** This device's changes: [hasChanges] as given; send() logs "send", then waits for the next of [gates], if any. */
+    private inner class Changes(private val hasChanges: Boolean = true) : SyncUpload {
+        val gates = ArrayDeque<CompletableDeferred<Unit>>()
+        override fun hasChanges() = hasChanges
+        override suspend fun send() {
+            events += "send"
+            gates.removeFirstOrNull()?.await()
+        }
+    }
+
+    @Test
+    fun aSyncSendsThisDevicesChangesFirst() {
+        itemsVersion = 500
+        serve(ItemScope.ALL, page(510, 0))
+        val sent = CompletableDeferred<Unit>()
+        val changes = Changes().apply { gates += sent }
+
+        sync.startCompleteSync(db, changes)
+
+        // listed first; the download's passes wait while the changes go up
+        val sending = statuses.last()
+        assertEquals(SyncStage.EDITS, sending.ordered().first().first)
+        assertEquals(StageState.Phase.RUNNING, sending.stages[SyncStage.EDITS]?.phase)
+        assertEquals(StageState.Phase.WAITING, sending.stages[SyncStage.ITEMS]?.phase)
+        assertEquals(listOf("send"), events)
+
+        sent.complete(Unit)
+
+        assertEquals(listOf("send", "fetch ALL", "version 510", "open"), events)
+        assertEquals(StageState.Phase.DONE, statuses.last().stages[SyncStage.EDITS]?.phase)
+    }
+
+    @Test
+    fun aSyncAskedForWhileChangesGoUpWaitsForIt() {
+        itemsVersion = 500
+        serve(ItemScope.ALL, page(510, 0))
+        val firstSend = CompletableDeferred<Unit>()
+        val changes = Changes().apply { gates += firstSend }
+
+        sync.startCompleteSync(db, changes)
+        sync.startCompleteSync(db, changes) // the list pulled down again meanwhile
+
+        // not sent twice at once: the second waits behind the first
+        assertEquals(listOf("send"), events)
+        assertEquals(GroupInfo.NO_GROUP_ID, statuses.last().queued)
+
+        firstSend.complete(Unit)
+
+        // the first sync ends; the second sends what's left, then downloads
+        assertEquals(
+            listOf("send", "fetch ALL", "version 510", "open", "send", "fetch ALL", "version 510", "open"),
+            events
+        )
+        assertFalse(sync.isSyncing())
+    }
+
+    @Test
+    fun nothingToSendListsNoEditsStage() {
+        itemsVersion = 500
+        serve(ItemScope.ALL, page(510, 0))
+
+        sync.startCompleteSync(db, Changes(hasChanges = false))
+
+        assertEquals(listOf("send", "fetch ALL", "version 510", "open"), events) // still asked: the count may be stale
+        assertNull(statuses.first().stages[SyncStage.EDITS])
+        assertNull(statuses.last().stages[SyncStage.EDITS])
+    }
+
+    @Test
+    fun aFailedSendStillDownloads() {
+        itemsVersion = 500
+        serve(ItemScope.ALL, page(510, 0))
+        val failing = object : SyncUpload {
+            override fun hasChanges() = true
+            override suspend fun send() = throw IllegalStateException("store closed")
+        }
+
+        sync.startCompleteSync(db, failing)
+
+        assertEquals(listOf("fetch ALL", "version 510", "open"), events)
+        assertEquals(StageState.Phase.FAILED, statuses.last().stages[SyncStage.EDITS]?.phase)
+    }
+
+    @Test
+    fun theSyncDialogsPlanListsTheChangesToSend() {
+        itemsVersion = 500
+        val planned = sync.plannedStatus(db, Changes())
+        assertFalse(planned.running)
+        assertEquals(SyncStage.EDITS, planned.ordered().first().first)
+        assertTrue(planned.stages.values.all { it.phase == StageState.Phase.WAITING })
+        assertNull(sync.plannedStatus(db, Changes(hasChanges = false)).stages[SyncStage.EDITS])
     }
 }

@@ -3,10 +3,9 @@ package com.mickstarify.zooforzotero.LibraryActivity
 import android.util.Log
 import com.mickstarify.zooforzotero.PreferenceManager
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.OnSyncChangeListener
-import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.StageState
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncManager
-import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncStage
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncStatus
+import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncUpload
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
 import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
 import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationSync
@@ -19,7 +18,6 @@ import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ZoteroDB
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Maybe
-import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.schedulers.Schedulers
 import java.util.LinkedList
 import java.util.concurrent.TimeUnit
@@ -69,71 +67,38 @@ class LibrarySync(
     }
 
     /**
-     * A sync sends this device's edits first, then fetches the library's changes. Edits
-     * that can't go up (offline, refused) stay on the device and are tried again at the
-     * next sync; the download half runs either way.
+     * This device's changes to My Library, sent as a sync's first stage (SyncManager): item
+     * edits and annotations, then edited attachment files. Those that can't go up
+     * (offline, refused) stay on the device and are tried again at the next sync; the
+     * download runs either way.
      */
-    fun refreshLibrary() {
-        if (!state.isUsingGroup()) {
-            // listed only when there are some: "sent" for nothing would mislead
-            val sending = hasPendingEdits()
-            // the whole sync listed at once, before the edits go up and the download begins
-            showStarting(if (sending) StageState(StageState.Phase.RUNNING) else null)
-            val pull = {
-                if (sending) editsStage = StageState(StageState.Phase.DONE)
-                downloadLibrary(doRefresh = true)
-            }
-            val attachmentsThenPull: () -> Unit = {
-                if (attachments.isUploading()) {
-                    pull()
-                } else {
-                    Single.fromCallable { attachments.findEditedAttachments() }
-                        .subscribeOn(Schedulers.io())
-                        .observeOn(AndroidSchedulers.mainThread())
-                        .subscribe({ edited ->
-                            if (edited.isEmpty()) pull() else attachments.uploadAttachments(edited, onDone = pull)
-                        }, { e ->
-                            Log.e("zotero", "looking for edited attachments failed: $e")
-                            pull()
-                        })
-                }
-            }
-            edits.uploadItemEdits(onDone = attachmentsThenPull)
-        } else {
-            startGroupSync(state.currentGroup, refresh = true)
+    private val myLibraryChanges = object : SyncUpload {
+        override fun hasChanges() = hasPendingEdits()
+
+        override suspend fun send() {
+            edits.sendItemEdits()
+            attachments.sendEditedAttachments()
         }
     }
 
-    // My Library's edits going up before its download, for the sync's details
-    private var editsStage: StageState? = null
-
-    // a sync of My Library asked for, its [edits] stage first if it sends any: shown as
-    // running from now, with the stages it will have (or the running sync's, behind which
-    // it will be queued)
-    private fun showStarting(edits: StageState?) {
-        editsStage = edits
-        val status = syncManager.status?.takeIf { it.running }
-            ?: syncManager.plannedStatus(zoteroDB).copy(running = true)
-        showSyncStatus(status)
+    /** Syncs the open library: My Library sends this device's changes first; a group only fetches. */
+    fun refreshLibrary() {
+        if (!state.isUsingGroup()) {
+            syncManager.startCompleteSync(zoteroDB, myLibraryChanges)
+        } else {
+            startGroupSync(state.currentGroup, refresh = true)
+        }
     }
 
     /**
      * The stages a sync of the open library would have, with its edits stage if edits wait
      * (My Library only), for the sync dialog before any sync this session.
      */
-    fun plannedStatus(): SyncStatus {
-        val planned = syncManager.plannedStatus(zoteroDB)
-        return if (!state.isUsingGroup() && hasPendingEdits()) planned.with(SyncStage.EDITS) { it } else planned
-    }
+    fun plannedStatus(): SyncStatus =
+        syncManager.plannedStatus(zoteroDB, myLibraryChanges.takeIf { !state.isUsingGroup() })
 
-    /** The sync's stages, with My Library's edits sent before it. */
     override fun showSyncStatus(status: SyncStatus) {
-        val edits = editsStage
-        ui.showSyncStatus(
-            if (edits != null && status.groupID == GroupInfo.NO_GROUP_ID) status.with(SyncStage.EDITS) { edits }
-            else status
-        )
-        if (!status.running) editsStage = null
+        ui.showSyncStatus(status)
     }
 
     /** Whether [db] (by default the open library) was last synced a day or more ago. */

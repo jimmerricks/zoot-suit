@@ -29,11 +29,12 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
 /**
- * Syncs a library with Zotero: its items, collections and trash at once, then its
- * annotations (for the reader), then what was deleted in Zotero, then the library is opened
- * again from the database (OnSyncChangeListener.finishLibrarySync). A sync asked for while
- * one runs waits behind it ([startCompleteSync]). What it does is reported stage by stage
- * as a [SyncStatus].
+ * Syncs a library with Zotero: this device's changes go up first (a [SyncUpload], My
+ * Library's), then its items, collections and trash come down at once, then its annotations
+ * (for the reader), then what was deleted in Zotero, then the library is opened again from
+ * the database (OnSyncChangeListener.finishLibrarySync). A sync asked for while one runs,
+ * in either half, waits behind it ([startCompleteSync]). What it does is reported stage by
+ * stage as a [SyncStatus].
  *
  * Runs on coroutines in [scope], on the main thread: the status and the listener's calls
  * stay there, and the network and the database are used on [io]. ZoteroAPI and the database
@@ -58,7 +59,10 @@ class SyncManager(
     // from a sync's start until its library is open again and the next waiting one started
     private var syncing = false
     // syncs asked for while one runs (see startCompleteSync), one per library, in order
-    private val queued = LinkedHashMap<Int, ZoteroDB>()
+    private val queued = LinkedHashMap<Int, Request>()
+
+    // a complete sync of [db], sending [upload] first if there is one
+    private class Request(val db: ZoteroDB, val upload: SyncUpload?)
 
     fun isSyncing(): Boolean = syncing
 
@@ -110,21 +114,23 @@ class SyncManager(
     }
 
     /**
-     * Syncs [zoteroDB] in full: items, collections and trash at once, then annotations and
-     * deletions (see the class). While a sync runs, this one waits behind it: the running
-     * sync may be another library's (a group refreshing), or have fetched before this
-     * request's edits went up. One per library: a second request for one already waiting
-     * changes nothing, and a request for another library doesn't replace the one waiting.
+     * Syncs [zoteroDB] in full: [upload] first, if given, then items, collections and
+     * trash at once, then annotations and deletions (see the class). While a sync runs, this
+     * one waits behind it: the running sync may be another library's (a group refreshing),
+     * still be sending (sending the same edits twice at once would make one of the two fail
+     * or apply them twice), or have fetched before this request's edits went up. One per
+     * library: a second request for one already waiting changes nothing but adds its upload,
+     * and a request for another library doesn't replace the one waiting.
      */
-    fun startCompleteSync(zoteroDB: ZoteroDB) {
+    fun startCompleteSync(zoteroDB: ZoteroDB, upload: SyncUpload? = null) {
         if (syncing) {
             Log.d("zotero", "sync of ${zoteroDB.groupID} queued behind the running one")
-            queued[zoteroDB.groupID] = zoteroDB
+            queued[zoteroDB.groupID] = Request(zoteroDB, upload ?: queued[zoteroDB.groupID]?.upload)
             status?.let { if (it.queued == null) begin(it.copy(queued = zoteroDB.groupID)) }
             return
         }
         Log.d("zotero", "initializing sync for ${zoteroDB.groupID}")
-        start(zoteroDB, initialStatus(zoteroDB), complete = true)
+        start(zoteroDB, initialStatus(zoteroDB, upload, StageState(StageState.Phase.RUNNING)), complete = true, upload)
         syncTagColors(zoteroDB.groupID)
     }
 
@@ -145,18 +151,27 @@ class SyncManager(
     }
 
     /**
-     * Runs a sync of [db] that begins as [first]: the item pass, with collections and trash
-     * beside it if [complete]; once all three have ended, however they ended, annotations
-     * and deletions; then the library is opened again and the next waiting sync starts.
-     * Each pass reports its own failure and lets the others go on; anything else that goes
-     * wrong is reported on the stages still unfinished, and the sync ends all the same, so
-     * it never stays "syncing".
+     * Runs a sync of [db] that begins as [first]: [upload], if any; the item pass, with
+     * collections and trash beside it if [complete]; once all three have ended, however
+     * they ended, annotations and deletions; then the library is opened again and the next
+     * waiting sync starts. Each pass reports its own failure and lets the others go on;
+     * anything else that goes wrong is reported on the stages still unfinished, and the
+     * sync ends all the same, so it never stays "syncing".
      */
-    private fun start(db: ZoteroDB, first: SyncStatus, complete: Boolean) {
+    private fun start(db: ZoteroDB, first: SyncStatus, complete: Boolean, upload: SyncUpload? = null) {
         syncing = true
         reportedOffline = false
-        begin(first)
+        // while the changes go up, the download's passes wait; then they start as [first] has them
+        val downloading = first.stages.filter { (stage, state) ->
+            stage != SyncStage.EDITS && state.phase == StageState.Phase.RUNNING
+        }.keys
+        val sending = first.stages.containsKey(SyncStage.EDITS)
+        begin(if (sending) first.copy(stages = first.stages.mapValues { (stage, state) ->
+            if (stage in downloading) StageState() else state
+        }) else first)
         scope.launch {
+            if (upload != null) send(upload)
+            if (sending) downloading.forEach { report(it) { state -> state.copy(phase = StageState.Phase.RUNNING) } }
             // beside the passes, not one of them: it ends with the sync, answered or not
             val counting = if (first.firstSync && complete) launch { countFirstSync(db) } else null
             try {
@@ -202,7 +217,26 @@ class SyncManager(
         syncing = false
         status?.let { begin(it.copy(running = false, queued = null)) }
         queued.keys.firstOrNull()?.let { group ->
-            startCompleteSync(queued.remove(group)!!)
+            val next = queued.remove(group)!!
+            startCompleteSync(next.db, next.upload)
+        }
+    }
+
+    /**
+     * Sends this device's changes, the sync's first stage when it lists one (anything
+     * waited when the sync began). The sender reports its own problems; if it fails
+     * outright, the stage says so and the download runs all the same, as it does offline.
+     */
+    private suspend fun send(upload: SyncUpload) {
+        val listed = status?.stages?.containsKey(SyncStage.EDITS) == true
+        try {
+            upload.send()
+            if (listed) report(SyncStage.EDITS) { it.copy(phase = StageState.Phase.DONE) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("zotero", "sending this device's changes failed: $e")
+            if (listed) report(SyncStage.EDITS, failure(e))
         }
     }
 
@@ -225,22 +259,24 @@ class SyncManager(
     }
 
     /**
-     * The stages a complete sync of [db] would have, none of them started: the sync dialog
-     * lists them before the sync begins, so its lines stay the same from then to the end.
-     * Not [SyncStatus.running].
+     * The stages a complete sync of [db] would have (sending [upload] first), none of them
+     * started: the sync dialog lists them before the sync begins, so its lines stay the
+     * same from then to the end. Not [SyncStatus.running].
      */
-    fun plannedStatus(db: ZoteroDB): SyncStatus = initialStatus(db).let { status ->
-        status.copy(running = false, stages = status.stages.mapValues { (_, state) ->
-            if (state.phase == StageState.Phase.RUNNING) StageState() else state
-        })
-    }
+    fun plannedStatus(db: ZoteroDB, upload: SyncUpload? = null): SyncStatus =
+        initialStatus(db, upload, StageState()).let { status ->
+            status.copy(running = false, stages = status.stages.mapValues { (_, state) ->
+                if (state.phase == StageState.Phase.RUNNING) StageState() else state
+            })
+        }
 
     /**
      * The stages of a complete sync of [db] about to start; a first sync has two item
-     * passes. Annotations are listed from the start when they will be fetched, so their
-     * line doesn't appear near the end.
+     * passes. Sending [upload] is listed first, as [sending], when it has changes (listed
+     * only then: "sent" for nothing would mislead). Annotations are listed from the start
+     * when they will be fetched, so their line doesn't appear near the end.
      */
-    private fun initialStatus(db: ZoteroDB): SyncStatus {
+    private fun initialStatus(db: ZoteroDB, upload: SyncUpload? = null, sending: StageState = StageState()): SyncStatus {
         val progress = db.getDownloadProgress()
         val first = progress?.scope == ItemScope.TOP || progress?.scope == ItemScope.CHILDREN ||
                 (progress == null && db.getLibraryVersion() <= 0)
@@ -252,9 +288,10 @@ class SyncManager(
         } else {
             mapOf(SyncStage.ITEMS to running, SyncStage.CHILDREN to StageState())
         }
+        val edits = if (upload?.hasChanges() == true) mapOf(SyncStage.EDITS to sending) else emptyMap()
         return SyncStatus(
             db.groupID, first, fetchedBefore = db.getLastSyncedTimestamp(),
-            stages = items + mapOf(SyncStage.COLLECTIONS to running, SyncStage.TRASH to running) +
+            stages = edits + items + mapOf(SyncStage.COLLECTIONS to running, SyncStage.TRASH to running) +
                     annotationsStage() + mapOf(SyncStage.DELETIONS to StageState()),
         )
     }

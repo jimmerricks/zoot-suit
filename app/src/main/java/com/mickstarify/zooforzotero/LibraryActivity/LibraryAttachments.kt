@@ -42,10 +42,15 @@ import io.reactivex.rxjava3.core.Observer
 import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.disposables.Disposable
 import io.reactivex.rxjava3.schedulers.Schedulers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.Optional
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 
 /**
  * The library screen's attachment actions: opening a file (fetching Zotero's newer
@@ -628,6 +633,26 @@ class LibraryAttachments(
                 onFilesChanged()
                 onDone?.invoke()
             })
+    }
+
+    /**
+     * Uploads My Library's edited attachment files: part of a sync's first stage
+     * (LibrarySync's SyncUpload). An upload already at work (from the attachment menu) is
+     * left to go on beside the sync; the sync after it sends what it leaves. Returns once the
+     * files are sent, or failed (uploadAttachments reports how it went).
+     */
+    suspend fun sendEditedAttachments() {
+        if (isUploading()) return
+        val edited = try {
+            withContext(Dispatchers.IO) { findEditedAttachments() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("zotero", "looking for edited attachments failed: $e")
+            return
+        }
+        if (edited.isEmpty() || isUploading()) return
+        suspendCancellableCoroutine { done -> uploadAttachments(edited) { done.resume(Unit) } }
     }
 
     /**
