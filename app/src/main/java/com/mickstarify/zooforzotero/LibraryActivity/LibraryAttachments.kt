@@ -143,44 +143,23 @@ class LibraryAttachments(
             }
             return
         }
-        ui.showLoadingAlertDialog("Opening…")
-        // check to see if the attachment exists but is invalid
-        val attachmentExists: Boolean
-        try {
-            attachmentExists = attachmentStorageManager.checkIfAttachmentExists(
-                item,
-                checkMd5 = false
-            )
-        } catch (e: Exception) {
-            ui.hideLoadingAlertDialog()
-            ui.notify("File not found on this device.")
-            return
-        }
-        if (attachmentExists) {
-            ui.showLoadingAlertDialog("Checking for a newer version…")
-            latestZoteroMd5(item)
-                .observeOn(Schedulers.io())
-                .map { latest -> Pair(latest, if (latest.isPresent) localCopyState(item) else null) }
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe({ (latest, local) ->
-                    ui.hideLoadingAlertDialog()
-                    if (!latest.isPresent || local == null) {
-                        ui.notify("Offline: opening the copy on this device.")
-                        openPDF(item)
-                    } else {
-                        openLocalCopy(item, latest.get(), local)
-                    }
-                }, { e ->
-                    ui.hideLoadingAlertDialog()
-                    Log.e("zotero", "checking for a newer version failed: $e")
+        // off the main thread: in a folder the user chose, it asks that folder's provider
+        Single.fromCallable { attachmentStorageManager.checkIfAttachmentExists(item, checkMd5 = false) }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ exists ->
+                if (exists) {
+                    // the copy here opens at once; Zotero is asked about it afterwards
                     openPDF(item)
-                })
-        } else {
-            ui.hideLoadingAlertDialog()
-            ui.updateAttachmentDownloadProgress(0, -1)
-            downloadAttachment(item)
-        }
-
+                    checkAfterOpening(item)
+                } else {
+                    ui.updateAttachmentDownloadProgress(0, -1)
+                    downloadAttachment(item)
+                }
+            }, { e ->
+                Log.e("zotero", "looking for ${item.itemKey} on this device failed: $e")
+                ui.notify("File not found on this device.")
+            })
     }
 
     /**
@@ -222,55 +201,67 @@ class LibraryAttachments(
         attachmentBase(item)
     )
 
-    /** Opens the local copy, first replacing it if Zotero's [latestMd5] moved on. */
-    private fun openLocalCopy(item: Item, latestMd5: String, local: LocalCopyState) {
-        // Is the local copy based on Zotero's current version? See AttachmentOpenCheck.
+    /**
+     * After [item]'s copy here was opened: asks Zotero for its version of the file and, if
+     * that moved on, says so with a button to download it, rather than holding the open
+     * for the answer (up to 5 s; offline, nothing is said). The message shows on the
+     * library, so after the reader or the other app is left. See AttachmentOpenCheck.
+     */
+    private fun checkAfterOpening(item: Item) {
+        latestZoteroMd5(item)
+            .observeOn(Schedulers.io())
+            .map { latest -> Pair(latest, if (latest.isPresent) localCopyState(item) else null) }
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ (latest, local) ->
+                if (latest.isPresent && local != null) judgeOpenedCopy(item, latest.get(), local)
+            }, { e -> Log.e("zotero", "checking ${item.itemKey} for a newer version failed: $e") })
+    }
+
+    /** What Zotero's [latestMd5] means for the [local] copy of [item] just opened. */
+    private fun judgeOpenedCopy(item: Item, latestMd5: String, local: LocalCopyState) {
+        val name = item.data["filename"] ?: item.getTitle()
         val localMd5 = local.md5
         val base = local.base
         when (AttachmentOpenCheck.decide(base, latestMd5, localMd5)) {
-            AttachmentOpenCheck.Action.REDOWNLOAD -> {
-                ui.notify("Zotero has a newer version of this file. Downloading it.")
-                ui.updateAttachmentDownloadProgress(0, -1)
-                downloadAttachment(item) // replaces the copy once it's in
-                return
-            }
-            AttachmentOpenCheck.Action.ASK_EDITED_STALE -> {
-                ui.createYesNoPrompt(
-                    "Newer version in Zotero",
-                    "This file changed in Zotero after you downloaded it, and your copy has " +
-                            "edits of its own. Your copy can't be uploaded without overwriting the " +
-                            "newer version.\n\nDownload the newer version (your copy is kept: " +
-                            "long-press the attachment to find it), or open your copy.",
-                    "Download newer", "Open my copy", {
-                        keepThenDownload(item, openWhenDone = true)
-                    }, {
-                        openPDF(item)
-                    }
-                )
-                return
-            }
-            AttachmentOpenCheck.Action.RECORD_BASE_AND_OPEN -> recordBase(item, localMd5)
-            AttachmentOpenCheck.Action.OPEN -> {}
-        }
-        // A copy without a base can't be judged by AttachmentOpenCheck; offer Zotero's
-        // version if it differs. With a base, a difference left here is this device's own
-        // edit waiting to be uploaded, which "redownload" would throw away.
-        if (base == null && latestMd5.isNotEmpty() && preferences.shouldCheckMd5SumBeforeOpening() &&
-            !localMd5.equals(latestMd5, ignoreCase = true)
-        ) {
-            ui.createYesNoPrompt(
-                "Different from Zotero's copy",
-                "The file on this device differs from the one in Zotero. Download Zotero's " +
-                        "version? Your copy is kept: long-press the attachment to find it.",
-                "Download", "Open my copy", {
-                    keepThenDownload(item, openWhenDone = true)
-                }, {
-                    openPDF(item)
-                }
+            // unedited here: Zotero's replaces it (not while it's open, so on request)
+            AttachmentOpenCheck.Action.REDOWNLOAD -> ui.notify(
+                "Zotero has a newer version of \u201c$name\u201d.",
+                NoticeAction("Download") {
+                    ui.updateAttachmentDownloadProgress(0, -1)
+                    downloadAttachment(item, openWhenDone = false)
+                },
             )
-            return
+            AttachmentOpenCheck.Action.ASK_EDITED_STALE -> ui.notify(
+                "\u201c$name\u201d changed in Zotero, and your copy has edits of its own.",
+                NoticeAction("Options") { askEditedStale(item) },
+            )
+            AttachmentOpenCheck.Action.RECORD_BASE_AND_OPEN -> recordBase(item, localMd5)
+            AttachmentOpenCheck.Action.OPEN -> {
+                // A copy without a base can't be judged by AttachmentOpenCheck; offer Zotero's
+                // version if it differs. With a base, a difference left here is this device's own
+                // edit waiting to be uploaded, which a download would throw away.
+                if (base == null && latestMd5.isNotEmpty() && preferences.shouldCheckMd5SumBeforeOpening() &&
+                    !localMd5.equals(latestMd5, ignoreCase = true)
+                ) ui.notify(
+                    "\u201c$name\u201d differs from Zotero's copy.",
+                    NoticeAction("Download") { keepThenDownload(item, openWhenDone = false) },
+                )
+            }
         }
-        openPDF(item)
+    }
+
+    /** Edited here and changed in Zotero: Zotero's version (keeping this one), or this one as it is. */
+    private fun askEditedStale(item: Item) {
+        ui.createYesNoPrompt(
+            "Newer version in Zotero",
+            "This file changed in Zotero after you downloaded it, and your copy has " +
+                    "edits of its own. Your copy can't be uploaded without overwriting the " +
+                    "newer version.\n\nDownload the newer version (your copy is kept: " +
+                    "long-press the attachment to find it), or keep working on your copy.",
+            "Download newer", "Keep my copy", {
+                keepThenDownload(item, openWhenDone = false)
+            }, {}
+        )
     }
 
     private var downloadDisposable: Disposable? = null
@@ -344,16 +335,20 @@ class LibraryAttachments(
             ui.notify("Linked attachments aren't stored in Zotero.")
             return
         }
-        val exists = try {
-            attachmentStorageManager.checkIfAttachmentExists(item, checkMd5 = false)
-        } catch (e: Exception) {
-            false
-        }
-        if (!exists) {
-            ui.updateAttachmentDownloadProgress(0, -1)
-            downloadAttachment(item, openWhenDone = false)
-            return
-        }
+        // off the main thread, like openAttachment's; a copy that can't be looked at counts as none
+        Single.fromCallable { runCatching { attachmentStorageManager.checkIfAttachmentExists(item, checkMd5 = false) }.getOrDefault(false) }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ exists ->
+                if (exists) checkCopyHere(item, upToDate) else {
+                    ui.updateAttachmentDownloadProgress(0, -1)
+                    downloadAttachment(item, openWhenDone = false)
+                }
+            }, { e -> Log.e("zotero", "looking for ${item.itemKey} on this device failed: $e") })
+    }
+
+    /** downloadAttachmentOnly for a copy that is here: Zotero's version if it moved on. */
+    private fun checkCopyHere(item: Item, upToDate: String) {
         latestZoteroMd5(item)
             .observeOn(Schedulers.io())
             .map { latest -> Pair(latest, if (latest.isPresent) localCopyState(item) else null) }
@@ -374,15 +369,7 @@ class LibraryAttachments(
                 ui.updateAttachmentDownloadProgress(0, -1)
                 downloadAttachment(item, openWhenDone = false)
             }
-            AttachmentOpenCheck.Action.ASK_EDITED_STALE -> ui.createYesNoPrompt(
-                "Newer version in Zotero",
-                "This file changed in Zotero after you downloaded it, and your copy has " +
-                        "edits of its own. Download the newer version? Your copy is kept: " +
-                        "long-press the attachment to find it.",
-                "Download newer", "Cancel", {
-                    keepThenDownload(item, openWhenDone = false)
-                }, {}
-            )
+            AttachmentOpenCheck.Action.ASK_EDITED_STALE -> askEditedStale(item)
             AttachmentOpenCheck.Action.RECORD_BASE_AND_OPEN -> {
                 recordBase(item, localMd5)
                 ui.notify(upToDate)
