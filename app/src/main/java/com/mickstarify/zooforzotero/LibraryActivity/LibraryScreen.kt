@@ -6,7 +6,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 
 /** What the library screen's activity shows on the logic's behalf; see ScreenCommands. */
 interface LibraryScreen {
-    fun makeToastAlert(message: String)
+    fun notify(message: String, action: NoticeAction? = null)
     fun createErrorAlert(title: String, message: String, onClick: () -> Unit)
     fun createYesNoPrompt(
         title: String, message: String, yesText: String, noText: String, onYesClick: () -> Unit,

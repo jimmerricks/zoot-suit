@@ -61,7 +61,7 @@ class LibraryItemEdits(
      */
     private fun inMyLibrary(what: String): Boolean {
         if (!state.isUsingGroup()) return true
-        ui.makeToastAlert("$what only in My Library, not in groups.")
+        ui.notify("$what only in My Library, not in groups.")
         return false
     }
 
@@ -152,7 +152,7 @@ class LibraryItemEdits(
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ changed ->
                 ui.hideLoadingAlertDialog()
-                ui.makeToastAlert(message(changed))
+                ui.notify(message(changed))
                 if (changed.values.all { it.isEmpty() }) return@subscribe
                 invalidateList()
                 val collections = edits.any {
@@ -221,7 +221,7 @@ class LibraryItemEdits(
     fun addNote(item: Item, text: String) {
         if (!inMyLibrary("Notes can be added")) return
         val html = ItemEdits.noteHtml(text) ?: run {
-            ui.makeToastAlert("The note is empty, so it wasn't added.")
+            ui.notify("The note is empty, so it wasn't added.")
             return
         }
         Single.fromCallable { itemEdits.createNote(GroupInfo.NO_GROUP_ID, item, html) }
@@ -254,7 +254,7 @@ class LibraryItemEdits(
                     }
                     ItemEditStore.NewNoteChange.NOT_NEW -> notNew()
                     ItemEditStore.NewNoteChange.UPLOADING ->
-                        ui.makeToastAlert("The note is being synced. Try again in a moment.")
+                        ui.notify("The note is being synced. Try again in a moment.")
                 }
             }, { e ->
                 Log.e("zotero", "changing a new note failed: $e")
@@ -322,7 +322,7 @@ class LibraryItemEdits(
         changeNewNote({ itemEdits.editNewNote(GroupInfo.NO_GROUP_ID, note.key, note.note) },
             notNew = { uploadNoteEdit(note) }) {
             showSavedNote(note)
-            ui.makeToastAlert("Note saved.")
+            ui.notify("Note saved.")
         }
     }
 
@@ -343,7 +343,7 @@ class LibraryItemEdits(
                 override fun onComplete() {
                     showSavedNote(note)
                     syncItems()
-                    ui.makeToastAlert("Note saved.")
+                    ui.notify("Note saved.")
                 }
 
                 override fun onSubscribe(d: Disposable) {}
@@ -381,7 +381,7 @@ class LibraryItemEdits(
             changeNewNote({ itemEdits.deleteNewNote(GroupInfo.NO_GROUP_ID, note.key) },
                 notNew = { deleteNoteNow(note) }) {
                 selectedItem()?.notes?.removeAll { it.key == note.key }
-                ui.makeToastAlert("Note deleted.")
+                ui.notify("Note deleted.")
             }
         }, {})
     }
@@ -389,7 +389,7 @@ class LibraryItemEdits(
     private fun deleteNoteNow(note: Note) {
         api().deleteItem(note.key, note.version, object : DeleteItemListener {
             override fun success() {
-                ui.makeToastAlert("Note deleted.")
+                ui.notify("Note deleted.")
                 // the list reads the database; the next sync would remove it there too
                 zoteroDatabase.deleteItem(note.key)
                     .subscribeOn(Schedulers.io())

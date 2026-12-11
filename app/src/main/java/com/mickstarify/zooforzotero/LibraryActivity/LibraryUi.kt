@@ -12,7 +12,12 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
  */
 interface LibraryUi {
     // messages
-    fun makeToastAlert(message: String)
+    /**
+     * A short message at the foot of the screen (a snackbar), with [action] as its button
+     * if given. For what the user should know but needn't answer: questions and failures
+     * that need reading are dialogs (createYesNoPrompt, createErrorAlert).
+     */
+    fun notify(message: String, action: NoticeAction? = null)
     fun createErrorAlert(title: String, message: String, onClick: () -> Unit)
     fun createYesNoPrompt(
         title: String, message: String, yesText: String, noText: String, onYesClick: () -> Unit,

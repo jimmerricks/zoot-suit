@@ -139,7 +139,7 @@ class LibraryAttachments(
                 val name = linkedFileSegments(item.data["path"]).lastOrNull() ?: ""
                 ui.startActivity(intent) { offerViewer(name.substringAfterLast('.', "")) }
             } else {
-                ui.makeToastAlert("Linked file not found: ${item.data["path"]}")
+                ui.notify("Linked file not found: ${item.data["path"]}")
             }
             return
         }
@@ -153,7 +153,7 @@ class LibraryAttachments(
             )
         } catch (e: Exception) {
             ui.hideLoadingAlertDialog()
-            ui.makeToastAlert("File not found on this device.")
+            ui.notify("File not found on this device.")
             return
         }
         if (attachmentExists) {
@@ -165,7 +165,7 @@ class LibraryAttachments(
                 .subscribe({ (latest, local) ->
                     ui.hideLoadingAlertDialog()
                     if (!latest.isPresent || local == null) {
-                        ui.makeToastAlert("Offline: opening the copy on this device.")
+                        ui.notify("Offline: opening the copy on this device.")
                         openPDF(item)
                     } else {
                         openLocalCopy(item, latest.get(), local)
@@ -229,7 +229,7 @@ class LibraryAttachments(
         val base = local.base
         when (AttachmentOpenCheck.decide(base, latestMd5, localMd5)) {
             AttachmentOpenCheck.Action.REDOWNLOAD -> {
-                ui.makeToastAlert("Zotero has a newer version of this file. Downloading it.")
+                ui.notify("Zotero has a newer version of this file. Downloading it.")
                 ui.updateAttachmentDownloadProgress(0, -1)
                 downloadAttachment(item) // replaces the copy once it's in
                 return
@@ -293,7 +293,7 @@ class LibraryAttachments(
             }
             onFilesChanged() // the attachment's edited mark and the edit count
             if (result.offline) {
-                ui.makeToastAlert("Offline: nothing synced.")
+                ui.notify("Offline: nothing synced.")
                 return@launch
             }
             result.problems()?.let { ui.createErrorAlert("Some annotations weren't synced", it) {} }
@@ -304,10 +304,10 @@ class LibraryAttachments(
             }
             // then the file; [said] leads what it reports
             when (localState(item) ?: return@launch) {
-                AttachmentLocalState.NOT_DOWNLOADED -> ui.makeToastAlert("${said}Synced; the file isn't on this device.")
+                AttachmentLocalState.NOT_DOWNLOADED -> ui.notify("${said}Synced; the file isn't on this device.")
                 // uploadChanges reports the upload; a conflict is refused there, with why
                 AttachmentLocalState.EDITED, AttachmentLocalState.CONFLICT -> {
-                    if (said.isNotEmpty()) ui.makeToastAlert(said.trim())
+                    if (said.isNotEmpty()) ui.notify(said.trim())
                     uploadChanges(item)
                 }
                 AttachmentLocalState.ON_DEVICE, AttachmentLocalState.OUTDATED ->
@@ -341,7 +341,7 @@ class LibraryAttachments(
      */
     fun downloadAttachmentOnly(item: Item, upToDate: String = "Already on this device.") {
         if (item.data["linkMode"] == "linked_file" || item.data["linkMode"] == "linked_url") {
-            ui.makeToastAlert("Linked attachments aren't stored in Zotero.")
+            ui.notify("Linked attachments aren't stored in Zotero.")
             return
         }
         val exists = try {
@@ -362,7 +362,7 @@ class LibraryAttachments(
                 if (latest.isPresent && local != null) {
                     downloadIfOutdated(item, latest.get(), local, upToDate)
                 } else {
-                    ui.makeToastAlert("Offline: keeping the copy on this device.")
+                    ui.notify("Offline: keeping the copy on this device.")
                 }
             }, { e -> Log.e("zotero", "checking for a newer version failed: $e") })
     }
@@ -385,9 +385,9 @@ class LibraryAttachments(
             )
             AttachmentOpenCheck.Action.RECORD_BASE_AND_OPEN -> {
                 recordBase(item, localMd5)
-                ui.makeToastAlert(upToDate)
+                ui.notify(upToDate)
             }
-            AttachmentOpenCheck.Action.OPEN -> ui.makeToastAlert(upToDate)
+            AttachmentOpenCheck.Action.OPEN -> ui.notify(upToDate)
         }
     }
 
@@ -411,7 +411,7 @@ class LibraryAttachments(
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ kept ->
-                ui.makeToastAlert("Your copy is kept as \"${kept.name}\".")
+                ui.notify("Your copy is kept as \"${kept.name}\".")
                 ui.updateAttachmentDownloadProgress(0, -1)
                 downloadAttachment(item, openWhenDone)
             }, { e ->
@@ -536,7 +536,7 @@ class LibraryAttachments(
                 if (openWhenDone) {
                     openPDF(item)
                 } else {
-                    ui.makeToastAlert("Downloaded ${item.data["filename"] ?: item.getTitle()}.")
+                    ui.notify("Downloaded ${item.data["filename"] ?: item.getTitle()}.")
                 }
             }, { e ->
                 Log.e("zotero", "checking the download of ${item.itemKey} failed: $e")
@@ -561,10 +561,10 @@ class LibraryAttachments(
         scope.launch {
             when (localState(item) ?: return@launch) {
                 AttachmentLocalState.NOT_DOWNLOADED ->
-                    ui.makeToastAlert("This file isn't on this device.")
+                    ui.notify("This file isn't on this device.")
                 AttachmentLocalState.ON_DEVICE, AttachmentLocalState.OUTDATED ->
                     if (attachmentBase(item) != null) {
-                        ui.makeToastAlert("No changes to upload.")
+                        ui.notify("No changes to upload.")
                     } else {
                         uploadAttachments(listOf(item)) // can't tell; upload as asked
                     }
@@ -600,7 +600,7 @@ class LibraryAttachments(
     fun uploadAttachments(attachments: List<Item>) {
         if (attachments.isEmpty()) return
         if (isUploading()) {
-            ui.makeToastAlert("Already uploading attachments.")
+            ui.notify("Already uploading attachments.")
             return
         }
         uploadJob = scope.launch { upload(attachments) }
@@ -628,7 +628,7 @@ class LibraryAttachments(
         }
         val summary = AttachmentUploadBatch.summary(outcomes)
         if (summary.quiet) {
-            ui.makeToastAlert(summary.message)
+            ui.notify(summary.message)
         } else {
             ui.createErrorAlert(summary.title, summary.message, {})
         }
@@ -701,7 +701,7 @@ class LibraryAttachments(
             .setType(item.data["contentType"]?.ifBlank { null } ?: "application/octet-stream")
             .putExtra(Intent.EXTRA_STREAM, keptCopyUri(file))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        ui.startActivity(Intent.createChooser(send, file.name)) { ui.makeToastAlert("No app can take this file.") }
+        ui.startActivity(Intent.createChooser(send, file.name)) { ui.notify("No app can take this file.") }
     }
 
     fun deleteKeptCopy(file: File) {
@@ -709,7 +709,7 @@ class LibraryAttachments(
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ deleted ->
-                ui.makeToastAlert(if (deleted) "Deleted \"${file.name}\"." else "\"${file.name}\" couldn't be deleted.")
+                ui.notify(if (deleted) "Deleted \"${file.name}\"." else "\"${file.name}\" couldn't be deleted.")
             }, { e -> Log.e("zotero", "deleting kept copy ${file.name} failed: $e") })
     }
 
@@ -755,7 +755,7 @@ class LibraryAttachments(
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ added ->
-                ui.makeToastAlert(
+                ui.notify(
                     when (added) {
                         0 -> "They're being downloaded already."
                         1 -> "Downloading 1 file in the background."
@@ -794,7 +794,7 @@ class LibraryAttachments(
             .subscribe({ deleted ->
                 ui.hideLoadingAlertDialog()
                 onFilesChanged()
-                ui.makeToastAlert(if (deleted == 1) "Removed 1 file from this device." else "Removed %,d files from this device.".format(deleted))
+                ui.notify(if (deleted == 1) "Removed 1 file from this device." else "Removed %,d files from this device.".format(deleted))
             }, { e ->
                 ui.hideLoadingAlertDialog()
                 onFilesChanged()
@@ -811,7 +811,7 @@ class LibraryAttachments(
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe({
                     onFilesChanged()
-                    ui.makeToastAlert("Removed from this device: ${attachment.getTitle()}")
+                    ui.notify("Removed from this device: ${attachment.getTitle()}")
                 }, { e ->
                     onFilesChanged()
                     Log.e("zotero", "deleting ${attachment.itemKey} failed: $e")

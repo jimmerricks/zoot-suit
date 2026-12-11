@@ -107,7 +107,7 @@ class SyncManager(
         if (NetworkErrors.isOffline(e)) {
             if (!reportedOffline) {
                 reportedOffline = true
-                syncChangeListener.makeToastAlert(
+                syncChangeListener.notify(
                     "Offline: library not synced. Edits stay on this device until the next sync."
                 )
             }
@@ -504,7 +504,7 @@ class SyncManager(
             throw e
         } catch (e: UpToDateException) {
             Log.d("zotero", "our items are already up to date.")
-            syncChangeListener.makeToastAlert("Already up to date.")
+            syncChangeListener.notify("Already up to date.")
             report(stageOf(itemScope)) { it.copy(phase = StageState.Phase.UP_TO_DATE) }
             db.updateDatabaseLastSyncedTimestamp()
             return
@@ -522,7 +522,7 @@ class SyncManager(
             Log.d("zotero", "mismatched, reloading items.")
             db.destroyDownloadProgress()
             report(SyncStage.ITEMS) { StageState(StageState.Phase.RUNNING) }
-            syncChangeListener.makeToastAlert("The library changed in Zotero during the sync. Starting over.")
+            syncChangeListener.notify("The library changed in Zotero during the sync. Starting over.")
             return loadItems(db)
         } catch (e: Exception) {
             Log.e("zotero", "items ($itemScope) not synced: $e")
@@ -538,11 +538,11 @@ class SyncManager(
             report(SyncStage.ITEMS) { it.copy(phase = StageState.Phase.DONE) }
             // keeps the count asked for at the start (countFirstSync)
             report(SyncStage.CHILDREN) { it.copy(phase = StageState.Phase.RUNNING) }
-            syncChangeListener.makeToastAlert("Library ready. Attachment details and notes are still downloading.")
+            syncChangeListener.notify("Library ready. Attachment details and notes are still downloading.")
             return downloadItems(db, ItemScope.CHILDREN, null, libraryVersion)
         }
         if (itemScope == ItemScope.ALL && db.getLibraryVersion() > -1) {
-            syncChangeListener.makeToastAlert(when (downloaded) {
+            syncChangeListener.notify(when (downloaded) {
                 0 -> "Already up to date."
                 1 -> "Updated 1 item."
                 else -> "Updated $downloaded items."

@@ -157,7 +157,7 @@ class LibrarySync(
 
         if (syncManager.isSyncing()) {
             Log.e("zotero", "cannot sync groups, still in a sync")
-            ui.makeToastAlert("Still syncing. Open the group when the sync finishes.")
+            ui.notify("Still syncing. Open the group when the sync finishes.")
             openingGroup = null
             return
         }
@@ -374,7 +374,7 @@ class LibrarySync(
     }
 
 
-    override fun makeToastAlert(message: String) {
-        ui.makeToastAlert(message)
+    override fun notify(message: String) {
+        ui.notify(message, null)
     }
 }

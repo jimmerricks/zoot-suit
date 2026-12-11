@@ -231,9 +231,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     private fun reportDownloads() {
         val state = AttachmentDownloads.queue(context).takeReport() ?: return
         if (state.stopped) {
-            makeToastAlert("Downloads stopped. ${DialogText.files(state.downloaded)} downloaded.")
+            notify("Downloads stopped. ${DialogText.files(state.downloaded)} downloaded.")
         } else if (state.failed == 0) {
-            makeToastAlert(
+            notify(
                 if (state.downloaded == 0) "No files were downloaded." else "Downloaded ${DialogText.files(state.downloaded)}."
             )
         } else {
@@ -555,8 +555,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         commands.send { it.createErrorAlert(title, message, onClick) }
     }
 
-    override fun makeToastAlert(message: String) {
-        commands.send { it.makeToastAlert(message) }
+    override fun notify(message: String, action: NoticeAction?) {
+        commands.send { it.notify(message, action) }
     }
 
     // stores the current item being viewed by the user. (useful for refreshing the view)

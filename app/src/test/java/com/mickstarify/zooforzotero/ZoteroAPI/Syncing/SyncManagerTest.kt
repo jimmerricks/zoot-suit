@@ -64,7 +64,7 @@ class SyncManagerTest {
     }
     private val listener = object : OnSyncChangeListener {
         override fun createErrorAlert(title: String, message: String, onClick: () -> Unit) {}
-        override fun makeToastAlert(message: String) {}
+        override fun notify(message: String) {}
         override suspend fun openLibrary(db: ZoteroDB) { events += "open" }
         override fun showNewItems(db: ZoteroDB) { events += "show" }
         override fun showSyncStatus(status: SyncStatus) { statuses += status }

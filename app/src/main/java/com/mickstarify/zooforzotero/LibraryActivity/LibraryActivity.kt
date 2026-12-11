@@ -17,7 +17,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
-import android.widget.Toast
+import com.google.android.material.snackbar.Snackbar
 import com.mickstarify.zooforzotero.SyncSetup.domain.AuthenticationStorageImpl
 import com.mickstarify.zooforzotero.SyncSetup.SyncSetupActivity
 import androidx.activity.OnBackPressedCallback
@@ -346,7 +346,7 @@ class LibraryActivity : AppCompatActivity(),
                 } else viewModel.loadSelectedCollections { topLevel, counts ->
                     if (isFinishing || isDestroyed) return@loadSelectedCollections
                     if (topLevel == 0) {
-                        makeToastAlert("Attachments and notes can't be in collections: they go with their parent.")
+                        notify("Attachments and notes can't be in collections: they go with their parent.")
                         return@loadSelectedCollections
                     }
                     BulkCollectionsDialog(this, topLevel, collections, counts, viewModel.currentCollection()?.first) { add, remove ->
@@ -715,9 +715,18 @@ class LibraryActivity : AppCompatActivity(),
     }
 
 
-    override fun makeToastAlert(message: String) {
-        val toast = Toast.makeText(this, message, Toast.LENGTH_LONG)
-        toast.show()
+    /**
+     * A snackbar: over the item dialog while it's open (behind its dim it couldn't be
+     * seen, or its button tapped), else at the foot of the library. Up to four lines, as
+     * some messages say what happened and why; longer when it has a button.
+     */
+    override fun notify(message: String, action: NoticeAction?) {
+        val host = itemView?.dialog?.takeIf { it.isShowing }?.findViewById<View>(android.R.id.content)
+            ?: findViewById(R.id.nav_host_fragment_container)
+        val bar = Snackbar.make(host, message, if (action == null) Snackbar.LENGTH_LONG else ACTION_DURATION)
+        bar.setTextMaxLines(4)
+        action?.let { bar.setAction(it.label) { _ -> it.run() } }
+        bar.show()
     }
 
     override fun onPostResume() {
@@ -777,7 +786,7 @@ class LibraryActivity : AppCompatActivity(),
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                 if (!narrowed || selecting || !viewModel.titleTapClears()) return false
                 viewModel.clearSearchAndFilter()
-                makeToastAlert(getString(R.string.search_and_filter_cleared))
+                notify(getString(R.string.search_and_filter_cleared))
                 return true
             }
 
@@ -790,6 +799,9 @@ class LibraryActivity : AppCompatActivity(),
         toolbar.setOnTouchListener { _, event -> taps.onTouchEvent(event); false }
     }
 }
+
+// a message with a button stays long enough to reach for it
+private const val ACTION_DURATION = 6000
 
 enum class AvailableScreens {
     LIBRARY_LOADING_SCREEN,
