@@ -43,10 +43,9 @@ class ReaderBridge(
             // Everything comes through LocalContent; no file:// or content:// from the page
             allowFileAccess = false
             allowContentAccess = false
-            // Nothing from the network either, as without the INTERNET permission (Riot's
-            // default): requests LocalContent answers are served before this applies.
-            // Zoot Suit has the permission, so a document's loads LocalContent doesn't
-            // answer (it 404s them) stop here too
+            // Nothing from the network either: the app has the INTERNET permission (it
+            // syncs), but a document's loads LocalContent doesn't answer (it 404s them)
+            // stop here too. Requests LocalContent answers are served before this applies
             blockNetworkLoads = true
             domStorageEnabled = true
             setSupportZoom(false)
@@ -80,7 +79,7 @@ class ReaderBridge(
             }
 
             // Android 8+ only. Before it (the Tab S2's 7.0) the WebView renders in the app's
-            // own process by default: a renderer crash takes Riot down with it, so there is
+            // own process by default: a renderer crash takes the app down with it, so there is
             // no dead page to recover, and nothing to switch off there
             @android.annotation.TargetApi(26)
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -162,7 +161,7 @@ class ReaderBridge(
     /** Keep only the visible pages and drop the worker's decoded fonts and images. */
     fun trimMemory() = call("window.trimMemory && trimMemory()")
 
-    /** true: no rendered pages at all while Riot is hidden; false: render the visible ones. */
+    /** true: no rendered pages at all while the reader is hidden; false: render the visible ones. */
     fun setSuspended(suspended: Boolean) = call("window.setSuspended && setSuspended($suspended)")
 
     private fun call(js: String) = webView.evaluateJavascript(js, null)

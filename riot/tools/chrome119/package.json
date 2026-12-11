@@ -1,0 +1,8 @@
+{
+  "name": "reader-chrome119-check",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "21.5.2"
+  }
+}

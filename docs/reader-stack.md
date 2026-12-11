@@ -1,18 +1,21 @@
 # The reader stack: how the pieces fit
 
-Zoot Suit's built-in reader is four projects deep. Each one is a fork or a copy kept by
-this project, not a published library, so the seams between them are ours to keep
-working and safe. This page names each seam, what crosses it, what checks it, and what
-was found when the seams were reviewed (2026-12-02).
+Zoot Suit's built-in reader is three projects deep. Each one is a fork kept by this
+project, not a published library, so the seams between them are ours to keep working
+and safe. This page names each seam, what crosses it, what checks it, and what was found
+when the seams were reviewed (2026-12-02).
 
 ```
 pdf.js fork ──(git submodule)──▶ reader fork ──(Docker build: webpack, terser,
-                                                 polyfills)──▶ assets/reader/
-assets/reader/ ──(copied into)──▶ riot module (Zoot Suit)  and  Zoot Suit Riot (app)
+                                                 polyfills)──▶ riot/src/main/assets/reader/
 riot module ──(WebView: LocalContent + MessagePort)──▶ reader page
 riot module ──(KeptAnnotationStore)──▶ ReaderAnnotations ──▶ Annotation table ──▶ sync
-Zoot Suit Riot ──(AnnotationProvider, signature permission + token)──▶ Annotation table
 ```
+
+Until December 2026 the reader was also a separate app, Zoot Suit Riot, which read and
+wrote the annotations through a content provider here. Riot is retired: its Kotlin lives
+on as the `riot` module, its build scripts and polyfills in `riot/scripts/`, and the
+provider is gone.
 
 ## The projects
 
@@ -20,8 +23,7 @@ Zoot Suit Riot ──(AnnotationProvider, signature permission + token)──▶
 |---|---|---|
 | pdf.js fork | Zotero's pdf.js with fixes picked from Mozilla's (broken PDFs, teardown, CPU, pinch) | Zotero's `5f95f712`, picks listed in the fork's notes. Never rebased on Mozilla: Mozilla needs Chrome 125, the oldest WebView we support is Chrome 119 |
 | reader fork | zotero/reader with touch selection, handles, magnifier, memory release, content insets, Chromium < 128 zoom fix, resource-hint removal | zotero/reader `5581a8da` plus our commits; pdf.js is the submodule above |
-| Zoot Suit Riot | The separate reader app; owner of the build scripts (`scripts/build-reader.sh`, `install-reader.sh`) and the polyfills (`scripts/riot-compat.js`) | Our app |
-| `riot` module | Riot's Kotlin copied into Zoot Suit (package `com.mickstarify.zooforzotero.riot`), with hooks for the app's attachments | Riot `3a5b9c4`, kept in step since (see `riot/README.md`) |
+| `riot` module | The reader's native screen (package `com.mickstarify.zooforzotero.riot`), with hooks for the app's attachments; the build scripts (`riot/scripts/build-reader.sh`, `install-reader.sh`) and the polyfills (`riot/scripts/riot-compat.js`) | Copied from Zoot Suit Riot (`3a5b9c4`) in December 2026; this is the only copy now |
 
 None of the forks is published yet. Publishing the reader fork and the pdf.js fork, with
 their sources, is a release requirement (AGPL-3.0, see the roadmap).
@@ -46,23 +48,21 @@ their sources, is a release requirement (AGPL-3.0, see the roadmap).
 ## Seam 2: reader fork → assets (the build)
 
 - **What crosses:** `build/android` of the reader, minified, source maps dropped, with
-  Riot's polyfills (Chrome 119: the Galaxy Tab S2's WebView) prepended to every script
+  the polyfills (Chrome 119: the Galaxy Tab S2's WebView) prepended to every script
   that runs on its own (page, pdf.js iframe, pdf.js worker).
-- **Where:** the same assets go into Riot (`app/src/main/assets/reader/`) and Zoot Suit
-  (`riot/src/main/assets/reader/`), each by its own run of `install-reader.sh`. They are
-  built, not committed.
+- **Where:** `riot/src/main/assets/reader/`, by `riot/scripts/install-reader.sh` (which
+  `build-reader.sh` runs after building). Built, not committed.
 - **Provenance (since 2026-12-02):** `install-reader.sh` writes beside the assets
   - `reader-commit.txt`: the reader fork commit, with `-dirty` if its tree (submodules
     included) had changes;
   - `build-info.txt`: that, the commit of each submodule (pdf.js, epub.js,
     structured-document-text) and the commit of `riot-compat.js`.
-- **The pin (since 2026-12-02):** each app commits the reader commit it expects
-  (Zoot Suit `riot/reader-pin.txt`, Riot `app/reader-pin.txt`). `preBuild` compares it
-  with `reader-commit.txt`: a release build (any task with "release" in its name)
-  fails on a mismatch, a debug build warns. Before this, an APK's reader was whatever
-  was last installed into the assets, possibly from a different commit in each app, or
-  from uncommitted changes. Moving the reader forward is now a one-line commit in each
-  app. `./gradlew build` (no "release" in the task name) only warns; release with
+- **The pin (since 2026-12-02):** `riot/reader-pin.txt` names the reader commit the
+  app expects. `preBuild` compares it with `reader-commit.txt`: a release build (any
+  task with "release" in its name) fails on a mismatch, a debug build warns. Before
+  this, an APK's reader was whatever was last installed into the assets, possibly from
+  uncommitted changes. Moving the reader forward is a one-line commit of the pin.
+  `./gradlew build` (no "release" in the task name) only warns; release with
   `assembleRelease`.
 - **Not pinned:** npm dependencies are fixed by the reader's `package-lock.json`
   (`npm ci`); the Node version by the Docker image tag (`node:22-bookworm`, not a
@@ -75,9 +75,9 @@ their sources, is a release requirement (AGPL-3.0, see the roadmap).
   `/document`. Every other request is answered 404 by `shouldInterceptRequest`. File and
   content access from the page are off; the page never navigates (links come out as
   `onOpenLink`, shown in a dialog, http/https/mailto only).
-- **Network:** Riot has no INTERNET permission; Zoot Suit has it (it syncs). Since
-  2026-12-02 the reader's WebView sets `blockNetworkLoads` in both, so the two behave
-  alike. Intercepted responses are served before the block applies (checked on an
+- **Network:** Zoot Suit has the INTERNET permission (it syncs); since 2026-12-02 the
+  reader's WebView sets `blockNetworkLoads`, so a document can't load from the network
+  as it couldn't in Riot, which had no permission. Intercepted responses are served before the block applies (checked on an
   emulator with a PDF, two snapshots and two EPUBs: a book's cover image, styles and
   later chapters load from the file).
 - **Found in review:** a snapshot's `<link rel="preconnect">` opened a TCP connection to
@@ -117,38 +117,18 @@ their sources, is a release requirement (AGPL-3.0, see the roadmap).
 - Uploads are the sync's (`AnnotationUploader`): new ones with version 0 (create, never
   overwrite), changes as the properties changed, 412 → fetch, merge, retry once.
 
-## Seam 5: Zoot Suit Riot ↔ Zoot Suit (AnnotationProvider)
-
-- Exported, but every method goes through `call()`, which checks the signature-level
-  permission `<applicationId>.permission.ANNOTATIONS` itself. Both apps declare it, so
-  either can be installed first; a debug build pairs only with a debug build.
-- Riot sends a random 128-bit token that Zoot Suit put in the opening intent; the
-  provider answers for that attachment only. The token may reach other viewers (the
-  chooser), but they can't call the provider.
-- Pages of at most 200,000 characters of JSON each way (Binder's 1 MB limit). The
-  contract has a version (1); Riot opens read-only when Zoot Suit reports a newer one.
-- Another app that defines the same permission name first, with another key, makes
-  Android refuse to install Zoot Suit (or Riot): a denial, not a leak.
-
 ## Efficiency across the seams
 
 - The PDF is offered with `Accept-Ranges` when its provider gives a file: pdf.js reads
   the parts the first page needs first (a 70 MB PDF parsed in 0.25 s instead of 0.77 s
   on an emulator).
-- Annotations go to the page once, in `createView`; later changes go one at a time. The
-  provider reads a document's annotations once per open and pages through that copy.
+- Annotations go to the page once, in `createView`; later changes go one at a time.
 - The reader releases memory when hidden (`trimMemory`, `setSuspended`) and caps PDF
   images at 16 MP below 4 GB of RAM.
-- Each APK carries its own 11 MB copy of the assets; that is the price of two apps.
+- The assets are 11 MB of the APK.
 
 ## Left open (from the 2026-12-02 review)
 
-- One annotation larger than a provider page (an ink annotation of more than 200,000
-  characters of JSON) is still sent as one page; at about 500,000 characters it would
-  pass Binder's limit. Not seen in practice; Zotero's own limits on annotation size
-  are unchecked here.
 - An annotation Zotero refuses for good (a 400) stays waiting and is tried again at
   every sync; it is never dropped, so nothing is lost, but the error repeats.
 - Snapshot and EPUB tops are still under the reader's bars (PDFs have content insets).
-- Riot's `reader` submodule still points at upstream zotero/reader `5581a8da`, while
-  its builds use the reader fork; the pin above is what counts.

@@ -15,7 +15,7 @@ import android.view.WindowManager
  * shown and hidden together (a tap on the page). The page is laid out for the whole
  * window in both states and the bars are drawn over it, as Readium's and KOReader's
  * readers do: hiding or showing them never resizes the page, so an EPUB keeps its page
- * breaks (it re-paginated and lost the place, docs/plan.md). While shown, the bars cover
+ * breaks (it re-paginated and lost the place, Riot's docs/plan.md). While shown, the bars cover
  * the top of the page; showing them is a moment of control, and turning the page hides
  * them again (ReaderActivity).
  *

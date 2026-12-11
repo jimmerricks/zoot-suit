@@ -1,33 +1,35 @@
 # riot: the built-in reader
 
 Zotero's own reader ([zotero/reader](https://github.com/zotero/reader)) in a WebView,
-with the native screen around it from Zoot Suit Riot, the companion reader app: PDFs,
-EPUBs and HTML snapshots, with Zotero's annotations (highlight, underline, note; on PDFs
-also text, image, ink and eraser), contents, search and appearance.
+with a native screen around it: PDFs, EPUBs and HTML snapshots, with Zotero's
+annotations (highlight, underline, note; on PDFs also text, image, ink and eraser),
+contents, search and appearance.
 
-The Kotlin here began as a copy of Riot's (its `development` at `3a5b9c4`) and is kept
-in step with it: a fix to one goes into the other (last: Riot `71abc8d`, network loads
-blocked). Apart from the package and the `riot_` resource names, these differ on purpose:
+The module is named after Zoot Suit Riot, the separate reader app it began as (its
+Kotlin was copied from Riot's `development` at `3a5b9c4`). Riot is retired since December
+2026: this module is the only copy, and its build scripts and polyfills moved here
+(`scripts/`). Its design notes up to then stay in Riot's repository (`docs/plan.md`).
 
 - `ReaderActivity` is open and declares no activity of its own: the app's subclass
   (not exported) opens its attachments and keeps their annotations
-  (`openStore`, a `KeptAnnotationStore`). Riot's provider client (`ZootSuitStore`) and
-  start screen are left out. content:// only, in debug builds too.
+  (`openStore`, a `KeptAnnotationStore`). content:// only, in debug builds too.
 - Resources carry a `riot_` prefix (`resourcePrefix`): the app's own of the same name
   would otherwise replace them without a word.
-- Framework only, as Riot: no AndroidX, AppCompat or other libraries.
+- Framework only: no AndroidX, AppCompat or other libraries, so the module stays the
+  reader's size.
 
 ## The reader's scripts
 
 `src/main/assets/reader/` is built, not committed (the build refuses to run without
-it). It is Riot's: the `android` view of a zotero/reader fork (touch text selection,
-handles and magnifier, insets for the bars), minified, with Riot's polyfills for Chrome
-119 (the Galaxy Tab S2's WebView) prepended. Riot and the fork aren't published yet.
-With the Docker tooling both are built with, after `docker compose run --rm reader-build`
-has built the fork:
+it): the `android` view of a zotero/reader fork (touch text selection, handles and
+magnifier, insets for the bars), minified, with the polyfills in
+`scripts/riot-compat.js` prepended for Chrome 119 (the Galaxy Tab S2's WebView). The fork
+isn't published yet. With the Docker tooling the app is built with (its `reader-build`
+service mounts this repository at `/project` and the fork at `/reader`):
 
 ```bash
-docker compose run --rm -e DEST=/zoot-suit/riot/src/main/assets/reader reader-build scripts/install-reader.sh
+docker compose run --rm reader-build                              # build the fork, then install
+docker compose run --rm reader-build riot/scripts/install-reader.sh   # install only
 ```
 
 `reader-commit.txt` in it names the fork's commit (with `-dirty` if its tree had changes),
@@ -37,8 +39,16 @@ refuses assets of any other commit, a debug build warns. Moving the reader forwa
 commit of this file with the new commit. How the pieces fit, and what each one is
 trusted with: [docs/reader-stack.md](../docs/reader-stack.md).
 
+Also here:
+
+- `scripts/icons.py NAME...`: the reader's 20 px toolbar icons as VectorDrawables
+  (`riot_ic_NAME.xml`).
+- `tools/cdp/`: DevTools probes for the reader page of a debug build on an emulator.
+- `tools/compat/`: a Node check of a polyfill. `tools/chrome119/`: a headless Chrome 119
+  check of the assets, written but never run.
+
 ## Licence
 
-zotero/reader is AGPL-3.0, and so is Riot. Zoot Suit is GPL-3.0; GPL-3.0 section 13
+zotero/reader is AGPL-3.0, and so is this module. Zoot Suit is GPL-3.0; GPL-3.0 section 13
 lets it be combined with AGPL-3.0 code, whose terms then apply to that part. pdf.js is
 Apache-2.0, epub.js BSD-2-Clause.

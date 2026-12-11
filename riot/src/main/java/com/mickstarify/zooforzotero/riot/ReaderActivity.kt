@@ -366,7 +366,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         tools.tool?.let { put("tool", JSONObject().put("type", it).put("color", tools.color)) }
         // The reader fork's touch handles. PDF: it selects text from its glyph boxes and
         // draws the handles (the WebView's selection drifts from the glyphs). EPUB, HTML:
-        // the same handles on a selected highlight; selection stays the WebView's (docs/plan.md)
+        // the same handles on a selected highlight; selection stays the WebView's (Riot's docs/plan.md)
         put("touchTextSelection", "reader")
         // PDF: the first page starts below the bars and the last ends above them
         put("contentInsets", contentInsets())

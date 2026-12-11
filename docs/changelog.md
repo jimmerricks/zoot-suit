@@ -13,10 +13,10 @@ Added:
   edited here); an item with several kinds shows one. Settings → Appearance → Attachment
   icon sets which kind wins (PDF, then HTML snapshot, then EPUB by default).
 - A built-in reader: PDFs, EPUBs and web snapshots open in Zotero's own reader inside
-  Zoot Suit (the one Zoot Suit Riot carries), with the attachment's Zotero annotations.
-  Highlights, underlines and notes made there (on PDFs also text, image and ink) are
-  kept on the device and go up at the next sync, as Riot's do; a group library's are
-  shown read-only.
+  Zoot Suit, with the attachment's Zotero annotations. Highlights, underlines and notes
+  made there (on PDFs also text, image and ink) are kept on the device and go up at the
+  next sync; a group library's are shown read-only, as other edits to group libraries
+  aren't uploaded.
   An attachment with annotations waiting to sync gets the list's "edited here" PDF icon
   and counts for the "Edits waiting to sync" filter, and the sync button's dot follows
   each save in the reader.
@@ -28,18 +28,13 @@ Added:
   appearance over to files of the same type" off keeps a change with that file alone;
   the others keep their type's look. The reader's "As the app" colour scheme follows
   Settings → Theme.
-- Annotations, for Zoot Suit Riot (the separate reader app). While Riot is installed,
-  a sync of My Library also fetches the library's PDF, EPUB and snapshot annotations
-  (in their own table, not with the items; installing Riot later fetches them all) and
-  lists them in the sync details. Without Riot, nothing changes.
-- A document opened in Riot from Zoot Suit shows Zotero's annotations, and the
-  highlights and notes made, changed or removed there go up at the next sync. They
-  count in "N edits to sync", in its list and in the sign-out warning. An annotation
-  changed both in Riot and in Zotero between syncs keeps both changes; where the same
-  property changed on both sides, the later change wins. A removal made in Riot wins
-  over an edit made in Zotero meanwhile.
-- Group libraries' annotations open read-only in Riot, as other edits to group
-  libraries aren't uploaded.
+- Annotations are synced for the reader: a sync also fetches the library's PDF, EPUB
+  and snapshot annotations (in their own table, not with the items; turning the reader
+  on later fetches them all) and lists them in the sync details. Annotations made,
+  changed or removed in the reader count in "N edits to sync", in its list and in the
+  sign-out warning. An annotation changed both here and in Zotero between syncs keeps
+  both changes; where the same property changed on both sides, the later change wins.
+  A removal made here wins over an edit made in Zotero meanwhile.
 
 Changed:
 - Dialog buttons: Cancel or Close is at the left now, as in most apps. On one line the
@@ -83,8 +78,6 @@ Fixed:
   found in the attachment's long-press menu under "Your kept copies": open it, share it
   (to save it elsewhere or send it) or delete it. Signing out lists kept copies and
   deletes them.
-- Riot reading a document's annotations while a sync changed them could miss one; each
-  read also loaded all of them again for every page it fetched.
 - After a download, coming back from another app (the file just opened, a share) could
   show the "Downloading" dialog again with nothing downloading.
 
@@ -92,13 +85,10 @@ Security:
 - Web snapshots and EPUBs opened in the built-in reader no longer contact other sites:
   a captured page's hints to connect early to its font or analytics hosts were still
   acted on (the page's other requests were already blocked). The reader also refuses
-  all network loads outright, as Riot's always has.
+  all network loads outright.
 - A release build checks that its reader is the version this commit names, not
   whatever was built last. How the reader's parts fit and what each is trusted with:
   docs/reader-stack.md.
-- Riot reaches the annotations through a provider that answers only apps signed with
-  the same key as Zoot Suit, and only for the document Zoot Suit opened it with (each
-  opened document gets its own random token).
 
 Not tested yet: a real device, a library with many annotations (1,000 on one PDF
 checked on an emulator), group libraries, EPUB and snapshot annotations through a sync.

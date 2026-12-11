@@ -10,10 +10,10 @@ import java.io.InputStream
  * Serves the WebView everything it loads, from one made-up https origin (the host
  * WebViewAssetLoader reserves for this): the reader from the APK's assets under
  * /reader/, the open document under /document/. Nothing else answers, and the WebView
- * blocks network loads (ReaderBridge), so a document's requests can't reach the network,
- * in Zoot Suit (which has the INTERNET permission) as in Riot (which hasn't). A
- * preconnect or DNS lookup isn't a request and passes both: the reader fork drops
- * resource-hint links from snapshots and EPUBs (docs/reader-stack.md in Zoot Suit).
+ * blocks network loads (ReaderBridge), so a document's requests can't reach the network
+ * although the app has the INTERNET permission. A preconnect or DNS lookup isn't a
+ * request and passes both: the reader fork drops resource-hint links from snapshots and
+ * EPUBs (docs/reader-stack.md).
  *
  * The document is offered in byte ranges when its provider gives a file (not a pipe):
  * pdf.js then fetches the parts the first page needs at once (the rest follows) into one

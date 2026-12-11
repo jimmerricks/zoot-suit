@@ -14,12 +14,12 @@ import android.view.ViewConfiguration
 import android.webkit.WebView
 
 /**
- * The reader's WebView. Text selected in the page gets Riot's own bar (colours,
+ * The reader's WebView. Text selected in the page gets the reader's own bar (colours,
  * Underline, Copy: Popups.selection), so the system's floating Copy/Share/Select all
  * bar is emptied: an action mode with no items draws nothing. (Refusing the action mode
  * instead makes the WebView drop the selection.)
  *
- * It also tells [onSelectionAdjusting] while a selection is being changed, so Riot's bar
+ * It also tells [onSelectionAdjusting] while a selection is being changed, so the reader's bar
  * can stay out of the way as the system's would: while a finger is on the page (a long
  * press being extended, a scroll) and while the WebView keeps its own bar hidden (it
  * calls hide(ms) on the action mode while a selection handle is dragged or the page

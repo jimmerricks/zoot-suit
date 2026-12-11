@@ -10,7 +10,7 @@ import org.json.JSONObject
  * "locations", one every 1,800 characters, which are neither print pages nor screens (a
  * phone screen holds less than half of one). Screens change with the layout (pages or
  * scroll), the font and the window, so an EPUB says how far into the book it is, as a
- * percentage, plus the print page when there is one. (docs/plan.md → "EPUB page count")
+ * percentage, plus the print page when there is one. (Riot's docs/plan.md → "EPUB page count")
  */
 data class PagePosition(
     val kind: Kind,

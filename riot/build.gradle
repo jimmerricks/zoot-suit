@@ -3,9 +3,8 @@ plugins {
     id 'kotlin-android'
 }
 
-// The reader: zotero/reader in a WebView, with Zoot Suit Riot's native screen around it
-// (riot/README.md). Framework only, as Riot: no AndroidX, so the module stays the
-// reader's size and runs as it did there.
+// The reader: zotero/reader in a WebView, with a native screen around it (riot/README.md).
+// Framework only: no AndroidX, so the module stays the reader's size.
 android {
     namespace 'com.mickstarify.zooforzotero.riot'
     compileSdk 36
