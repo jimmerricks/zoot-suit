@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The sync dialog (SyncDialog), built like Manage attachments: the edits waiting under
-     their header, the running or last sync stage by stage under its own, then the bulk
+     their header, the next, running or last sync stage by stage under its own, then the bulk
      downloads at work with a button to stop them, then Sync now as a full-width button.
      The downloads and the button stay put; the text scrolls above them (a bulk edit lists
      up to SyncDialog.MAX_EDIT_LINES items). -->
@@ -78,7 +78,7 @@
     <com.mickstarify.zooforzotero.common.DialogActions
         android:id="@+id/dialog_actions"
         style="@style/DialogActions">
-        <!-- hidden while a sync runs -->
+        <!-- "Syncing…" and disabled while a sync runs: kept, so the buttons don't move -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_sync_now"
             style="@style/DialogAction"

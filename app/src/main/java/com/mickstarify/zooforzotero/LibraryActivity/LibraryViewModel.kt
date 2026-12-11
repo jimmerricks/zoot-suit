@@ -349,8 +349,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         formatTime = ::formatTime,
     )
 
-    /** When the open library last finished a sync, for the sync dialog before any sync this session. */
-    fun lastSyncedLine() = SyncDetails.lastSyncedLine(library.library(currentLibraryId()).getLastSyncedTimestamp(), ::formatTime)
+    /** The stages a sync of the open library would have, for the sync dialog before any sync this session. */
+    fun plannedSyncStatus() = parts.sync.plannedStatus()
 
     private fun formatTime(ms: Long) =
         DateUtils.formatDateTime(context, ms, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)

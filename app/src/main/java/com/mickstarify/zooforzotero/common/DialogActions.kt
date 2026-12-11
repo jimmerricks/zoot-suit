@@ -25,7 +25,7 @@ import com.mickstarify.zooforzotero.R
  *    under them as in 2.
  *
  * The leaving button is always at the end, so it stays in one place whatever else shows
- * (Sync now hiding as a sync starts doesn't move Close). Decided when the dialog opens, from
+ * (an acting button shown or hidden doesn't move Close). Decided when the dialog opens, from
  * its width and the labels then. While it is open the buttons only move down that list (a count in a label grows), never back up, so they don't
  * jump about as the user ticks things. A new width (rotation) or another button shown or
  * hidden decides afresh.

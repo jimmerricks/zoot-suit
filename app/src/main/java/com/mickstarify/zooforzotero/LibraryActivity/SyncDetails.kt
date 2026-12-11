@@ -6,9 +6,10 @@ import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncStage
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncStatus
 
 /**
- * What the sync details dialog says (tapping "Syncing n/m"): a line per stage of the
- * sync, what comes after it and when the library last finished one. Redrawn as the sync
- * goes on.
+ * What the sync dialog says of a sync: a line per stage of the sync, what comes after it
+ * and when the library last finished one. Redrawn as the sync goes on. Before a sync, its
+ * [plan] has the same lines without their state, so the dialog's text keeps its lines as
+ * the sync starts and ends.
  *
  * @param libraryName "My Library" or a group's name, by library id
  * @param lastSynced when the library last finished a sync, in ms; 0 for never
@@ -31,19 +32,27 @@ class SyncDetails(
             }
         }
 
+    /** The title before the sync begins (its [plan]). */
+    val planTitle: String get() = "Sync ${libraryName(status.groupID)}"
+
     val message: String
-        get() {
-            val lines = status.ordered().map { (stage, state) -> "${label(stage)}: ${describe(stage, state)}" }
-            val after = listOfNotNull(
-                status.queued?.let { "Next: ${libraryName(it)}" },
-                if (status.running && status.firstSync) {
-                    "You can use the library meanwhile. Filters, attachment icons and note search fill in " +
-                            "as attachments and notes arrive."
-                } else null,
-                lastSyncedLine(lastSynced, formatTime),
-            )
-            return (lines + "" + after).joinToString("\n")
-        }
+        get() = (status.ordered().map { (stage, state) -> "${label(stage)}: ${describe(stage, state)}" } +
+                "" + after(status.running)).joinToString("\n")
+
+    /** The sync's stages, not yet begun: a line per stage (its label), then the same lines after them as [message]. */
+    val plan: String
+        get() = (status.ordered().map { (stage, _) -> label(stage) } + "" + after(true)).joinToString("\n")
+
+    // what follows the stages: the library queued next, a first sync's note while it runs
+    // ([running]), the last finished sync
+    private fun after(running: Boolean): List<String> = listOfNotNull(
+        status.queued?.let { "Next: ${libraryName(it)}" },
+        if (running && status.firstSync) {
+            "You can use the library meanwhile. Filters, attachment icons and note search fill in " +
+                    "as attachments and notes arrive."
+        } else null,
+        lastSyncedLine(lastSynced, formatTime),
+    )
 
     private fun label(stage: SyncStage) = when (stage) {
         SyncStage.EDITS -> "Your edits"

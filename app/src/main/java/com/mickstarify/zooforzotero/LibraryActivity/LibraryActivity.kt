@@ -554,7 +554,7 @@ class LibraryActivity : AppCompatActivity(),
         syncDialog = SyncDialog(
             this,
             details = viewModel::syncDetails,
-            lastSynced = viewModel::lastSyncedLine,
+            planned = viewModel::plannedSyncStatus,
             editCount = { pendingEdits },
             describeEdits = { onResult ->
                 viewModel.describePendingEdits { if (!isFinishing && !isDestroyed) onResult(it) }

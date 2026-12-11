@@ -69,4 +69,29 @@ class SyncDetailsTest {
         val failed = ok.with(SyncStage.TRASH) { StageState(Phase.FAILED, error = "offline") }
         assertEquals("Sync of Reading Group incomplete", details(failed).title)
     }
+
+    @Test
+    fun aPlanHasTheSameLinesAsTheSyncItBecomes() {
+        val planned = SyncStatus(
+            GroupInfo.NO_GROUP_ID, firstSync = false, running = false,
+            stages = mapOf(SyncStage.EDITS to StageState(), SyncStage.ITEMS to StageState(), SyncStage.DELETIONS to StageState()),
+        )
+        val d = details(planned, lastSynced = 7)
+        assertEquals("Sync My Library", d.planTitle)
+        assertEquals("Your edits\nChanged items\nDeletions in Zotero\n\nLast finished sync: at 7", d.plan)
+        val running = planned.copy(running = true).with(SyncStage.EDITS) { StageState(Phase.RUNNING) }
+        assertEquals(d.plan.lines().size, details(running, lastSynced = 7).message.lines().size)
+    }
+
+    @Test
+    fun aFirstSyncsPlanKeepsItsNote() {
+        val planned = SyncStatus(
+            GroupInfo.NO_GROUP_ID, firstSync = true, running = false,
+            stages = mapOf(SyncStage.ITEMS to StageState(), SyncStage.CHILDREN to StageState()),
+        )
+        assertEquals(
+            details(planned.copy(running = true)).message.lines().size,
+            details(planned).plan.lines().size,
+        )
+    }
 }
