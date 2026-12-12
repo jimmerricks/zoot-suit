@@ -10,7 +10,7 @@ forked at v4.0.0. The main differences:
 | Edit detection | Files opened through the app | Every downloaded file |
 | Opening a PDF | Uses the version from the last library sync | Fetches the latest version first when online |
 | Upload | Overwrites the server copy | Checks for a newer server version first |
-| Search | Every field, on each keystroke | In the toolbar; chosen fields (title, creators, year by default), indexed; runs on the search key |
+| Search | Every field, on each keystroke | Chosen fields (title, creators, year by default), indexed; runs on Search |
 | Filtering | One tag at a time | Several tags plus attachment and edit filters |
 | Tags | Read only | Add and remove, offline too, on one item or a selection; uploaded at the next sync |
 | Collections | Read only | Add a selection to a collection or remove it from one, offline too |

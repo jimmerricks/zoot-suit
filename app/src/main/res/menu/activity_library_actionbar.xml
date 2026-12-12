@@ -10,20 +10,11 @@
         android:title="@string/sync"
         app:showAsAction="always" />
 
-    <!-- Android's search field, opened in the toolbar (LibraryActivity.setUpSearch) -->
     <item
         android:id="@+id/search"
         android:icon="@drawable/baseline_search_white_24"
         android:title="@string/search_title"
-        app:actionViewClass="androidx.appcompat.widget.SearchView"
-        app:showAsAction="ifRoom|collapseActionView" />
-
-    <!-- which fields a search looks in; shown while the search field is open -->
-    <item
-        android:id="@+id/search_fields"
-        android:title="@string/search_in"
-        android:visible="false"
-        app:showAsAction="never" />
+        app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/library_filter"

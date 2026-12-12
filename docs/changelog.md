@@ -9,8 +9,6 @@ Added:
   may show it; without it they run the same.
 - Notes can be moved to the trash from the note's menu or the note view ("Move to
   trash"), and a snackbar offers Undo.
-- "Search in…" in the menu while the search field is open: which fields a search
-  looks in, as the search dialog's boxes did.
 - Reader: Go back and Go forward on the bar after a jump (a link, the contents, an
   annotation, a search result, Go to page) return to where you were, scrolled as you left
   it, and forward again. They show only while there is somewhere to go.
@@ -63,10 +61,6 @@ Changed:
   and the selection has the same handles as a selected highlight, with the magnifier over
   every drag. Before, Android selected the text itself: its own handles, and no magnifier
   at all before Android 9.
-- Search is in the toolbar, as in other Android apps (and the reader): the search
-  button opens the field with the search that's on, selected; the keyboard's search key
-  runs it. Back or ← closes the field and keeps the search; Back with a search on
-  clears it. The search dialog is gone.
 - Notes are edited and deleted offline, like tags: a change to a synced note, or its
   move to the trash, is kept on the device and goes up with the next sync. Deleting a
   note moves it to Zotero's trash (it was deleted for good, after a question); Undo

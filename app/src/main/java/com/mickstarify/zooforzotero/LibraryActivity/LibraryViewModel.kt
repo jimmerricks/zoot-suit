@@ -164,9 +164,6 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     fun warmSearchIndex() = parts.lists.warmSearchIndex()
 
-    /** The fields a search looks in (Settings, SearchFieldsDialog). */
-    fun searchFields() = parts.preferences.getSearchFields()
-
     /** The open library's search, or "" for none. */
     fun currentSearch(): String = parts.lists.librarySearch
 

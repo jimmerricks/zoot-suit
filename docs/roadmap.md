@@ -69,8 +69,8 @@ Smaller items, none blocking a release:
   screen on (Doze would cut a long first sync off); as background work under a
   notification, like downloads, it could run with the screen off and the app away.
   Uploads of edited files still wait in a dialog that can't be closed; they could go the
-  same way. Settings' list choices need Apply, where Android applies a tap at once. Back
-  clears a search but not a filter. The reader's list and picker dialogs (contents,
+  same way. Settings' list choices need Apply, where Android applies a tap at once. The
+  reader's list and picker dialogs (contents,
   annotations, colours, appearance) keep Android's button bar, as the library's list
   pickers do. Snackbars offer Undo for one tag and for a note; bulk tag and collection
   changes have none.
