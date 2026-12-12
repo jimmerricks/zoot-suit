@@ -36,6 +36,9 @@ class Chrome(
     /** Called when the bars' sizes may have changed (insets, rotation): see [pageInsets]. */
     var onInsetsChanged: (() -> Unit)? = null
 
+    /** Called when the bars have shown, hidden or changed size: [clearTop] may have moved. */
+    var onBarsMoved: (() -> Unit)? = null
+
     /** Stable top inset (status bar, or a camera cutout), whether or not the bar shows */
     private var statusTop = 0
     private var cutout = IntArray(4)
@@ -46,6 +49,7 @@ class Chrome(
             readInsets(insets)
             placeTools()
             onInsetsChanged?.invoke()
+            onBarsMoved?.invoke()
             insets
         }
         container.requestApplyInsets()
@@ -58,6 +62,7 @@ class Chrome(
         setSystemBarsShown(true)
         tools.setChromeShown(true)
         placeTools()
+        onBarsMoved?.invoke()
     }
 
     fun hide() {
@@ -66,6 +71,7 @@ class Chrome(
         activity.actionBar?.hide()
         setSystemBarsShown(false)
         tools.setChromeShown(false)
+        onBarsMoved?.invoke()
     }
 
     fun toggle() = if (shown) hide() else show()
@@ -74,6 +80,9 @@ class Chrome(
     fun clearTop(): Int = if (shown) {
         statusTop + actionBarHeight() + if (tools.visible) tools.height else 0
     } else cutout[1]
+
+    /** Left edge free of a camera cutout, window coordinates (the bars cover no side). */
+    fun clearStart(): Int = cutout[0]
 
     /** Bottom edge free of the navigation bar (and a cutout), window coordinates. */
     fun clearBottom(): Int = container.height - if (shown) navigationBottom else cutout[3]

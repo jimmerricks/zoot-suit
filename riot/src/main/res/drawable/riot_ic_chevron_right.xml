@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- zotero/reader res/icons/20/chevron-right.svg (AGPL-3.0) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20"
+    android:tint="?android:attr/colorControlNormal">
+    <path
+        android:pathData="M6 2.88388L6.88388 2L14.8839 10L6.88388 18L6 17.1161L13.1161 10L6 2.88388Z"
+        android:fillColor="#FF000000" />
+</vector>

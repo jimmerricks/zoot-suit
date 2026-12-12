@@ -46,6 +46,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
     private var bridge: ReaderBridge? = null
     private lateinit var tools: ToolStrip
     private lateinit var chrome: Chrome
+    private lateinit var navChips: NavChips
     private var popups: Popups? = null
 
     private lateinit var document: Uri
@@ -87,8 +88,8 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
      */
     private var canGoBack = false
     private var canGoForward = false
-    /** Until when a page change is the bars' own Back or Forward (see showStats). */
-    private var barsMoveUntil = 0L
+    /** Until when a page change is the Back or Forward chips' own (see showStats). */
+    private var navMoveUntil = 0L
     private var searchItem: MenuItem? = null
     /** A PDF's page index as the last view stats gave it: the one the bar names. */
     private var shownPageIndex: Int? = null
@@ -184,6 +185,8 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         tools = ToolStrip(findViewById(R.id.tool_strip), type == DocumentType.PDF, ::onToolChanged, ::onUndo, ::onRedo)
         chrome = Chrome(this, tools, findViewById(R.id.reader_container), root)
         chrome.onInsetsChanged = { if (initialized) bridge?.setContentInsets(contentInsets()) }
+        navChips = NavChips(findViewById(R.id.nav_chips), chrome, ::navigateBack, ::navigateForward)
+        chrome.onBarsMoved = { navChips.place() }
         loadStore(document, rebuilt)
         loadPositions(rebuilt)
         startReader()
@@ -339,6 +342,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         // A new page starts with no history (the reader keeps it in the page)
         canGoBack = false
         canGoForward = false
+        showNavChips()
         val view = RiotWebView(ContextThemeWrapper(this, R.style.Riot_ReaderPage))
         root.addView(view, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         webView = view
@@ -519,7 +523,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         if (back != canGoBack || forward != canGoForward) {
             canGoBack = back
             canGoForward = forward
-            invalidateOptionsMenu()
+            showNavChips()
         }
         if (type == DocumentType.PDF) shownPageIndex = stats.optInt("pageIndex", -1).takeIf { it >= 0 }
         val p = PagePosition.from(stats, type)
@@ -533,9 +537,9 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         val position = "${stats.optInt("pageIndex", -1)}/${stats.optInt("sectionScreenIndex", -1)}"
         val moved = lastPosition != null && position != lastPosition
         lastPosition = position
-        // Nor after Back or Forward on the bars, which may well be tapped again
-        val fromBars = System.currentTimeMillis() < barsMoveUntil
-        if (moved && !fromBars && !tools.open && searchItem?.isActionViewExpanded != true) chrome.hide()
+        // Nor after Back or Forward (NavChips), which may well be tapped again
+        val fromChips = System.currentTimeMillis() < navMoveUntil
+        if (moved && !fromChips && !tools.open && searchItem?.isActionViewExpanded != true) chrome.hide()
     }
 
     /** The reading position last reported, to notice a page turn */
@@ -662,12 +666,15 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         item.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
             override fun onMenuItemActionExpand(item: MenuItem): Boolean {
                 invalidateOptionsMenu()
+                // (isActionViewExpanded turns once this returns)
+                showNavChips(searching = true)
                 return true
             }
             override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
                 bridge?.closeSearch()
                 actionBar?.subtitle = pageSubtitle
                 invalidateOptionsMenu()
+                showNavChips(searching = false)
                 return true
             }
         })
@@ -678,10 +685,6 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         val searching = searchItem?.isActionViewExpanded == true
         menu.findItem(R.id.find_next).isVisible = searching
         menu.findItem(R.id.find_previous).isVisible = searching
-        // Both while either has somewhere to go, so Back doesn't shift when Forward comes
-        val history = !searching && (canGoBack || canGoForward)
-        menu.findItem(R.id.navigate_back).apply { isVisible = history; isEnabled = canGoBack }
-        menu.findItem(R.id.navigate_forward).apply { isVisible = history; isEnabled = canGoForward }
         menu.findItem(R.id.contents).isEnabled = (outline?.length() ?: 0) > 0
         menu.findItem(R.id.annotate).isChecked = started && tools.open
         menu.findItem(R.id.annotate).isVisible = store != null && !readOnly
@@ -698,14 +701,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             R.id.annotate -> {
                 tools.open = !tools.open
                 invalidateOptionsMenu()
-            }
-            R.id.navigate_back -> {
-                barsMoveUntil = System.currentTimeMillis() + BARS_MOVE_MS
-                b?.navigateBack()
-            }
-            R.id.navigate_forward -> {
-                barsMoveUntil = System.currentTimeMillis() + BARS_MOVE_MS
-                b?.navigateForward()
+                navChips.place()
             }
             R.id.find_next -> b?.findNext()
             R.id.find_previous -> b?.findPrevious()
@@ -719,6 +715,23 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             else -> return super.onOptionsItemSelected(item)
         }
         return true
+    }
+
+    /** The chips over the page (NavChips) for where the reader's history can go now. */
+    private fun showNavChips(searching: Boolean = searchItem?.isActionViewExpanded == true) {
+        if (started) navChips.show(canGoBack, canGoForward, searching)
+    }
+
+    // Back and Forward keep the bars as they are (showStats): the chips under them would
+    // move away from a finger about to tap again
+    private fun navigateBack() {
+        navMoveUntil = System.currentTimeMillis() + NAV_MOVE_MS
+        bridge?.navigateBack()
+    }
+
+    private fun navigateForward() {
+        navMoveUntil = System.currentTimeMillis() + NAV_MOVE_MS
+        bridge?.navigateForward()
     }
 
     private fun appearanceScope() = when {
@@ -844,7 +857,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         /** As the desktop reader suspends a hidden tab (SUSPEND_WHEN_HIDDEN_AFTER). */
         private const val SUSPEND_AFTER_MS = 60_000L
         /** How long after Back or Forward a page change counts as theirs (a PDF's settles in a moment) */
-        private const val BARS_MOVE_MS = 1500L
+        private const val NAV_MOVE_MS = 1500L
         /**
          * How long the view waits for a position from elsewhere once all else is ready.
          * Short: the reader's own start takes a second or two, and the network question

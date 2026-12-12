@@ -9,9 +9,10 @@ Added:
   may show it; without it they run the same.
 - Notes can be moved to the trash from the note's menu or the note view ("Move to
   trash"), and a snackbar offers Undo.
-- Reader: Go back and Go forward on the bar after a jump (a link, the contents, an
-  annotation, a search result, Go to page) return to where you were, scrolled as you left
-  it, and forward again. They show only while there is somewhere to go.
+- Reader: Go back and Go forward after a jump (a link, the contents, an annotation, Go
+  to page) return to where you were, scrolled as you left it, and forward again. They are
+  two small round buttons, < and >, over the page's top left corner, shown only while
+  there is somewhere to go, with or without the bars.
 - Reader: Go to page, in the menu: a PDF's page as printed ("iv", "12") or its number;
   an EPUB's print page when it has them, otherwise how far in, as a percentage.
 - Reader: files open where you left them: page, scroll and zoom, or the place in an EPUB

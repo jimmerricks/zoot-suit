@@ -55,10 +55,9 @@ Smaller items, none blocking a release:
   items, collections and the trash three ways, and has two near-identical PATCH helpers
   (attachments, item edits); each could be one. Most of the library's text is still in
   the code rather than in string resources (the reader's is in resources).
-- **Reader navigation:** on a phone, Go back takes Search's place on the bar while it
-  shows (Search moves into the menu). Only the bar has Back and Forward: Android's Back
-  still leaves the reader. A link tapped with the bars hidden needs a tap to show them
-  first; a "Back to page N" button over the page after a jump would save it.
+- **Reader navigation:** Back and Forward are buttons over the page; Android's Back
+  still leaves the reader. A search result isn't a place in the reader's history, so
+  Back doesn't return from one.
 - **Reading positions:** checked on an emulator only. Not yet seen there: a newer place
   arriving after the file is already shown (the page moves, with a message), a write
   refused because another device moved it meanwhile, a group library's positions.

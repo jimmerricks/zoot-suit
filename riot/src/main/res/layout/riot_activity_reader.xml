@@ -33,4 +33,30 @@
             android:paddingStart="8dp"
             android:paddingEnd="8dp" />
     </HorizontalScrollView>
+
+    <!-- Go back and Go forward over the page, top left, after a jump (NavChips places them
+         below whatever bars show). Margins: NavChips -->
+    <LinearLayout
+        android:id="@+id/nav_chips"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:clipToPadding="false"
+        android:orientation="horizontal"
+        android:padding="4dp"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/nav_back"
+            style="@style/Riot.NavChip"
+            android:contentDescription="@string/riot_navigate_back"
+            android:src="@drawable/riot_ic_chevron_left" />
+
+        <ImageButton
+            android:id="@+id/nav_forward"
+            style="@style/Riot.NavChip"
+            android:layout_marginStart="@dimen/riot_nav_chip_margin"
+            android:contentDescription="@string/riot_navigate_forward"
+            android:src="@drawable/riot_ic_chevron_right" />
+    </LinearLayout>
 </FrameLayout>

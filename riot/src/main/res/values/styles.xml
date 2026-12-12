@@ -27,6 +27,15 @@
         <item name="android:scaleType">center</item>
     </style>
 
+    <!-- NavChips: Go back and Go forward, small round buttons over the page's top left -->
+    <style name="Riot.NavChip" parent="android:Widget.Material.ImageButton">
+        <item name="android:layout_width">@dimen/riot_nav_chip</item>
+        <item name="android:layout_height">@dimen/riot_nav_chip</item>
+        <item name="android:background">@drawable/riot_nav_chip</item>
+        <item name="android:elevation">3dp</item>
+        <item name="android:scaleType">center</item>
+    </style>
+
     <style name="Riot.DialogHeader" parent="android:TextAppearance.Material.Body2">
         <item name="android:textColor">?android:attr/colorAccent</item>
         <item name="android:paddingTop">12dp</item>
