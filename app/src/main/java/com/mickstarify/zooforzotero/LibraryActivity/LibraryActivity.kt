@@ -8,6 +8,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Bundle
+import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
 import android.text.format.Formatter
@@ -459,6 +460,7 @@ class LibraryActivity : AppCompatActivity(),
     }
 
     override fun onDestroy() {
+        loadingHandler.removeCallbacks(showLoading)
         syncButton.dismissDialog()
         manageAttachmentsDialog?.dismiss()
         super.onDestroy()
@@ -573,12 +575,27 @@ class LibraryActivity : AppCompatActivity(),
 
     /** A bulk edit or a count the screen waits for ("Looking at the attachments…"). */
     private var loadingDialog: BusyDialog? = null
+    private var loadingMessage = ""
+    private val loadingHandler = Handler(Looper.getMainLooper())
+    private val showLoading = Runnable {
+        if (isFinishing || isDestroyed) return@Runnable
+        (loadingDialog ?: BusyDialog(this, null).also { loadingDialog = it }).show(loadingMessage)
+    }
 
+    /**
+     * Shows [message] only once the work has taken [LOADING_DELAY_MS]: most of it (a few
+     * items' attachments counted, one file removed) ends sooner, and a dialog that came and
+     * went in a blink said nothing and looked like a fault.
+     */
     override fun showLoadingAlertDialog(message: String) {
-        (loadingDialog ?: BusyDialog(this, null).also { loadingDialog = it }).show(message)
+        loadingMessage = message
+        if (loadingDialog != null) return showLoading.run()
+        loadingHandler.removeCallbacks(showLoading)
+        loadingHandler.postDelayed(showLoading, LOADING_DELAY_MS)
     }
 
     override fun hideLoadingAlertDialog() {
+        loadingHandler.removeCallbacks(showLoading)
         // dismissed, not hidden: a hidden dialog stays attached and showed again, stale, when
         // the screen came back from another app (the file just opened, a share)
         loadingDialog?.dismiss()
@@ -802,6 +819,9 @@ class LibraryActivity : AppCompatActivity(),
 
 // whether the notification permission was asked for (askForDownloadNotifications)
 private const val ASKED_NOTIFICATIONS = "asked_post_notifications"
+
+// how long work runs before its wait dialog shows (showLoadingAlertDialog)
+private const val LOADING_DELAY_MS = 500L
 
 // a message with a button stays long enough to reach for it
 private const val ACTION_DURATION = 6000
