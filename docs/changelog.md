@@ -66,6 +66,11 @@ Added:
   A removal made here wins over an edit made in Zotero meanwhile.
 
 Changed:
+- Messages at the foot of the library: one that answers what you just did (Undo after
+  removing a tag or trashing a note, Download again) shows at once, over the item dialog
+  if that's open; one from work in the background (a sync's result, downloads done)
+  waits until no dialog or menu is open, and is dropped if it waited more than a few
+  seconds. They sit higher, clear of the screen's bottom edge.
 - Reader: the bar holds only Search. The annotation tools ("Show annotation tools", then
   "Hide annotation tools"), Annotations and Contents are in the menu: highlights,
   underlines and notes are made with the gestures on the page.
