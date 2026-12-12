@@ -1,6 +1,7 @@
 package com.mickstarify.zooforzotero.LibraryActivity
 
 import android.Manifest
+import android.app.Dialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -11,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
+import android.os.SystemClock
 import android.text.format.Formatter
 import android.util.Log
 import android.view.GestureDetector
@@ -732,18 +734,55 @@ class LibraryActivity : AppCompatActivity(),
 
 
     /**
-     * A snackbar: over the item dialog while it's open (behind its dim it couldn't be
-     * seen, or its button tapped), above its Close so that stays in reach; else at the
-     * foot of the library. Up to four lines, as some messages say what happened and why;
-     * longer when it has a button.
+     * Snackbars, of two kinds. An answer to what the user just did ([notify]: Undo after a
+     * removed tag, a file not found) shows at once where they are: over the item dialog if
+     * it's open (behind its dim it couldn't be seen, or its button tapped), above its
+     * buttons so they stay in reach; else at the foot of the library. A [report] from work
+     * in the background (a sync's result, downloads done) only shows over the library
+     * itself: behind a dialog or menu it waits until the library has the focus again.
+     * Anything that waits and has no button goes if it's no longer news by then; the
+     * latest waiting message wins, unless it would push out a button. Up to four lines, as
+     * some messages say what happened and why; longer when it has a button.
      */
     override fun notify(message: String, action: NoticeAction?) {
         val dialog = itemView?.dialog?.takeIf { it.isShowing }
+        val notice = HeldNotice(message, action, SystemClock.elapsedRealtime())
+        when {
+            dialog != null -> show(notice, dialog)
+            hasWindowFocus() -> show(notice)
+            else -> hold(notice)
+        }
+    }
+
+    override fun report(message: String) {
+        val notice = HeldNotice(message, null, SystemClock.elapsedRealtime())
+        if (hasWindowFocus()) show(notice) else hold(notice)
+    }
+
+    private class HeldNotice(val message: String, val action: NoticeAction?, val at: Long)
+
+    private var heldNotice: HeldNotice? = null
+
+    private fun hold(notice: HeldNotice) {
+        if (notice.action != null || heldNotice?.action == null) heldNotice = notice
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) return
+        val notice = heldNotice ?: return
+        heldNotice = null
+        // a button (Undo, Download again) still works later; a plain message goes stale
+        if (notice.action != null || SystemClock.elapsedRealtime() - notice.at < HELD_PLAIN_MS) show(notice)
+    }
+
+    private fun show(notice: HeldNotice, dialog: Dialog? = null) {
+        val duration = if (notice.action == null) Snackbar.LENGTH_LONG else ACTION_DURATION
         val host = dialog?.findViewById<View>(android.R.id.content) ?: findViewById(R.id.nav_host_fragment_container)
-        val bar = Snackbar.make(host, message, if (action == null) Snackbar.LENGTH_LONG else ACTION_DURATION)
-        dialog?.findViewById<View>(R.id.dialog_actions)?.let { bar.anchorView = it }
+        val bar = Snackbar.make(host, notice.message, duration)
+        bar.anchorView = dialog?.findViewById(R.id.dialog_actions)
         bar.setTextMaxLines(4)
-        action?.let { bar.setAction(it.label) { _ -> it.run() } }
+        notice.action?.let { bar.setAction(it.label) { _ -> it.run() } }
         bar.show()
     }
 
@@ -826,6 +865,9 @@ private const val LOADING_DELAY_MS = 500L
 
 // a message with a button stays long enough to reach for it
 private const val ACTION_DURATION = 6000
+
+// how long a message without a button may wait behind a dialog and still be shown
+private const val HELD_PLAIN_MS = 10_000L
 
 enum class AvailableScreens {
     LIBRARY_LOADING_SCREEN,

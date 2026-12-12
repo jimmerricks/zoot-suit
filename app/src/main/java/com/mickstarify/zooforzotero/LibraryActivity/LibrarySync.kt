@@ -375,6 +375,6 @@ class LibrarySync(
 
 
     override fun notify(message: String) {
-        ui.notify(message, null)
+        ui.report(message)
     }
 }

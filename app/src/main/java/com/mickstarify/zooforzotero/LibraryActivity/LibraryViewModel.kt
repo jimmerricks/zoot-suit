@@ -237,9 +237,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 .subscribe({}, { Log.e("zotero", "re-reading the download records failed: $it") })
         }
         if (state.stopped) {
-            notify("Downloads stopped. ${DialogText.files(state.downloaded)} downloaded.")
+            report("Downloads stopped. ${DialogText.files(state.downloaded)} downloaded.")
         } else if (state.failed == 0) {
-            notify(
+            report(
                 if (state.downloaded == 0) "No files were downloaded." else "Downloaded ${DialogText.files(state.downloaded)}."
             )
         } else {
@@ -556,6 +556,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     override fun notify(message: String, action: NoticeAction?) {
         commands.send { it.notify(message, action) }
+    }
+
+    override fun report(message: String) {
+        commands.send { it.report(message) }
     }
 
     // stores the current item being viewed by the user. (useful for refreshing the view)

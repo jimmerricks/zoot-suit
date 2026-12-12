@@ -7,6 +7,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 /** What the library screen's activity shows on the logic's behalf; see ScreenCommands. */
 interface LibraryScreen {
     fun notify(message: String, action: NoticeAction? = null)
+    fun report(message: String)
     fun createErrorAlert(title: String, message: String, onClick: () -> Unit)
     fun confirm(title: String, message: String, action: String, onConfirm: () -> Unit)
     fun showLoadingAlertDialog(message: String)

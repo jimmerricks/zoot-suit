@@ -13,11 +13,19 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 interface LibraryUi {
     // messages
     /**
-     * A short message at the foot of the screen (a snackbar), with [action] as its button
-     * if given. For what the user should know but needn't answer: questions and failures
-     * that need reading are dialogs (confirm, createErrorAlert).
+     * A short message (a snackbar) answering what the user just did, with [action] as its
+     * button if given (Undo, Download again): shown at once where they are, over the item
+     * dialog if it's open. For what the user should know but needn't answer: questions and
+     * failures that need reading are dialogs (confirm, createErrorAlert).
      */
     fun notify(message: String, action: NoticeAction? = null)
+
+    /**
+     * A short message from work in the background (a sync's result, downloads done): shown
+     * only over the library itself, never over a dialog; it waits for one to close, and
+     * goes if it's no longer news by then.
+     */
+    fun report(message: String)
     fun createErrorAlert(title: String, message: String, onClick: () -> Unit)
     /** Asks [title]: [action] does [onConfirm]; Cancel does nothing (ConfirmDialog). */
     fun confirm(title: String, message: String, action: String, onConfirm: () -> Unit)
