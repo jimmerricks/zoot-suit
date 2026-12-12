@@ -330,7 +330,6 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         viewCreated = true
         val p = Popups(this, view, b, s, readOnly)
         popups = p
-        (view as? RiotWebView)?.onSelectionAdjusting = { p.selectionAdjusting(it) }
         b.createView(viewOptions(s))
     }
 
@@ -812,7 +811,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
      * the callback below, Android 13+ no longer lets the action bar close its search.)
      */
     private fun back() {
-        if (popups?.dismissAll() == true) return
+        if (popups?.back() == true) return
         if (searchItem?.isActionViewExpanded == true) {
             searchItem?.collapseActionView()
             return

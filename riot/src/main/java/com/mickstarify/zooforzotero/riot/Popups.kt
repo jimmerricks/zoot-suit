@@ -22,6 +22,14 @@ import org.json.JSONObject
  * a selected word, Underline, Copy), over a selected annotation (colours, Comment, Delete)
  * and, in a PDF, over a long press away from text (Add note). Placed above the rect the
  * reader gives, else below it.
+ *
+ * The reader alone says when the selection and annotation bars show: it makes every touch
+ * selection and drags every handle, so it hides a bar while a selection is extended, a
+ * handle dragged or the page scrolled, and asks again once that settles. A bar asked for
+ * again for the same selection or annotation moves to its new place in the same window;
+ * only a different one is built anew. (A rebuilt window flickers, and so did the earlier
+ * guess made here from the WebView's touches and its action mode, whose bar came back
+ * after a fixed wait however long the reader took to answer.)
  */
 class Popups(
     private val activity: ReaderActivity,
@@ -34,24 +42,23 @@ class Popups(
     private var selectionBar: PopupWindow? = null
     private var annotationBar: PopupWindow? = null
     private var noteBar: PopupWindow? = null
-    // The selection's bar as last asked for, and whether the selection is being changed
-    // (RiotWebView.onSelectionAdjusting): the bar waits until it settles
-    private var shownSelection: Pair<JSONObject, String>? = null
-    private var adjusting = false
-    // After the selection settles the bar comes back as it was, unless the reader says
-    // otherwise first: a tap that clears the selection, the selection's new place after a drag
-    private val showSettled = Runnable { shownSelection?.let { (params, color) -> selection(params, color) } }
+    // What each bar shows (its selection or annotation and the choices on it), so that the
+    // same bar asked for again only moves
+    private var selectionShown: String? = null
+    private var annotationShown: String? = null
     private var editingNewNote = false
 
     /** onSetSelectionPopup: {rect, annotation} to show, {} to hide. */
     fun selection(params: JSONObject, toolColor: String) {
-        anchor.removeCallbacks(showSettled)
-        selectionBar?.dismiss()
-        selectionBar = null
-        shownSelection = if (params.has("annotation")) params to toolColor else null
-        if (adjusting) return
-        val annotation = params.optJSONObject("annotation") ?: return
-        val rect = activity.screenRect(params.optJSONArray("rect")) ?: return
+        val annotation = params.optJSONObject("annotation")
+        val rect = annotation?.let { activity.screenRect(params.optJSONArray("rect")) }
+        if (annotation == null || rect == null) {
+            dismissSelection()
+            return
+        }
+        val shown = "$annotation $toolColor"
+        if (moved(selectionBar, selectionShown, shown, rect)) return
+        dismissSelection()
         val (bar, dots, actions) = bar()
         if (!readOnly) {
             for ((_, hex) in Annotations.COLORS) {
@@ -65,9 +72,7 @@ class Popups(
             if (isWord(annotation.optString("text"))) {
                 actions.addView(textButton(R.string.riot_tool_note) {
                     bridge.addNoteToSelection(toolColor)
-                    selectionBar?.dismiss()
-                    selectionBar = null
-                    shownSelection = null
+                    dismissSelection()
                 })
             }
             actions.addView(textButton(R.string.riot_tool_underline) { create(annotation, "underline", toolColor) })
@@ -77,9 +82,10 @@ class Popups(
             (activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
                 .setPrimaryClip(ClipData.newPlainText("text", text))
             Toast.makeText(activity, R.string.riot_copied, Toast.LENGTH_SHORT).show()
-            selectionBar?.dismiss()
+            dismissSelection()
         })
         selectionBar = show(bar, rect)
+        selectionShown = shown
     }
 
     /**
@@ -108,13 +114,17 @@ class Popups(
 
     /** onSetAnnotationPopup: {rect, annotation} to show, nothing to hide. */
     fun annotation(params: JSONObject) {
-        dismissAnnotation()
+        val shown = params.optJSONObject("annotation")
+        val rect = shown?.let { activity.screenRect(params.optJSONArray("rect")) }
         // The reader selects a note it just placed; its editor is already open
-        if (editingNewNote) return
-        val shown = params.optJSONObject("annotation") ?: return
-        if (readOnly || shown.optBoolean("readOnly")) return
-        val rect = activity.screenRect(params.optJSONArray("rect")) ?: return
+        if (shown == null || rect == null || editingNewNote || readOnly || shown.optBoolean("readOnly")) {
+            dismissAnnotation()
+            return
+        }
         val id = shown.optString("id")
+        val key = "$id ${shown.optString("color")}"
+        if (moved(annotationBar, annotationShown, key, rect)) return
+        dismissAnnotation()
         val (bar, dots, actions) = bar()
         for ((_, hex) in Annotations.COLORS) {
             dots.addView(dot(hex, hex.equals(shown.optString("color"), true)) {
@@ -131,42 +141,38 @@ class Popups(
             bridge.deleteAnnotations(listOf(id))
         })
         annotationBar = show(bar, rect)
+        annotationShown = key
     }
 
-    /**
-     * The selection is being changed (true: a handle dragged, a long press extended, a
-     * scroll) or has settled (false). Its bar hides meanwhile, as the system's does, and
-     * comes back over the selection as it is then: the reader answers a finger's lift
-     * itself (it clears the selection on a tap, places the bar after a drag), so the bar
-     * as it was comes back only if the reader says nothing within [SETTLE_WAIT_MS].
-     */
-    fun selectionAdjusting(now: Boolean) {
-        if (now == adjusting) return
-        adjusting = now
-        anchor.removeCallbacks(showSettled)
-        if (now) {
-            selectionBar?.dismiss()
-            selectionBar = null
-        } else if (shownSelection != null) {
-            anchor.postDelayed(showSettled, SETTLE_WAIT_MS)
-        }
+    private fun dismissSelection() {
+        selectionBar?.dismiss()
+        selectionBar = null
+        selectionShown = null
     }
 
     fun dismissAnnotation() {
         annotationBar?.dismiss()
         annotationBar = null
+        annotationShown = null
     }
 
     /** True if something was open. */
     fun dismissAll(): Boolean {
-        anchor.removeCallbacks(showSettled)
         val open = selectionBar?.isShowing == true || annotationBar?.isShowing == true || noteBar?.isShowing == true
-        selectionBar?.dismiss()
-        selectionBar = null
-        shownSelection = null
+        dismissSelection()
         dismissAnnotation()
         dismissNote()
         return open
+    }
+
+    /**
+     * Back: closes what is open, as dismissAll, and ends a text selection with its bar, as
+     * Back ends Android's own: the reader then knows the bar is gone. True if something was
+     * open.
+     */
+    fun back(): Boolean {
+        if (selectionBar != null) bridge.clearSelection()
+        return dismissAll()
     }
 
     /**
@@ -213,8 +219,7 @@ class Popups(
         // As the desktop's highlight shortcuts do: the selection has become the
         // annotation, and a selection left behind would take the next tap on it
         bridge.clearSelection()
-        selectionBar?.dismiss()
-        selectionBar = null
+        dismissSelection()
     }
 
     /** A card with a row of colour dots over a row of text buttons (fits a phone). */
@@ -255,8 +260,28 @@ class Popups(
      */
     private fun show(content: ViewGroup, rect: android.graphics.Rect, dismissOnOutsideTouch: Boolean = false): PopupWindow {
         content.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-        val w = content.measuredWidth
-        val h = content.measuredHeight
+        val (x, y) = place(content.measuredWidth, content.measuredHeight, rect)
+        return PopupWindow(content, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, false).apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            isOutsideTouchable = dismissOnOutsideTouch
+            elevation = dp(6).toFloat()
+            showAtLocation(anchor, Gravity.NO_GRAVITY, x, y)
+        }
+    }
+
+    /**
+     * The [bar] showing [was] asked for again, as [now], over [rect]: if it shows the same,
+     * it only moves there (in place, no flicker) and this is true.
+     */
+    private fun moved(bar: PopupWindow?, was: String?, now: String, rect: android.graphics.Rect): Boolean {
+        if (bar?.isShowing != true || was != now) return false
+        val (x, y) = place(bar.contentView.width, bar.contentView.height, rect)
+        bar.update(x, y, -1, -1)
+        return true
+    }
+
+    /** Where a bar of [w] x [h] goes for [rect]: above it, else below, on screen. */
+    private fun place(w: Int, h: Int, rect: android.graphics.Rect): Pair<Int, Int> {
         val screen = activity.resources.displayMetrics
         val gap = dp(8)
         val x = (rect.centerX() - w / 2).coerceIn(gap, (screen.widthPixels - w - gap).coerceAtLeast(gap))
@@ -271,12 +296,7 @@ class Popups(
             // The selection fills the screen: keep the bar on it, at the top
             else -> top + gap
         }
-        return PopupWindow(content, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, false).apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            isOutsideTouchable = dismissOnOutsideTouch
-            elevation = dp(6).toFloat()
-            showAtLocation(anchor, Gravity.NO_GRAVITY, x, y)
-        }
+        return x to y
     }
 
     private fun dp(v: Int) = (v * activity.resources.displayMetrics.density).toInt()
@@ -287,10 +307,5 @@ class Popups(
 
         /** Room for the reader's PDF selection handles (up to 28 dp drops) under a line. */
         const val HANDLE_CLEARANCE_DP = 28
-        /**
-         * How long the bar waits for the reader after a selection settles: its answer to a
-         * lift comes within a few frames, and a scroll settles in its 250 ms.
-         */
-        const val SETTLE_WAIT_MS = 300L
     }
 }
