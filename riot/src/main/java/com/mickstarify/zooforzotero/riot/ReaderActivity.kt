@@ -665,6 +665,8 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         })
         item.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
             override fun onMenuItemActionExpand(item: MenuItem): Boolean {
+                // The search has the bar to itself: the tool strip goes with the other buttons
+                if (started && tools.open) tools.open = false
                 invalidateOptionsMenu()
                 // (isActionViewExpanded turns once this returns)
                 showNavChips(searching = true)
@@ -682,15 +684,17 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        // While searching the bar holds the field and its arrows only: on a phone the other
+        // buttons squeezed the field, and the menu's entries have nothing to do with it
         val searching = searchItem?.isActionViewExpanded == true
         menu.findItem(R.id.find_next).isVisible = searching
         menu.findItem(R.id.find_previous).isVisible = searching
-        menu.findItem(R.id.contents).isEnabled = (outline?.length() ?: 0) > 0
+        menu.findItem(R.id.contents).apply { isVisible = !searching; isEnabled = (outline?.length() ?: 0) > 0 }
         menu.findItem(R.id.annotate).isChecked = started && tools.open
-        menu.findItem(R.id.annotate).isVisible = store != null && !readOnly
-        menu.findItem(R.id.appearance).isEnabled = started
-        menu.findItem(R.id.go_to).isVisible = started && type != DocumentType.SNAPSHOT && (position?.count ?: 0) > 0
-        menu.findItem(R.id.annotations).isEnabled = store != null
+        menu.findItem(R.id.annotate).isVisible = !searching && store != null && !readOnly
+        menu.findItem(R.id.appearance).apply { isVisible = !searching; isEnabled = started }
+        menu.findItem(R.id.go_to).isVisible = !searching && started && type != DocumentType.SNAPSHOT && (position?.count ?: 0) > 0
+        menu.findItem(R.id.annotations).apply { isVisible = !searching; isEnabled = store != null }
         return true
     }
 
