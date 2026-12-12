@@ -23,6 +23,7 @@
     <string name="riot_copy">Copy</string>
     <string name="riot_copy_json">Copy as JSON</string>
     <string name="riot_comment">Comment</string>
+    <string name="riot_edit">Edit</string>
     <string name="riot_draw">Draw</string>
     <string name="riot_delete">Delete</string>
     <string name="riot_save">Save</string>

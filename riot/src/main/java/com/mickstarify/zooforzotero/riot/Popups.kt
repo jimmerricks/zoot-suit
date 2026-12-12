@@ -158,9 +158,12 @@ class Popups(
                 dismissAnnotation()
             })
         }
-        actions.addView(textButton(R.string.riot_comment) {
+        // A note's text is the note itself, not a comment on text: Edit, as for the note
+        // tool's own; a highlight's or underline's is a Comment
+        val isNote = shown.optString("type") == "note"
+        actions.addView(textButton(if (isNote) R.string.riot_edit else R.string.riot_comment) {
             dismissAnnotation()
-            editComment(id)
+            editComment(id, isNote)
         })
         actions.addView(textButton(R.string.riot_delete) {
             dismissAnnotation()
@@ -209,10 +212,11 @@ class Popups(
     fun editNewNote(id: String) {
         dismissAnnotation()
         editingNewNote = true
-        editComment(id, removeIfEmpty = true)
+        editComment(id, isNote = true, removeIfEmpty = true)
     }
 
-    private fun editComment(id: String, removeIfEmpty: Boolean = false) {
+    /** The annotation's text: a note's own (titled Note), else its comment. */
+    private fun editComment(id: String, isNote: Boolean, removeIfEmpty: Boolean = false) {
         val current = store.get(id)?.optString("comment") ?: ""
         val field = EditText(activity).apply {
             setText(current)
@@ -221,7 +225,7 @@ class Popups(
             gravity = Gravity.TOP or Gravity.START
         }
         val dialog = AlertDialog.Builder(activity)
-            .setTitle(R.string.riot_comment)
+            .setTitle(if (isNote) R.string.riot_tool_note else R.string.riot_comment)
             .setView(Dialogs.padded(activity, field))
             .setPositiveButton(R.string.riot_save) { _, _ ->
                 val text = field.text.toString()
