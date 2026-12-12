@@ -20,6 +20,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -742,7 +743,8 @@ class LibraryActivity : AppCompatActivity(),
      * itself: behind a dialog or menu it waits until the library has the focus again.
      * Anything that waits and has no button goes if it's no longer news by then; the
      * latest waiting message wins, unless it would push out a button. Up to four lines, as
-     * some messages say what happened and why; longer when it has a button.
+     * some messages say what happened and why; longer when it has a button. Kept clear of
+     * the screen's foot (raisedAnchor).
      */
     override fun notify(message: String, action: NoticeAction?) {
         val dialog = itemView?.dialog?.takeIf { it.isShowing }
@@ -776,11 +778,30 @@ class LibraryActivity : AppCompatActivity(),
         if (notice.action != null || SystemClock.elapsedRealtime() - notice.at < HELD_PLAIN_MS) show(notice)
     }
 
+    /**
+     * snackbar_anchor, moved to 40dp (and the snackbar's own 8dp) above what is visible of
+     * the library: its layout can reach under the navigation bar (API 24) or the keyboard.
+     */
+    private fun raisedAnchor(): View {
+        val anchor = findViewById<View>(R.id.snackbar_anchor)
+        val parent = anchor.parent as View
+        val visible = Rect().also { parent.getWindowVisibleDisplayFrame(it) }
+        val at = IntArray(2).also { parent.getLocationOnScreen(it) }
+        val hidden = (at[1] + parent.height - visible.bottom).coerceAtLeast(0)
+        val margin = hidden + (40 * resources.displayMetrics.density).toInt()
+        val params = anchor.layoutParams as ViewGroup.MarginLayoutParams
+        if (params.bottomMargin != margin) {
+            params.bottomMargin = margin
+            anchor.layoutParams = params
+        }
+        return anchor
+    }
+
     private fun show(notice: HeldNotice, dialog: Dialog? = null) {
         val duration = if (notice.action == null) Snackbar.LENGTH_LONG else ACTION_DURATION
         val host = dialog?.findViewById<View>(android.R.id.content) ?: findViewById(R.id.nav_host_fragment_container)
         val bar = Snackbar.make(host, notice.message, duration)
-        bar.anchorView = dialog?.findViewById(R.id.dialog_actions)
+        bar.anchorView = dialog?.findViewById(R.id.dialog_actions) ?: raisedAnchor()
         bar.setTextMaxLines(4)
         notice.action?.let { bar.setAction(it.label) { _ -> it.run() } }
         bar.show()
