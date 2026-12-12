@@ -61,7 +61,7 @@ Changed:
   other buttons and the menu, and the annotation tools, go until the search closes), and
   a result is shown clear of the bars: in a PDF it is centred between them, and a page
   that fits the screen, or a result in a page's first lines, no longer goes under the
-  bar. A scrolled EPUB centres the result too.
+  bar.
 - Reader: text in EPUBs and web snapshots is selected the way it is in PDFs: a long press
   selects a word, keeping the finger down and moving extends the selection word by word,
   and the selection has the same handles as a selected highlight, with the magnifier over

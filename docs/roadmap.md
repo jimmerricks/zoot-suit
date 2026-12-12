@@ -58,6 +58,10 @@ Smaller items, none blocking a release:
 - **Reader navigation:** Back and Forward are buttons over the page; Android's Back
   still leaves the reader. A search result isn't a place in the reader's history, so
   Back doesn't return from one.
+- **Reader search in EPUBs:** in paginated layout a result in a page's first lines is
+  under the bar while it shows (the page can't scroll; a top margin the bars' height
+  would fix it, at a few lines less per page). In scrolled layout the search doesn't move
+  to a result in another chapter (seen on an emulator, WebView 113).
 - **Reading positions:** checked on an emulator only. Not yet seen there: a newer place
   arriving after the file is already shown (the page moves, with a message), a write
   refused because another device moved it meanwhile, a group library's positions.
