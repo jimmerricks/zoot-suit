@@ -12,7 +12,7 @@ Added:
 - Reader: Go back and Go forward after a jump (a link, the contents, an annotation, Go
   to page) return to where you were, scrolled as you left it, and forward again. They are
   two small round buttons, < and >, over the page's top left corner, shown only while
-  there is somewhere to go, with or without the bars.
+  there is somewhere to go, and with the bars (fullscreen hides them too).
 - Reader: Go to page, in the menu: a PDF's page as printed ("iv", "12") or its number;
   an EPUB's print page when it has them, otherwise how far in, as a percentage.
 - Reader: files open where you left them: page, scroll and zoom, or the place in an EPUB

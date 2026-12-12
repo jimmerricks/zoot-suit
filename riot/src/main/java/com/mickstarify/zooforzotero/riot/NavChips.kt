@@ -11,9 +11,9 @@ import android.widget.ImageButton
  * corner, as in Xodo. On the action bar they crowded a phone's other buttons out.
  *
  * They show while either has somewhere to go, both at once so Back doesn't move when
- * Forward comes (the one with nowhere to go dimmed), and not while searching, which has
- * the screen to itself. Over the page they show whether or not the bars do, just below
- * whichever bars show ([place]).
+ * Forward comes (the one with nowhere to go dimmed), and only with the bars: fullscreen
+ * hides them as it does the bars, and searching, which has the screen to itself, too.
+ * They sit just below the bars ([place]).
  */
 class NavChips(
     /** The layout holding both chips (R.id.nav_chips) */
@@ -36,7 +36,7 @@ class NavChips(
     }
 
     fun show(canGoBack: Boolean, canGoForward: Boolean, searching: Boolean) {
-        val shown = (canGoBack || canGoForward) && !searching
+        val shown = (canGoBack || canGoForward) && !searching && chrome.shown
         view.visibility = if (shown) View.VISIBLE else View.GONE
         enable(back, canGoBack)
         enable(forward, canGoForward)

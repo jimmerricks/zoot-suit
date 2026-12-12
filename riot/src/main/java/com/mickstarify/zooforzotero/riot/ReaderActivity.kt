@@ -186,7 +186,8 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         chrome = Chrome(this, tools, findViewById(R.id.reader_container), root)
         chrome.onInsetsChanged = { if (initialized) bridge?.setContentInsets(contentInsets()) }
         navChips = NavChips(findViewById(R.id.nav_chips), chrome, ::navigateBack, ::navigateForward)
-        chrome.onBarsMoved = { navChips.place() }
+        // The chips come and go with the bars, and sit below them
+        chrome.onBarsMoved = { showNavChips() }
         loadStore(document, rebuilt)
         loadPositions(rebuilt)
         startReader()

@@ -55,8 +55,8 @@ Smaller items, none blocking a release:
   items, collections and the trash three ways, and has two near-identical PATCH helpers
   (attachments, item edits); each could be one. Most of the library's text is still in
   the code rather than in string resources (the reader's is in resources).
-- **Reader navigation:** Back and Forward are buttons over the page; Android's Back
-  still leaves the reader. A search result isn't a place in the reader's history, so
+- **Reader navigation:** Back and Forward are buttons over the page that show with the
+  bars (in fullscreen a tap brings both); Android's Back still leaves the reader. A search result isn't a place in the reader's history, so
   Back doesn't return from one.
 - **Reader search in EPUBs:** in paginated layout a result in a page's first lines is
   under the bar while it shows (the page can't scroll; a top margin the bars' height
