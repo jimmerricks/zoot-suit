@@ -122,6 +122,10 @@ Changed:
   at 16 megapixels on devices with less than 4 GB of memory.
 
 Fixed:
+- Reader: the colours bar over a text selection flickered back up for a moment when a
+  tap cleared the selection (EPUBs and snapshots), and in EPUBs and snapshots it stayed
+  where it was while the page scrolled. It now hides while the page scrolls and comes
+  back over the selection once it stops, as in PDFs, and a tap takes it away for good.
 - A link attachment in the item view crashed the app when no app could open it.
 - The item view could crash when one of its notes was deleted or went in a sync while
   it was open.
