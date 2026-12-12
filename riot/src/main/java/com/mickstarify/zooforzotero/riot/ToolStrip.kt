@@ -87,6 +87,11 @@ class ToolStrip(
         redo.imageAlpha = if (canRedo) 255 else 90
     }
 
+    /** Puts [type] in hand (the page popup's Draw), as a tap on its button would. */
+    fun select(type: String) {
+        if (tool != type && type in buttons) pick(type)
+    }
+
     private fun pick(type: String) {
         tool = if (tool == type) null else type
         showTool()

@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.inputmethod.InputMethodManager
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -41,7 +42,7 @@ class Popups(
 ) {
     private var selectionBar: PopupWindow? = null
     private var annotationBar: PopupWindow? = null
-    private var noteBar: PopupWindow? = null
+    private var pageBar: PopupWindow? = null
     // What each bar shows (its selection or annotation and the choices on it), so that the
     // same bar asked for again only moves
     private var selectionShown: String? = null
@@ -89,27 +90,52 @@ class Popups(
     }
 
     /**
-     * onSetNotePopup: a long press on a PDF page away from text, {rect, annotation} with the
-     * note the reader would place there. Add note places it (in the tool's colour), and its
-     * editor opens as for any new note; a touch anywhere else lets the offer go.
+     * onSetPagePopup: a long press on a PDF page away from text, {rect, position, annotation}.
+     * One row of three, narrow enough for a phone: Note places the note the reader prepared
+     * there (its editor opens as for any new note), Text a text box at the point with its
+     * editor and the keyboard up, Draw picks the ink tool ([onDraw]: the tool strip opens,
+     * showing the tool in hand). All in the tool's colour. A touch anywhere else lets the
+     * offer go.
      */
-    fun note(params: JSONObject, toolColor: String) {
-        dismissNote()
+    fun page(params: JSONObject, toolColor: String, onDraw: () -> Unit) {
+        dismissPage()
         if (readOnly) return
-        val prepared = params.optJSONObject("annotation") ?: return
+        val note = params.optJSONObject("annotation") ?: return
+        val position = params.optJSONObject("position") ?: return
         val rect = activity.screenRect(params.optJSONArray("rect")) ?: return
         anchor.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        val (bar, _, actions) = bar()
-        actions.addView(textButton(R.string.riot_add_note) {
-            dismissNote()
-            bridge.addAnnotation(JSONObject(prepared.toString()).put("color", toolColor))
+        val row = LinearLayout(activity).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            val pad = dp(4)
+            setPadding(pad, pad, pad, pad)
+            background = activity.getDrawable(R.drawable.riot_popup_background)
+            elevation = dp(6).toFloat()
+        }
+        row.addView(textButton(R.string.riot_tool_note) {
+            dismissPage()
+            bridge.addAnnotation(JSONObject(note.toString()).put("color", toolColor))
         })
-        noteBar = show(bar, rect, dismissOnOutsideTouch = true)
+        row.addView(textButton(R.string.riot_tool_text) {
+            dismissPage()
+            bridge.addTextAt(position, toolColor)
+            // The reader focuses the text box's editor; the keyboard needs asking for, as
+            // the focus didn't come from a touch on the page
+            anchor.requestFocus()
+            anchor.postDelayed({
+                (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                    .showSoftInput(anchor, 0)
+            }, KEYBOARD_DELAY_MS)
+        })
+        row.addView(textButton(R.string.riot_draw) {
+            dismissPage()
+            onDraw()
+        })
+        pageBar = show(row, rect, dismissOnOutsideTouch = true)
     }
 
-    fun dismissNote() {
-        noteBar?.dismiss()
-        noteBar = null
+    fun dismissPage() {
+        pageBar?.dismiss()
+        pageBar = null
     }
 
     /** onSetAnnotationPopup: {rect, annotation} to show, nothing to hide. */
@@ -158,10 +184,10 @@ class Popups(
 
     /** True if something was open. */
     fun dismissAll(): Boolean {
-        val open = selectionBar?.isShowing == true || annotationBar?.isShowing == true || noteBar?.isShowing == true
+        val open = selectionBar?.isShowing == true || annotationBar?.isShowing == true || pageBar?.isShowing == true
         dismissSelection()
         dismissAnnotation()
-        dismissNote()
+        dismissPage()
         return open
     }
 
@@ -307,5 +333,7 @@ class Popups(
 
         /** Room for the reader's PDF selection handles (up to 28 dp drops) under a line. */
         const val HANDLE_CLEARANCE_DP = 28
+        /** The reader's focus on a new text box lands within a frame or two of the call. */
+        const val KEYBOARD_DELAY_MS = 150L
     }
 }

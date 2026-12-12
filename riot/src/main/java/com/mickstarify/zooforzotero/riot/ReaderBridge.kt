@@ -128,6 +128,13 @@ class ReaderBridge(
     fun addNoteToSelection(color: String) =
         call("addNoteToSelection({ color: ${JSONObject.quote(color)} })")
 
+    /**
+     * A text box at [position]'s point (PDF; the page popup's position), its inline editor
+     * focused. Comes back as a new text annotation (onSaveAnnotations).
+     */
+    fun addTextAt(position: JSONObject, color: String) =
+        call("addTextAt({ position: $position, color: ${JSONObject.quote(color)} })")
+
     /** Drops the text selection (the reader fork's window.clearSelection). */
     fun clearSelection() = call("clearSelection()")
 

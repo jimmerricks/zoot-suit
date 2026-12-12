@@ -448,7 +448,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             }
             "onSetSelectionPopup" -> popups?.selection(params, tools.color)
             "onSetAnnotationPopup" -> popups?.annotation(params)
-            "onSetNotePopup" -> popups?.note(params, tools.color)
+            "onSetPagePopup" -> popups?.page(params, tools.color) { draw() }
             "onSelectAnnotations" -> if (params.optJSONArray("ids")?.length() == 0) popups?.dismissAnnotation()
             "onOpenLink" -> openLink(params.optString("url"))
             "onFindResult" -> showFindResult(params)
@@ -638,6 +638,14 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
     }
 
     // ---- tools ----
+
+    /** The page popup's Draw: the ink tool in hand, the tool strip open to show it. */
+    private fun draw() {
+        tools.open = true
+        tools.select("ink")
+        invalidateOptionsMenu()
+        navChips.place()
+    }
 
     private fun onToolChanged(tool: String?, color: String) {
         val b = bridge ?: return
