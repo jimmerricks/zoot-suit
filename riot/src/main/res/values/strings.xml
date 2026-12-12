@@ -27,13 +27,13 @@
     <string name="riot_save">Save</string>
     <string name="riot_close">Close</string>
 
-    <string name="riot_annotate">Annotate</string>
+    <string name="riot_annotate">Annotation tools</string>
     <string name="riot_search">Search</string>
     <string name="riot_find_next">Next match</string>
     <string name="riot_find_previous">Previous match</string>
     <string name="riot_annotations">Annotations</string>
     <string name="riot_annotations_count">Annotations (%d)</string>
-    <string name="riot_no_annotations">No annotations yet. Select text, or tap Annotate for the tools.</string>
+    <string name="riot_no_annotations">No annotations yet. Select text, or choose Annotation tools in the menu.</string>
     <string name="riot_contents">Contents</string>
     <string name="riot_navigate_back">Go back</string>
     <string name="riot_navigate_forward">Go forward</string>

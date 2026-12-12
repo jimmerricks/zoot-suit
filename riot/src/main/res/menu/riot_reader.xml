@@ -3,8 +3,7 @@
     <item
         android:id="@+id/annotate"
         android:checkable="true"
-        android:icon="@drawable/riot_ic_edit"
-        android:showAsAction="always"
+        android:showAsAction="never"
         android:title="@string/riot_annotate" />
     <item
         android:id="@+id/search"
