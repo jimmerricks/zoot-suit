@@ -58,6 +58,11 @@ Added:
   A removal made here wins over an edit made in Zotero meanwhile.
 
 Changed:
+- Reader: text in EPUBs and web snapshots is selected the way it is in PDFs: a long press
+  selects a word, keeping the finger down and moving extends the selection word by word,
+  and the selection has the same handles as a selected highlight, with the magnifier over
+  every drag. Before, Android selected the text itself: its own handles, and no magnifier
+  at all before Android 9.
 - Search is in the toolbar, as in other Android apps (and the reader): the search
   button opens the field with the search that's on, selected; the keyboard's search key
   runs it. Back or ← closes the field and keeps the search; Back with a search on
@@ -134,6 +139,8 @@ Fixed:
 - Reader: the magnifier over an EPUB highlight's handle often showed half of one line and
   half of the next, more so with larger text, and blank page when the finger went out into
   the margin. It now shows the whole line the highlight's end is on, and stays on its text.
+- Reader: with Android's font size set above the default, the magnifier in an EPUB showed
+  other words than the ones under the handle (its copy of the page came out larger).
 - A sync asked for while another was still sending your edits (the list pulled down again,
   the sync at startup) sent the same edits a second time alongside it, which could end in
   "Some edits weren't synced". It now waits for the first and sends whatever is left.
