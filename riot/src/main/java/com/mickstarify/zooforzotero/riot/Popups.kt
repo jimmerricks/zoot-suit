@@ -35,10 +35,14 @@ class Popups(
     // (RiotWebView.onSelectionAdjusting): the bar waits until it settles
     private var shownSelection: Pair<JSONObject, String>? = null
     private var adjusting = false
+    // After the selection settles the bar comes back as it was, unless the reader says
+    // otherwise first: a tap that clears the selection, the selection's new place after a drag
+    private val showSettled = Runnable { shownSelection?.let { (params, color) -> selection(params, color) } }
     private var editingNewNote = false
 
     /** onSetSelectionPopup: {rect, annotation} to show, {} to hide. */
     fun selection(params: JSONObject, toolColor: String) {
+        anchor.removeCallbacks(showSettled)
         selectionBar?.dismiss()
         selectionBar = null
         shownSelection = if (params.has("annotation")) params to toolColor else null
@@ -94,16 +98,19 @@ class Popups(
     /**
      * The selection is being changed (true: a handle dragged, a long press extended, a
      * scroll) or has settled (false). Its bar hides meanwhile, as the system's does, and
-     * comes back over the selection as it is then.
+     * comes back over the selection as it is then: the reader answers a finger's lift
+     * itself (it clears the selection on a tap, places the bar after a drag), so the bar
+     * as it was comes back only if the reader says nothing within [SETTLE_WAIT_MS].
      */
     fun selectionAdjusting(now: Boolean) {
         if (now == adjusting) return
         adjusting = now
+        anchor.removeCallbacks(showSettled)
         if (now) {
             selectionBar?.dismiss()
             selectionBar = null
-        } else {
-            shownSelection?.let { (params, color) -> selection(params, color) }
+        } else if (shownSelection != null) {
+            anchor.postDelayed(showSettled, SETTLE_WAIT_MS)
         }
     }
 
@@ -114,6 +121,7 @@ class Popups(
 
     /** True if something was open. */
     fun dismissAll(): Boolean {
+        anchor.removeCallbacks(showSettled)
         val open = selectionBar?.isShowing == true || annotationBar?.isShowing == true
         selectionBar?.dismiss()
         selectionBar = null
@@ -233,5 +241,10 @@ class Popups(
     private companion object {
         /** Room for the reader's PDF selection handles (up to 28 dp drops) under a line. */
         const val HANDLE_CLEARANCE_DP = 28
+        /**
+         * How long the bar waits for the reader after a selection settles: its answer to a
+         * lift comes within a few frames, and a scroll settles in its 250 ms.
+         */
+        const val SETTLE_WAIT_MS = 300L
     }
 }
