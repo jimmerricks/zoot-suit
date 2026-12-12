@@ -64,8 +64,8 @@ Added:
   A removal made here wins over an edit made in Zotero meanwhile.
 
 Changed:
-- Reader: the annotation tools open from the menu ("Annotation tools"), no longer from a
-  button on the bar: highlights, underlines and notes are made with the gestures on the
+- Reader: the annotation tools open from the menu ("Show annotation tools", then "Hide
+  annotation tools"), no longer from a button on the bar: highlights, underlines and notes are made with the gestures on the
   page, and the bar keeps its room for search, annotations and contents.
 - Reader: while searching, the bar holds only the search field and its arrows (the
   other buttons and the menu, and the annotation tools, go until the search closes), and

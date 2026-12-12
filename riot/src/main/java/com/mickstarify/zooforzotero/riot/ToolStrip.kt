@@ -6,7 +6,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 
 /**
- * The annotation tools under the action bar, shown by the menu's Annotation tools: one button
+ * The annotation tools under the action bar, shown by the menu's Show annotation tools: one button
  * per reader tool, the colour, undo and redo. Tapping the active tool puts it down.
  * EPUBs and snapshots only take highlights, underlines and notes.
  */
@@ -32,7 +32,7 @@ class ToolStrip(
     val view: View get() = strip
     val height: Int get() = strip.height
 
-    /** Opened from the menu (Annotation tools); closing it puts the tool down. */
+    /** Opened from the menu (Show/Hide annotation tools); closing it puts the tool down. */
     var open = false
         set(value) {
             field = value

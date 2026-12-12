@@ -692,8 +692,10 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
         menu.findItem(R.id.find_next).isVisible = searching
         menu.findItem(R.id.find_previous).isVisible = searching
         menu.findItem(R.id.contents).apply { isVisible = !searching; isEnabled = (outline?.length() ?: 0) > 0 }
-        menu.findItem(R.id.annotate).isChecked = started && tools.open
-        menu.findItem(R.id.annotate).isVisible = !searching && store != null && !readOnly
+        menu.findItem(R.id.annotate).apply {
+            setTitle(if (started && tools.open) R.string.riot_hide_annotation_tools else R.string.riot_show_annotation_tools)
+            isVisible = !searching && store != null && !readOnly
+        }
         menu.findItem(R.id.appearance).apply { isVisible = !searching; isEnabled = started }
         menu.findItem(R.id.go_to).isVisible = !searching && started && type != DocumentType.SNAPSHOT && (position?.count ?: 0) > 0
         menu.findItem(R.id.annotations).apply { isVisible = !searching; isEnabled = store != null }
