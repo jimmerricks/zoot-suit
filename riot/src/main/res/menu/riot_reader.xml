@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Only Search is on the bar (with its arrows while searching); everything else is in the
+     overflow, the annotation tools first, beside the annotations list. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:id="@+id/annotate"
-        android:showAsAction="never"
-        android:title="@string/riot_show_annotation_tools" />
     <item
         android:id="@+id/search"
         android:actionViewClass="android.widget.SearchView"
         android:icon="@drawable/riot_ic_magnifier"
-        android:showAsAction="ifRoom|collapseActionView"
+        android:showAsAction="always|collapseActionView"
         android:title="@string/riot_search" />
     <item
         android:id="@+id/find_previous"
@@ -23,14 +21,16 @@
         android:title="@string/riot_find_next"
         android:visible="false" />
     <item
+        android:id="@+id/annotate"
+        android:showAsAction="never"
+        android:title="@string/riot_show_annotation_tools" />
+    <item
         android:id="@+id/annotations"
-        android:icon="@drawable/riot_ic_annotation"
-        android:showAsAction="ifRoom"
+        android:showAsAction="never"
         android:title="@string/riot_annotations" />
     <item
         android:id="@+id/contents"
-        android:icon="@drawable/riot_ic_outline"
-        android:showAsAction="ifRoom"
+        android:showAsAction="never"
         android:title="@string/riot_contents" />
     <item
         android:id="@+id/go_to"
