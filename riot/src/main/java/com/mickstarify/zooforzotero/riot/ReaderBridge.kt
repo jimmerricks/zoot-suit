@@ -121,6 +121,13 @@ class ReaderBridge(
     fun addAnnotation(annotation: JSONObject) =
         call("addAnnotation({ annotation: '${b64(annotation.toString())}' })")
 
+    /**
+     * A note for the text selection: on its paragraph (EPUB, snapshot) or over the selected
+     * word (PDF); the selection goes. Comes back as a new note (onSaveAnnotations).
+     */
+    fun addNoteToSelection(color: String) =
+        call("addNoteToSelection({ color: ${JSONObject.quote(color)} })")
+
     /** Drops the text selection (the reader fork's window.clearSelection). */
     fun clearSelection() = call("clearSelection()")
 

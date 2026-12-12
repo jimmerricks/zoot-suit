@@ -7,6 +7,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -17,9 +18,10 @@ import android.widget.Toast
 import org.json.JSONObject
 
 /**
- * The two bars the reader asks for: over a text selection (colours to highlight with,
- * Underline, Copy) and over a selected annotation (colours, Comment, Delete). Placed above
- * the rect the reader gives, else below it.
+ * The bars the reader asks for: over a text selection (colours to highlight with, Note for
+ * a selected word, Underline, Copy), over a selected annotation (colours, Comment, Delete)
+ * and, in a PDF, over a long press away from text (Add note). Placed above the rect the
+ * reader gives, else below it.
  */
 class Popups(
     private val activity: ReaderActivity,
@@ -31,6 +33,7 @@ class Popups(
 ) {
     private var selectionBar: PopupWindow? = null
     private var annotationBar: PopupWindow? = null
+    private var noteBar: PopupWindow? = null
     // The selection's bar as last asked for, and whether the selection is being changed
     // (RiotWebView.onSelectionAdjusting): the bar waits until it settles
     private var shownSelection: Pair<JSONObject, String>? = null
@@ -56,6 +59,17 @@ class Popups(
                     create(annotation, "highlight", hex)
                 })
             }
+            // A sticky note for a selected word: on its paragraph in an EPUB or snapshot,
+            // over the word in a PDF. Once the selection is extended it's about the text,
+            // which a highlight's comment covers
+            if (isWord(annotation.optString("text"))) {
+                actions.addView(textButton(R.string.riot_tool_note) {
+                    bridge.addNoteToSelection(toolColor)
+                    selectionBar?.dismiss()
+                    selectionBar = null
+                    shownSelection = null
+                })
+            }
             actions.addView(textButton(R.string.riot_tool_underline) { create(annotation, "underline", toolColor) })
         }
         actions.addView(textButton(R.string.riot_copy) {
@@ -66,6 +80,30 @@ class Popups(
             selectionBar?.dismiss()
         })
         selectionBar = show(bar, rect)
+    }
+
+    /**
+     * onSetNotePopup: a long press on a PDF page away from text, {rect, annotation} with the
+     * note the reader would place there. Add note places it (in the tool's colour), and its
+     * editor opens as for any new note; a touch anywhere else lets the offer go.
+     */
+    fun note(params: JSONObject, toolColor: String) {
+        dismissNote()
+        if (readOnly) return
+        val prepared = params.optJSONObject("annotation") ?: return
+        val rect = activity.screenRect(params.optJSONArray("rect")) ?: return
+        anchor.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        val (bar, _, actions) = bar()
+        actions.addView(textButton(R.string.riot_add_note) {
+            dismissNote()
+            bridge.addAnnotation(JSONObject(prepared.toString()).put("color", toolColor))
+        })
+        noteBar = show(bar, rect, dismissOnOutsideTouch = true)
+    }
+
+    fun dismissNote() {
+        noteBar?.dismiss()
+        noteBar = null
     }
 
     /** onSetAnnotationPopup: {rect, annotation} to show, nothing to hide. */
@@ -122,11 +160,12 @@ class Popups(
     /** True if something was open. */
     fun dismissAll(): Boolean {
         anchor.removeCallbacks(showSettled)
-        val open = selectionBar?.isShowing == true || annotationBar?.isShowing == true
+        val open = selectionBar?.isShowing == true || annotationBar?.isShowing == true || noteBar?.isShowing == true
         selectionBar?.dismiss()
         selectionBar = null
         shownSelection = null
         dismissAnnotation()
+        dismissNote()
         return open
     }
 
@@ -210,7 +249,11 @@ class Popups(
             setOnClickListener { onClick() }
         }
 
-    private fun show(content: ViewGroup, rect: android.graphics.Rect): PopupWindow {
+    /**
+     * [dismissOnOutsideTouch]: a bar the reader never takes back itself goes at the next
+     * touch elsewhere, which still reaches the page (the bar isn't focusable).
+     */
+    private fun show(content: ViewGroup, rect: android.graphics.Rect, dismissOnOutsideTouch: Boolean = false): PopupWindow {
         content.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         val w = content.measuredWidth
         val h = content.measuredHeight
@@ -230,7 +273,7 @@ class Popups(
         }
         return PopupWindow(content, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, false).apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            isOutsideTouchable = false
+            isOutsideTouchable = dismissOnOutsideTouch
             elevation = dp(6).toFloat()
             showAtLocation(anchor, Gravity.NO_GRAVITY, x, y)
         }
@@ -239,6 +282,9 @@ class Popups(
     private fun dp(v: Int) = (v * activity.resources.displayMetrics.density).toInt()
 
     private companion object {
+        /** One word, no spaces: a selection just made by a long press, not yet extended. */
+        fun isWord(text: String) = text.isNotBlank() && text.trim().none { it.isWhitespace() }
+
         /** Room for the reader's PDF selection handles (up to 28 dp drops) under a line. */
         const val HANDLE_CLEARANCE_DP = 28
         /**

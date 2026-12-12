@@ -3,6 +3,13 @@
 ## Unreleased
 
 Added:
+- Reader: sticky notes without the note tool. On a PDF, a long press on the page away
+  from text offers "Add note" there (a PDF note belongs to its spot on the page, and can
+  be moved). With one word selected, by a long press, the colours bar has a Note button
+  too: in an EPUB or web snapshot it adds a note to the whole paragraph, in a PDF a note
+  over the word. Once the selection is extended the button goes: a comment on a
+  highlight is for the text itself. The note's editor opens at once; leaving it empty
+  takes the note away again.
 - Downloads of attachments run under a notification with their progress and Stop, so
   they go on while the app is away (as a foreground service, as Android expects of
   long work). Android 13 and later ask once, as downloads first start, whether the app
@@ -125,6 +132,9 @@ Changed:
   at 16 megapixels on devices with less than 4 GB of memory.
 
 Fixed:
+- Reader: a note in a web snapshot (and sometimes an EPUB) could attach itself to some
+  part of a paragraph, a link or a piece of styled text, so its marker turned up in odd
+  places. It now goes on the paragraph (or heading, list item, caption) as a whole.
 - Reader: the colours bar over a text selection flickered back up for a moment when a
   tap cleared the selection (EPUBs and snapshots), and in EPUBs and snapshots it stayed
   where it was while the page scrolled. It now hides while the page scrolls and comes

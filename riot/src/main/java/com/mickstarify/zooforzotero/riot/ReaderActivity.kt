@@ -449,6 +449,7 @@ open class ReaderActivity : Activity(), ReaderBridge.Listener {
             }
             "onSetSelectionPopup" -> popups?.selection(params, tools.color)
             "onSetAnnotationPopup" -> popups?.annotation(params)
+            "onSetNotePopup" -> popups?.note(params, tools.color)
             "onSelectAnnotations" -> if (params.optJSONArray("ids")?.length() == 0) popups?.dismissAnnotation()
             "onOpenLink" -> openLink(params.optString("url"))
             "onFindResult" -> showFindResult(params)
