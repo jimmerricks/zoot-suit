@@ -3,13 +3,15 @@
 ## Unreleased
 
 Added:
-- Reader: sticky notes without the note tool. On a PDF, a long press on the page away
-  from text offers "Add note" there (a PDF note belongs to its spot on the page, and can
-  be moved). With one word selected, by a long press, the colours bar has a Note button
-  too: in an EPUB or web snapshot it adds a note to the whole paragraph, in a PDF a note
-  over the word. Once the selection is extended the button goes: a comment on a
-  highlight is for the text itself. The note's editor opens at once; leaving it empty
-  takes the note away again.
+- Reader: sticky notes, text and drawings without picking a tool first. On a PDF, a long
+  press on the page away from text offers Note, Text and Draw there: a note at that spot
+  (a PDF note belongs to its spot on the page, and can be moved), a text box there with
+  the keyboard up, or the pen in hand. With one word selected, by a long press, the
+  colours bar has a Note button too: in an EPUB or web snapshot it adds a note to the
+  whole paragraph, in a PDF a note over the word. Once the selection is extended the
+  button goes: a comment on a highlight is for the text itself. The note's editor opens
+  at once; leaving it empty takes the note away again. A selected note's bar says Edit
+  (a highlight's says Comment).
 - Downloads of attachments run under a notification with their progress and Stop, so
   they go on while the app is away (as a foreground service, as Android expects of
   long work). Android 13 and later ask once, as downloads first start, whether the app
@@ -64,9 +66,11 @@ Added:
   A removal made here wins over an edit made in Zotero meanwhile.
 
 Changed:
-- Reader: the annotation tools open from the menu ("Show annotation tools", then "Hide
-  annotation tools"), no longer from a button on the bar: highlights, underlines and notes are made with the gestures on the
-  page, and the bar keeps its room for search, annotations and contents.
+- Reader: the bar holds only Search. The annotation tools ("Show annotation tools", then
+  "Hide annotation tools"), Annotations and Contents are in the menu: highlights,
+  underlines and notes are made with the gestures on the page.
+- Reader: Back clears a text selection along with its colours bar, as in other Android
+  apps.
 - Reader: while searching, the bar holds only the search field and its arrows (the
   other buttons and the menu, and the annotation tools, go until the search closes), and
   a result is shown clear of the bars: in a PDF it is centred between them, and a page
@@ -132,6 +136,11 @@ Changed:
   at 16 megapixels on devices with less than 4 GB of memory.
 
 Fixed:
+- Reader: the colours bar over a text selection flickered while selecting, most on
+  slower devices: after a finger lifted it could come back where it was and then jump
+  to the selection's new place. The reader alone now says when it shows, and a bar
+  that only moves is moved, not drawn again.
+- The sync button could stay on the toolbar, turning, while items were selected.
 - Reader: a note in a web snapshot (and sometimes an EPUB) could attach itself to some
   part of a paragraph, a link or a piece of styled text, so its marker turned up in odd
   places. It now goes on the paragraph (or heading, list item, caption) as a whole.
