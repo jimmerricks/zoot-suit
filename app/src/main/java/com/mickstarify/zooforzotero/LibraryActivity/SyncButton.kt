@@ -104,8 +104,12 @@ class SyncButton(
         redraw()
     }
 
-    // the menu item the icon is in, from the last prepare
+    // the menu item the icon is in, from the last prepare; null while the menu shown has
+    // no sync button (selection mode: detach)
     private var item: MenuItem? = null
+    // whether a menu has been prepared since the button was let go of: a state change
+    // then waits for the next prepare instead of rebuilding a menu that has no button
+    private var detached = false
 
     /**
      * Puts the icon for the present state in place. In the menu item it is in, not by
@@ -113,12 +117,28 @@ class SyncButton(
      * search field while it was being typed in, and other menus open meanwhile.
      */
     private fun redraw() {
+        if (detached) return
         item?.let { prepare(it) } ?: activity.invalidateOptionsMenu()
+    }
+
+    /**
+     * The menu shown has no sync button (selection mode). Its icon goes with the old menu,
+     * but a turning icon (a sync, bulk downloads) would still be drawn where it was: a view
+     * removed mid-animation is drawn by its parent until the animation ends, and this one
+     * never ends. So it is stopped here, and the button keeps its state for the next
+     * [prepare] without touching the menu meanwhile.
+     */
+    fun detach() {
+        icon?.clearAnimation()
+        icon = null
+        item = null
+        detached = true
     }
 
     /** Puts the icon for the present state into the menu's [item] (onPrepareOptionsMenu). */
     fun prepare(item: MenuItem) {
         this.item = item
+        detached = false
         val turning = busyLabel != null
         val pulled = pull?.takeIf { !turning }
         item.title = busyLabel ?: activity.getString(R.string.sync)

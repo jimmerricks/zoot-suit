@@ -491,8 +491,9 @@ class LibraryActivity : AppCompatActivity(),
         // the actions need something selected; choosing (select all, invert) stays
         menu.setGroupVisible(R.id.selection_edits, viewModel.canEditItems() && !selectedNone)
         menu.setGroupVisible(R.id.selection_files, !selectedNone)
-        // the sync button, at any width and always first, so it never moves
-        menu.findItem(R.id.sync)?.let { syncButton.prepare(it) }
+        // the sync button, at any width and always first, so it never moves; none while
+        // selecting (the selection's own actions have the toolbar)
+        menu.findItem(R.id.sync)?.let { syncButton.prepare(it) } ?: syncButton.detach()
         // Android caps the toolbar's buttons by its width, and the sync icon takes a place:
         // search (and filter, from 600dp wide) keep theirs beside it rather than move to the
         // menu. Narrower, filter and sort are in the menu always, so they don't move.
