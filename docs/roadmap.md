@@ -13,13 +13,12 @@ larger work behind them.
   filter, sort and sync have been checked on an Android 16 emulator; predictive Back,
   edge-to-edge display, rotation, the item view and attachments still need a
   systematic pass. Android 15 is untested.
-- **The item view as a screen.** An item opens in a dialog that builds each attachment,
-  note and tag as a fragment of its own and builds them all again at any change. As a
-  full screen (toolbar with the item's title and its actions, Back to the list) it would
-  be what Android apps show for an item, would have room for editing fields, and its
-  rows would be one list. On a tablet it is the right half of the next item.
+- **Editing an item's fields.** The item screen has room for it: a tap on a field could
+  edit it in place, recorded as the tags are (the edit kind exists; conflicts would need
+  a way to choose).
 - **Tablet layouts.** There are no layouts for large screens yet: the sidebar overlays
-  the list, and a wide screen could show the list and an item side by side.
+  the list, and a wide screen could show the list and the item screen side by side (the
+  item screen is a fragment over the list, so it can move into a second pane).
 - **Tested on a real device.** So far the app is tested on emulators (Android 7.0, 14
   and 16).
 

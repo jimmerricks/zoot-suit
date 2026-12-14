@@ -3,6 +3,9 @@
 ## Unreleased
 
 Added:
+- Settings → Appearance → Item screen: which sections an item's screen shows, and in
+  what order. Tick a section to show it, drag it by its handle to move it; Default puts
+  the usual order back.
 - Reader: sticky notes, text and drawings without picking a tool first. On a PDF, a long
   press on the page away from text offers Note, Text and Draw there: a note at that spot
   (a PDF note belongs to its spot on the page, and can be moved), a text box there with
@@ -66,9 +69,18 @@ Added:
   A removal made here wins over an edit made in Zotero meanwhile.
 
 Changed:
+- An item opens as a screen of its own instead of a dialog, as Android apps show an
+  item: the type in the toolbar, Up or Back to return to the list just as it was (same
+  place, search and filter). The title comes first, whole, then Information, the
+  abstract (four lines; tap for the rest), attachments, notes, tags as chips (coloured
+  and emoji tags first) and when it was added and modified, with its key. Under 600dp
+  wide a field's name sits above its value, so long values have the width; wider, side
+  by side, in a column at most 640dp wide.
+- An item's edits are in the toolbar's menu, the same as for selected items: Manage
+  attachments, Add and remove tags, Change collections (new for a single item) and Add
+  note. The item's own Add tag dialog and the ✕ beside each tag are gone.
 - Messages at the foot of the library: one that answers what you just did (Undo after
-  removing a tag or trashing a note, Download again) shows at once, over the item dialog
-  if that's open; one from work in the background (a sync's result, downloads done)
+  trashing a note, Download again) shows at once, on the list or the item screen; one from work in the background (a sync's result, downloads done)
   waits until no dialog or menu is open, and is dropped if it waited more than a few
   seconds. They sit higher, clear of the screen's bottom edge.
 - Reader: the bar holds only Search. The annotation tools ("Show annotation tools", then
@@ -100,15 +112,12 @@ Changed:
   newer version", "Download again") run in the background with bulk downloads: the
   sync icon turns, and the end is said when they're done. Only a file being opened
   waits in a dialog, which now shows how far it is and its size.
-- Messages are snackbars at the foot of the screen (over the item view while it's
-  open, above its Close), not toasts. Removing a tag in the item view offers Undo;
-  removing a file from the device offers Download again. "Already up to date." and
+- Messages are snackbars at the foot of the screen, not toasts. Removing a file from the device offers Download again. "Already up to date." and
   "Note saved." are no longer said: the screen shows it.
 - Back at the library's first place leaves the app at once (Android's own Back),
   instead of "Press Back again to exit".
 - Every question and message has its buttons where the other dialogs do (Cancel, OK or
-  Close at the left, the answer at the right), the item view's Close and the reader's
-  questions (open a link, go to page, a PDF's password) included.
+  Close at the left, the answer at the right), the reader's questions (open a link, go to page, a PDF's password) included.
 - When no app opens an attachment, the app says so instead of offering to install a PDF
   reader whatever the file is.
 - Dialog buttons: Cancel or Close is at the left now, as in most apps. On one line the
