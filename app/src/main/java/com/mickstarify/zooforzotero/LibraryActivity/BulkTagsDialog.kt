@@ -26,7 +26,8 @@ import com.mickstarify.zooforzotero.common.themeColor
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEdits
 
 /**
- * "Add and remove tags" for the items selected in the list: one screen for both. It lists
+ * "Add and remove tags" for the items selected in the list, or the item open on the item
+ * screen: one screen for both. It lists
  * the tags on the items, each with a three-state box (on all of them, some, none), the
  * library's coloured tags first as in Zotero. Tapping a tag puts it on all of the items,
  * then takes it off all of them, then leaves it as it was. The field finds a tag of the

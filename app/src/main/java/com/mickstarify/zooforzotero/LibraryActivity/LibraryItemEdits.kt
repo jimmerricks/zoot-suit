@@ -7,6 +7,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
 import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationUploader
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
+import com.mickstarify.zooforzotero.ZoteroStorage.Database.ItemTag
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEdit
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditKind
@@ -133,7 +134,8 @@ class LibraryItemEdits(
 
     /**
      * Records [edits] for the items [keys] reads (off the main thread), with [progress]
-     * showing meanwhile; then says [message] of what each edit changed, and redraws.
+     * showing meanwhile; then says [message] of what each edit changed, and redraws: the
+     * lists, and the open item if it was among those changed.
      */
     private fun recordInBulk(
         edits: List<ItemEdit>,
@@ -153,12 +155,35 @@ class LibraryItemEdits(
                 val collections = edits.any {
                     it.kind == ItemEditKind.ADD_TO_COLLECTION || it.kind == ItemEditKind.REMOVE_FROM_COLLECTION
                 }
-                refreshPendingEdits { ui.showEditedItems(collectionsChanged = collections) }
+                val open = selectedItem()?.takeIf { item -> changed.values.any { item.itemKey in it } }
+                refreshPendingEdits {
+                    ui.showEditedItems(collectionsChanged = collections)
+                    open?.let { reloadTagsAndCollections(it) }
+                }
             }, { e ->
                 ui.hideLoadingAlertDialog()
                 Log.e("zotero", "recording ${edits.size} edits in bulk failed: $e")
                 ui.createErrorAlert("Couldn't make the change", "Nothing was changed.\n\nDetails: ${e.message ?: e}") {}
             })
+    }
+
+    /**
+     * Reads [item]'s tags and collections again from the database, which a bulk edit
+     * changes without touching the item in memory, and redraws the open item with them.
+     */
+    private fun reloadTagsAndCollections(item: Item) {
+        val key = item.itemKey
+        Single.fromCallable {
+            zoteroDatabase.tagCountsOf(listOf(key)).map { it.first } to
+                    zoteroDatabase.collectionCountsOf(listOf(key)).keys.toList()
+        }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ (tags, collections) ->
+                item.tags = tags.map { ItemTag(key, it) }
+                item.collections = collections
+                ui.refreshItemView()
+            }, { e -> Log.e("zotero", "reading $key's tags and collections again failed: $e") })
     }
 
     private fun items(n: Int) = if (n == 1) "1 item" else "%,d items".format(n)

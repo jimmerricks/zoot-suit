@@ -346,36 +346,10 @@ class LibraryActivity : AppCompatActivity(),
         }
 
         when (item.itemId) {
-            R.id.selection_tags -> viewModel.loadSelectedTags { tags ->
-                if (isFinishing || isDestroyed) return@loadSelectedTags
-                val count = libraryListViewModel.getSelection().value!!.size
-                val libraryTags = BulkTagsDialog(this, count, DialogText.Scope.SELECTED, tags, viewModel.currentTagColors()) { add, remove ->
-                    viewModel.editSelectedTags(add, remove)
-                }.show()
-                viewModel.loadTags { all -> libraryTags(all.map { it.first }) }
-            }
-            R.id.selection_collections -> {
-                val collections = viewModel.collectionsForPicker()
-                if (collections.isEmpty()) {
-                    SelectionDialogs(this).noCollections()
-                } else viewModel.loadSelectedCollections { topLevel, counts ->
-                    if (isFinishing || isDestroyed) return@loadSelectedCollections
-                    if (topLevel == 0) {
-                        notify("Attachments and notes can't be in collections: they go with their parent.")
-                        return@loadSelectedCollections
-                    }
-                    BulkCollectionsDialog(this, topLevel, DialogText.Scope.SELECTED, collections, counts, viewModel.currentCollection()?.first) { add, remove ->
-                        viewModel.editSelectedCollections(add, remove)
-                    }.show()
-                }
-            }
-            R.id.selection_attachments -> viewModel.countSelectedAttachments { counts ->
-                showManageAttachments(libraryListViewModel.getSelection().value!!.size, DialogText.Scope.SELECTED, counts)
-            }
-            R.id.manage_attachments -> {
-                val count = viewModel.listedKeys().size
-                viewModel.countListedAttachments { counts -> showManageAttachments(count, DialogText.Scope.LISTED, counts) }
-            }
+            R.id.selection_tags -> showTagEditor(viewModel.selectedKeys(), DialogText.Scope.SELECTED)
+            R.id.selection_collections -> showCollectionEditor(viewModel.selectedKeys(), DialogText.Scope.SELECTED)
+            R.id.selection_attachments -> showManageAttachments(viewModel.selectedKeys(), DialogText.Scope.SELECTED)
+            R.id.manage_attachments -> showManageAttachments(viewModel.listedKeys(), DialogText.Scope.LISTED)
             R.id.select_all -> libraryListViewModel.changeSelection { selectAll(it) }
             R.id.invert_selection -> libraryListViewModel.changeSelection { invert(it) }
             R.id.end_selection -> afterMenuCloses { libraryListViewModel.changeSelection { end() } }
@@ -446,13 +420,43 @@ class LibraryActivity : AppCompatActivity(),
 
     private var manageAttachmentsDialog: ManageAttachmentsDialog? = null
 
-    /** "Manage attachments" for [count] items of [scope]: the selection, the whole list or the open item. */
-    private fun showManageAttachments(count: Int, scope: DialogText.Scope, counts: Map<AttachmentKind, AttachmentCounts>) {
-        if (isFinishing || isDestroyed) return
-        manageAttachmentsDialog = ManageAttachmentsDialog(this, count, scope, counts,
-            onDownload = { viewModel.downloadAttachments(it) },
-            onRemove = { files -> confirmRemoveFiles(files) },
-        ).apply { show() }
+    // The edit dialogs, the same for the selection, the whole list and the open item: each
+    // acts on the items [keys], which [scope] names in its lead line
+
+    /** "Manage attachments": the items' files, downloaded or removed by kind. */
+    private fun showManageAttachments(keys: List<String>, scope: DialogText.Scope) =
+        viewModel.countAttachments(keys) { counts ->
+            if (isFinishing || isDestroyed) return@countAttachments
+            manageAttachmentsDialog = ManageAttachmentsDialog(this, keys.size, scope, counts,
+                onDownload = { viewModel.downloadAttachments(it) },
+                onRemove = { files -> confirmRemoveFiles(files) },
+            ).apply { show() }
+        }
+
+    /** "Add and remove tags"; the library's tags reach its field once read. */
+    private fun showTagEditor(keys: List<String>, scope: DialogText.Scope) =
+        viewModel.loadTagsOf(keys) { tags ->
+            if (isFinishing || isDestroyed) return@loadTagsOf
+            val libraryTags = BulkTagsDialog(this, keys.size, scope, tags, viewModel.currentTagColors()) { add, remove ->
+                viewModel.editTags(keys, add, remove)
+            }.show()
+            viewModel.loadTags { all -> libraryTags(all.map { it.first }) }
+        }
+
+    /** "Change collections", for the top-level items among [keys]. */
+    private fun showCollectionEditor(keys: List<String>, scope: DialogText.Scope) {
+        val collections = viewModel.collectionsForPicker()
+        if (collections.isEmpty()) return SelectionDialogs(this).noCollections()
+        viewModel.loadCollectionsOf(keys) { topLevel, counts ->
+            if (isFinishing || isDestroyed) return@loadCollectionsOf
+            if (topLevel == 0) {
+                notify("Attachments and notes can't be in collections: they go with their parent.")
+                return@loadCollectionsOf
+            }
+            BulkCollectionsDialog(this, topLevel, scope, collections, counts, viewModel.currentCollection()?.first) { add, remove ->
+                viewModel.editCollections(keys, add, remove)
+            }.show()
+        }
     }
 
     /** Removes [files] from this device after asking, saying which have edits not uploaded. */

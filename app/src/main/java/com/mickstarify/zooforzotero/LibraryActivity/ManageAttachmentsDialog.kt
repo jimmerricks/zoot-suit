@@ -18,8 +18,8 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.AttachmentCounts
 import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.AttachmentKind
 
 /**
- * "Manage attachments" for the items selected in the list, or (from the main menu) all the
- * items the list shows: their stored files by kind
+ * "Manage attachments" for the items selected in the list, (from the main menu) all the
+ * items the list shows, or the item open on the item screen: their stored files by kind
  * (PDFs, HTML snapshots, others), each with how many are on this device, ticked to be
  * acted on; Download fetches the ticked kinds' missing files in the background, Remove
  * takes their copies off this device (after asking). Both are full-width buttons under

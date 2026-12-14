@@ -27,7 +27,8 @@ import com.mickstarify.zooforzotero.common.DialogText
 import com.mickstarify.zooforzotero.common.themeColor
 
 /**
- * "Change collections" for the items selected in the list: adding them to collections and
+ * "Change collections" for the items selected in the list, or the item open on the item
+ * screen: adding them to collections and
  * taking them out, on one screen, as "Add and remove tags" does for tags. It lists the
  * library's collections as a tree, each with a three-state box (all of the items in it,
  * some, none); tapping one puts all of them in it, then takes all of them out, then leaves

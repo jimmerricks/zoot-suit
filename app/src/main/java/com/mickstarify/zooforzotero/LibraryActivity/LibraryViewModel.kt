@@ -254,15 +254,12 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     fun stopDownloads() = AttachmentDownloads.stop(context)
 
-    fun countSelectedAttachments(onResult: (Map<AttachmentKind, AttachmentCounts>) -> Unit) =
-        parts.attachments.countAttachments(selectedKeys(), onResult)
+    /** The stored files of the items [keys] by kind (Manage attachments), on the main thread. */
+    fun countAttachments(keys: List<String>, onResult: (Map<AttachmentKind, AttachmentCounts>) -> Unit) =
+        parts.attachments.countAttachments(keys, onResult)
 
     /** The keys of the items the list shows (its place, search and filter), in order. */
     fun listedKeys(): List<String> = libraryListViewModel.getItems().value?.rows?.keys ?: emptyList()
-
-    /** The attachments of all the items the list shows, as [countSelectedAttachments] counts the selection's. */
-    fun countListedAttachments(onResult: (Map<AttachmentKind, AttachmentCounts>) -> Unit) =
-        parts.attachments.countAttachments(listedKeys(), onResult)
 
     fun downloadAttachments(attachments: List<Item>) = parts.attachments.downloadAttachments(attachments)
 
@@ -429,9 +426,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** The items selected in the list, in the order chosen. */
-    private fun selectedKeys() = libraryListViewModel.getSelection().value!!.keys()
+    fun selectedKeys() = libraryListViewModel.getSelection().value!!.keys()
 
-    fun editSelectedTags(add: List<String>, remove: List<String>) = parts.edits.editTags(selectedKeys(), add, remove)
+    /** Puts the tags [add] on the items [keys] and takes [remove] off them. */
+    fun editTags(keys: List<String>, add: List<String>, remove: List<String>) = parts.edits.editTags(keys, add, remove)
 
     /** The open collection's key and name, or null if the list isn't a collection. */
     fun currentCollection(): Pair<String, String>? {
@@ -443,16 +441,17 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     /** The open library's collections, parents before children, with their depth. */
     fun collectionsForPicker(): List<Pair<Collection, Int>> = CollectionTree(library.collections).flattened()
 
-    /** Puts the selected items in the collections [add] and takes them out of [remove] (keys). */
-    fun editSelectedCollections(add: List<String>, remove: List<String>) =
-        parts.edits.editCollections(selectedKeys(), add, remove, library.collections.associate { it.key to it.name })
+    /** Puts the items [keys] in the collections [add] and takes them out of [remove] (collection keys). */
+    fun editCollections(keys: List<String>, add: List<String>, remove: List<String>) =
+        parts.edits.editCollections(keys, add, remove, library.collections.associate { it.key to it.name })
 
-    /** The collections the selected (top-level) items are in, each with how many, and how many there are. */
-    fun loadSelectedCollections(onResult: (topLevel: Int, counts: Map<String, Int>) -> Unit) =
-        parts.edits.collectionsOf(selectedKeys(), onResult)
+    /** The collections the (top-level) items among [keys] are in, each with how many, and how many there are. */
+    fun loadCollectionsOf(keys: List<String>, onResult: (topLevel: Int, counts: Map<String, Int>) -> Unit) =
+        parts.edits.collectionsOf(keys, onResult)
 
-    fun loadSelectedTags(onResult: (List<Pair<String, Int>>) -> Unit) =
-        parts.edits.tagsOf(selectedKeys(), onResult)
+    /** The tags on the items [keys], each with how many of them carry it. */
+    fun loadTagsOf(keys: List<String>, onResult: (List<Pair<String, Int>>) -> Unit) =
+        parts.edits.tagsOf(keys, onResult)
 
     override fun refreshItemView() {
         // not closed and opened again: that blinked and lost the dialog's scroll
