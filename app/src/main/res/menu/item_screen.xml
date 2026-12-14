@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The toolbar on the item screen: its edits, the same as the selection's (and in the same
+     order), for this one item, then Add note. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- the files on this device: in groups too, so before the My Library-only edits -->
+    <group android:id="@+id/item_files">
+        <item
+            android:id="@+id/item_attachments"
+            android:title="@string/manage_attachments"
+            app:showAsAction="never" />
+    </group>
+
+    <!-- My Library only: edits in groups aren't uploaded -->
+    <group android:id="@+id/item_edits">
+        <item
+            android:id="@+id/item_tags"
+            android:title="@string/add_and_remove_tags"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/item_collections"
+            android:title="@string/change_collections"
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/item_add_note"
+            android:title="@string/add_note"
+            app:showAsAction="never" />
+    </group>
+</menu>

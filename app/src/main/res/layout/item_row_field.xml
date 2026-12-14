@@ -1,28 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One field of an item (also each creator), as in Zotero's info pane: its name in a
-     fixed-width column, the value selectable beside it. Web and email addresses are links;
-     numbers aren't ("all" made pages, years and ISBNs into phone numbers). -->
+<!-- One field of an item (also each creator) on a narrow screen: its name above the value,
+     so the value has the whole width (beside it, a phone left a long title or abstract a
+     narrow column). From 600dp wide, side by side: layout-w600dp. Web and email addresses
+     are links; numbers aren't ("all" made pages, years and ISBNs into phone numbers). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="32dp"
-    android:orientation="horizontal"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
     android:paddingTop="4dp"
+    android:paddingEnd="16dp"
     android:paddingBottom="4dp">
 
     <TextView
         android:id="@+id/textView_label"
-        android:layout_width="112dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingEnd="12dp"
-        android:textAppearance="@style/TextAppearance.AppCompat.Body1"
-        android:textColor="?android:attr/textColorSecondary" />
+        android:textAppearance="@style/TextAppearance.AppCompat.Caption" />
 
     <TextView
         android:id="@+id/textView_item_info"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
         android:autoLink="web|email"
         android:textAppearance="@style/TextAppearance.AppCompat.Body1"
         android:textIsSelectable="true" />

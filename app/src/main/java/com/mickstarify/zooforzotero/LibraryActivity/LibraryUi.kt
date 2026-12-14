@@ -14,15 +14,15 @@ interface LibraryUi {
     // messages
     /**
      * A short message (a snackbar) answering what the user just did, with [action] as its
-     * button if given (Undo, Download again): shown at once where they are, over the item
-     * dialog if it's open. For what the user should know but needn't answer: questions and
+     * button if given (Undo, Download again): shown at once, on the list or the item screen.
+     * For what the user should know but needn't answer: questions and
      * failures that need reading are dialogs (confirm, createErrorAlert).
      */
     fun notify(message: String, action: NoticeAction? = null)
 
     /**
      * A short message from work in the background (a sync's result, downloads done): shown
-     * only over the library itself, never over a dialog; it waits for one to close, and
+     * only over the screen itself, never over a dialog; it waits for one to close, and
      * goes if it's no longer news by then.
      */
     fun report(message: String)
@@ -55,9 +55,9 @@ interface LibraryUi {
     fun receiveCollections(collections: List<Collection>)
     fun setCollection(collectionName: String)
     fun redisplayItems()
-    /** The open item's dialog draws its item again, in place (a note added or deleted). */
+    /** The item screen draws its item again, in place (a note added or deleted). */
     fun refreshItemView()
-    /** [item] changed on this device (a tag edit): redraws its dialog and lists that depend on it. */
+    /** [item] changed on this device (a note added): redraws the item screen and lists that depend on it. */
     fun showEditedItem(item: Item)
     /**
      * Items changed on this device in bulk (a tag on the selection): redraws lists that

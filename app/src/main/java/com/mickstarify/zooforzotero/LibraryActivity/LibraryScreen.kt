@@ -17,8 +17,6 @@ interface LibraryScreen {
     fun showAttachmentUploadProgress(attachment: Item, position: Int, total: Int)
     fun hideAttachmentUploadProgress()
     fun showAttachmentStates(onDevice: Set<String>, edited: Set<String>)
-    fun showItemDialog()
-    fun closeItemView()
     fun showNote(note: Note)
     fun startActivity(intent: Intent)
     fun finish()

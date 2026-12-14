@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An attachment in the item dialog: icon, file name, and below it the state on this
-     device when there is one (downloaded, edited here, ...). -->
+<!-- An attachment on the item screen: icon, file name, and below it the state on this
+     device when there is one (downloaded, edited here, ...). Tap opens, long press the
+     attachment menu (ItemAdapter.bindAttachment). -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -10,8 +11,9 @@
     android:background="?android:attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
-    android:minHeight="36dp"
-    tools:context=".LibraryActivity.ItemView.ItemAttachmentEntry">
+    android:minHeight="48dp"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp">
 
     <ImageView
         android:id="@+id/imageView_attachment_icon"
@@ -28,7 +30,6 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:layout_marginTop="6dp"
-        android:text="@string/hello_blank_fragment"
         android:textAppearance="@style/TextAppearance.AppCompat.Subhead"
         app:layout_constraintBottom_toTopOf="@+id/textView_attachment_state"
         app:layout_constraintEnd_toEndOf="parent"

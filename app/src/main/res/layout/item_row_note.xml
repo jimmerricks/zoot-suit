@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- A note on the item screen: its first line. Tap shows it, long press its menu. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto"
         xmlns:tools="http://schemas.android.com/tools"
@@ -8,16 +9,17 @@
         android:background="?android:attr/selectableItemBackground"
         android:clickable="true"
         android:focusable="true"
-        tools:context=".LibraryActivity.ItemView.ItemNoteEntry">
+        android:minHeight="48dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
 
     <ImageView
             android:id="@+id/imageView_note_icon"
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="6dp"
-            android:layout_weight="1"
+            android:importantForAccessibility="no"
             android:src="@drawable/note_24dp"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
@@ -30,7 +32,6 @@
             android:autoText="false"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="@string/hello_blank_fragment"
             android:textAppearance="@style/TextAppearance.AppCompat.Subhead"
             app:layout_constraintBottom_toBottomOf="@+id/imageView_note_icon"
             app:layout_constraintEnd_toEndOf="parent"

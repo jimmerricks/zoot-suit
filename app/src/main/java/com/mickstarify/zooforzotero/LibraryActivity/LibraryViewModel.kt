@@ -48,6 +48,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     /** The running sync, or the last one (running false); null before any. */
     val syncStatus = MutableLiveData<SyncStatus?>()
     val screen = MutableLiveData<AvailableScreens>()
+    /** The item screen is open, over the list, on the item last tapped (LibraryListViewModel.getOnItemClicked). */
+    val itemOpen = MutableLiveData(false)
 
     private fun showScreen(next: AvailableScreens) {
         if (screen.value != next) screen.value = next
@@ -392,12 +394,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         } else {
             library.db.completeItem(item)
             selectedItem = item
-            commands.send { it.showItemDialog() }
+            itemOpen.value = true
             parts.sync.fetchChildrenWhileSyncing(item)
         }
     }
-
-    fun editTag(item: Item, tag: String, add: Boolean) = parts.edits.editTag(item, tag, add)
 
     fun addNote(item: Item, text: String) = parts.edits.addNote(item, text)
 
@@ -452,6 +452,12 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     /** The tags on the items [keys], each with how many of them carry it. */
     fun loadTagsOf(keys: List<String>, onResult: (List<Pair<String, Int>>) -> Unit) =
         parts.edits.tagsOf(keys, onResult)
+
+    /** Back to the list from the item screen. */
+    fun closeItem() {
+        selectedItem = null
+        itemOpen.value = false
+    }
 
     override fun refreshItemView() {
         // not closed and opened again: that blinked and lost the dialog's scroll

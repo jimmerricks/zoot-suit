@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The item's tags as chips (ItemAdapter.bindTags); changed with the menu's Add and
+     remove tags, so the chips themselves don't act. -->
+<com.google.android.material.chip.ChipGroup xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/chipGroup_item_tags"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp" />

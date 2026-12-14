@@ -18,6 +18,16 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- The item screen (LibraryActivity.showItem): over the list, which is hidden meanwhile -->
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/item_container"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <!-- Where the library's messages sit, clear of the screen's foot: its bottom margin is
          set as one shows (LibraryActivity.raisedAnchor) -->
     <View

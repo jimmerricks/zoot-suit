@@ -1,7 +1,6 @@
 package com.mickstarify.zooforzotero.LibraryActivity
 
 import android.Manifest
-import android.app.Dialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -48,9 +47,13 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.mickstarify.zooforzotero.LibraryActivity.Fragments.LibraryListFragment
 import com.mickstarify.zooforzotero.LibraryActivity.Fragments.LibraryLoadingScreen
-import com.mickstarify.zooforzotero.LibraryActivity.ItemView.ItemAttachmentEntry
-import com.mickstarify.zooforzotero.LibraryActivity.ItemView.ItemViewFragment
+import com.mickstarify.zooforzotero.LibraryActivity.ItemView.ItemFieldLabel
+import com.mickstarify.zooforzotero.LibraryActivity.ItemView.ItemFragment
+import com.mickstarify.zooforzotero.LibraryActivity.ItemView.ItemSection
+import com.mickstarify.zooforzotero.LibraryActivity.Notes.EditNoteDialog
+import com.mickstarify.zooforzotero.LibraryActivity.Notes.NoteInteractionListener
 import com.mickstarify.zooforzotero.LibraryActivity.Notes.NoteView
+import com.mickstarify.zooforzotero.LibraryActivity.Notes.onEditNoteChangeListener
 import com.mickstarify.zooforzotero.LibraryActivity.Notes.editNoteAsText
 import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.AttachmentStates
 import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.LibraryListViewModel
@@ -72,12 +75,11 @@ private const val TAG = "LibraryActivity"
 @AndroidEntryPoint
 class LibraryActivity : AppCompatActivity(),
     SidebarAdapter.Listener,
-    ItemViewFragment.OnItemFragmentInteractionListener, // and its notes' NoteInteractionListener
-    ItemAttachmentEntry.OnAttachmentFragmentInteractionListener,
+    ItemFragment.Host,
+    NoteInteractionListener, // a note's dialog (NoteView)
     LibraryScreen {
 
     private lateinit var viewModel: LibraryViewModel
-    private var itemView: ItemViewFragment? = null
 
 
     private lateinit var libraryListViewModel: LibraryListViewModel
@@ -99,14 +101,16 @@ class LibraryActivity : AppCompatActivity(),
 
         setContentView(R.layout.activity_library)
 
-        // Back closes the sidebar, else ends the selection, else steps back through the
-        // library; at its first place, Android's Back. A callback rather than onBackPressed(): with targetSdk 36,
+        // Back closes the sidebar, else leaves the item screen, else ends the selection, else
+        // steps back through the library; at its first place, Android's Back. A callback rather than onBackPressed(): with targetSdk 36,
         // Android 16 no longer calls onBackPressed() and Back would just close the app.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val drawer = findViewById<DrawerLayout>(R.id.drawerlayout_library)
                 if (drawer.isDrawerOpen(GravityCompat.START)) {
                     drawer.closeDrawer(GravityCompat.START)
+                } else if (itemShown) {
+                    viewModel.closeItem()
                 } else if (libraryListViewModel.isSelecting()) {
                     libraryListViewModel.changeSelection { end() }
                 } else if (!viewModel.backButtonPressed()) {
@@ -159,6 +163,63 @@ class LibraryActivity : AppCompatActivity(),
         // fragment back from the FragmentManager, then the observer finds it in place
         if (viewModel.screen.value == null) showScreen(AvailableScreens.LIBRARY_LOADING_SCREEN)
         viewModel.screen.observe(this) { showScreen(it!!) }
+        viewModel.itemOpen.observe(this) { showItem(it) }
+    }
+
+    // the item screen is open over the list (showItem)
+    private var itemShown = false
+
+    /**
+     * Opens the item screen over the list, or closes it: the list stays where it was,
+     * hidden under it, so Back returns to the same place, search and filter. The toolbar
+     * becomes the item's: its type for a title, Up in the drawer button's place (the drawer
+     * locked shut) and the item's edits for a menu. A recreated activity finds the screen
+     * in place (the FragmentManager kept it); one restored after Android ended the app has
+     * no item to show, and closes it.
+     */
+    private fun showItem(open: Boolean) {
+        val fragments = supportFragmentManager
+        val shown = fragments.findFragmentById(R.id.item_container)
+        val list = fragments.findFragmentById(R.id.nav_host_fragment_container)
+        if (open && shown == null) {
+            fragments.beginTransaction()
+                .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+                .add(R.id.item_container, ItemFragment(), ITEM_SCREEN)
+                .apply { if (list != null) hide(list) }
+                .commitNow()
+        } else if (!open && (shown != null || list?.isHidden == true)) {
+            fragments.beginTransaction()
+                .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+                .apply { if (shown != null) remove(shown) }
+                .apply { if (list != null) show(list) }
+                .commitNow()
+        }
+        if (open == itemShown) return
+        itemShown = open
+        showHomeButton()
+        showTitle()
+        invalidateOptionsMenu()
+    }
+
+    /**
+     * The toolbar's start button and the drawer: Up on the item screen, ✕ while selecting,
+     * else the drawer's button. The drawer opens only with its button.
+     */
+    private fun showHomeButton() {
+        val drawer = findViewById<DrawerLayout>(R.id.drawerlayout_library)
+        drawer.setDrawerLockMode(
+            if (itemShown || selecting) DrawerLayout.LOCK_MODE_LOCKED_CLOSED else DrawerLayout.LOCK_MODE_UNLOCKED
+        )
+        mDrawerToggle.isDrawerIndicatorEnabled = !itemShown && !selecting
+        when {
+            // null: the theme's arrow, which names itself "Navigate up"
+            itemShown -> mDrawerToggle.setHomeAsUpIndicator(null)
+            selecting -> {
+                mDrawerToggle.setHomeAsUpIndicator(R.drawable.baseline_close_24)
+                // the drawer's button names itself again when it comes back
+                supportActionBar?.setHomeActionContentDescription(R.string.end_selection)
+            }
+        }
     }
 
     // the place on screen holds nothing and no search or filter narrows it (an empty trash,
@@ -187,12 +248,7 @@ class LibraryActivity : AppCompatActivity(),
         }
         if (on != selecting) {
             selecting = on
-            findViewById<DrawerLayout>(R.id.drawerlayout_library).setDrawerLockMode(
-                if (on) DrawerLayout.LOCK_MODE_LOCKED_CLOSED else DrawerLayout.LOCK_MODE_UNLOCKED
-            )
-            mDrawerToggle.isDrawerIndicatorEnabled = !on
-            // the drawer's button names itself again when it comes back
-            if (on) supportActionBar?.setHomeActionContentDescription(R.string.end_selection)
+            showHomeButton()
             invalidateOptionsMenu()
         }
         showTitle()
@@ -200,7 +256,11 @@ class LibraryActivity : AppCompatActivity(),
 
     private fun showTitle() {
         val actionBar = supportActionBar ?: return
-        if (selecting) {
+        val item = libraryListViewModel.getOnItemClicked().value
+        if (itemShown && item != null) {
+            actionBar.title = ItemFieldLabel.of(item.itemType)
+            actionBar.subtitle = null
+        } else if (selecting) {
             val count = libraryListViewModel.getSelection().value!!.size
             actionBar.title = resources.getQuantityString(R.plurals.selected_items, count, count)
             actionBar.subtitle = null
@@ -211,12 +271,12 @@ class LibraryActivity : AppCompatActivity(),
     }
 
     private fun libraryLoadingScreenShown() {
-        mDrawerToggle.isDrawerIndicatorEnabled = !selecting
+        mDrawerToggle.isDrawerIndicatorEnabled = !selecting && !itemShown
         supportActionBar?.setDisplayHomeAsUpEnabled(false)
     }
 
     private fun libraryListScreenShown() {
-        mDrawerToggle.isDrawerIndicatorEnabled = !selecting
+        mDrawerToggle.isDrawerIndicatorEnabled = !selecting && !itemShown
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
     }
 
@@ -346,6 +406,10 @@ class LibraryActivity : AppCompatActivity(),
         }
 
         when (item.itemId) {
+            R.id.item_attachments -> openItemKeys()?.let { showManageAttachments(it, DialogText.Scope.OPEN_ITEM) }
+            R.id.item_tags -> openItemKeys()?.let { showTagEditor(it, DialogText.Scope.OPEN_ITEM) }
+            R.id.item_collections -> openItemKeys()?.let { showCollectionEditor(it, DialogText.Scope.OPEN_ITEM) }
+            R.id.item_add_note -> viewModel.selectedItem?.let { showAddNote(it) }
             R.id.selection_tags -> showTagEditor(viewModel.selectedKeys(), DialogText.Scope.SELECTED)
             R.id.selection_collections -> showCollectionEditor(viewModel.selectedKeys(), DialogText.Scope.SELECTED)
             R.id.selection_attachments -> showManageAttachments(viewModel.selectedKeys(), DialogText.Scope.SELECTED)
@@ -374,7 +438,7 @@ class LibraryActivity : AppCompatActivity(),
             }
 
             android.R.id.home -> {
-                // ✕ while selecting; Back clears the selection then
+                // Up on the item screen, ✕ while selecting: Back does either
                 onBackPressedDispatcher.onBackPressed()
             }
 
@@ -419,6 +483,20 @@ class LibraryActivity : AppCompatActivity(),
     fun endPull() = syncButton.endPull()
 
     private var manageAttachmentsDialog: ManageAttachmentsDialog? = null
+
+    /** The open item's key, for the edit dialogs; null if the screen has closed meanwhile. */
+    private fun openItemKeys(): List<String>? = viewModel.selectedItem?.let { listOf(it.itemKey) }
+
+    /** Asks for a note to add to [item]: added on this device at once, to Zotero with the next sync. */
+    private fun showAddNote(item: Item) {
+        EditNoteDialog().show(this, "", object : onEditNoteChangeListener {
+            override fun onCancel() {}
+
+            override fun onSubmit(noteText: String) {
+                viewModel.addNote(item, noteText)
+            }
+        })
+    }
 
     // The edit dialogs, the same for the selection, the whole list and the open item: each
     // acts on the items [keys], which [scope] names in its lead line
@@ -481,13 +559,14 @@ class LibraryActivity : AppCompatActivity(),
 
     /**
      * The toolbar's menu, for the whole screen (the fragments add none): nothing while the
-     * library loads, the selection's while selecting, else the library's. Rebuilt
-     * (invalidateOptionsMenu) when the screen or the mode changes.
+     * library loads, the item's on the item screen, the selection's while selecting, else
+     * the library's. Rebuilt (invalidateOptionsMenu) when the screen or the mode changes.
      */
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         super.onCreateOptionsMenu(menu)
         when {
             !::viewModel.isInitialized || viewModel.screen.value != AvailableScreens.LIBRARY_LISTVIEW_SCREEN -> {}
+            itemShown -> menuInflater.inflate(R.menu.item_screen, menu)
             selecting -> menuInflater.inflate(R.menu.library_selection, menu)
             else -> menuInflater.inflate(R.menu.activity_library_actionbar, menu)
         }
@@ -499,6 +578,9 @@ class LibraryActivity : AppCompatActivity(),
         // the actions need something selected; choosing (select all, invert) stays
         menu.setGroupVisible(R.id.selection_edits, viewModel.canEditItems() && !selectedNone)
         menu.setGroupVisible(R.id.selection_files, !selectedNone)
+        // as for a selection: edits in My Library, and none of them in the trash
+        menu.setGroupVisible(R.id.item_edits, viewModel.canEditItems() && libraryListViewModel.selectable)
+        menu.setGroupVisible(R.id.item_files, libraryListViewModel.selectable)
         // the sync button, at any width and always first, so it never moves; none while
         // selecting (the selection's own actions have the toolbar)
         menu.findItem(R.id.sync)?.let { syncButton.prepare(it) } ?: syncButton.detach()
@@ -562,22 +644,33 @@ class LibraryActivity : AppCompatActivity(),
         mDrawerToggle.syncState()
     }
 
-    override fun showItemDialog(
-    ) {
-        itemView = ItemViewFragment()
-        val fm = supportFragmentManager
-        itemView?.show(fm, "ItemDialog")
-
-    }
-
     override fun showNote(note: Note) {
         val noteView = NoteView(this, note, this)
         noteView.show()
     }
 
-    override fun closeItemView() {
-        itemView?.dismiss()
-        itemView = null
+    /** A note's actions, from a long press on it on the item screen. */
+    override fun showNoteMenu(note: Note) {
+        AlertDialog.Builder(this)
+            .setTitle("Note")
+            .setItems(arrayOf("View", "Edit", "Move to trash")) { _, which ->
+                when (which) {
+                    0 -> showNote(note)
+                    1 -> editNote(note)
+                    else -> trashNote(note)
+                }
+            }.show()
+    }
+
+    /** A link attachment: asks first, as the reader does for a link in a document. */
+    override fun openLink(url: String) {
+        ConfirmDialog.show(this, "Open this link?", url, "Open" to {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+            } catch (e: android.content.ActivityNotFoundException) {
+                ConfirmDialog.inform(this, "No app opens this link", url)
+            }
+        })
     }
 
     // Three kinds of waiting, each its own dialog (BusyDialog), so one ending never closes another
@@ -661,14 +754,13 @@ class LibraryActivity : AppCompatActivity(),
         ConfirmDialog.show(this, title, message, action to onConfirm)
     }
 
-    /* Is called by the fragment when an attachment is openned by the user. */
-    override fun openAttachmentFileListener(item: Item) {
-        viewModel.openAttachment(item)
+    override fun openAttachment(attachment: Item) {
+        viewModel.openAttachment(attachment)
     }
 
 
-    override fun describeAttachment(item: Item, onState: (AttachmentLocalState) -> Unit) {
-        viewModel.describeAttachment(item, onState)
+    override fun describeAttachment(attachment: Item, onState: (AttachmentLocalState) -> Unit) {
+        viewModel.describeAttachment(attachment, onState)
     }
 
     /**
@@ -676,9 +768,9 @@ class LibraryActivity : AppCompatActivity(),
      * item view. A plain tap opens it (fetching Zotero's latest version first).
      */
     /** The actions that apply to [item]'s file as it stands (AttachmentMenu), worked out first. */
-    override fun showAttachmentMenu(item: Item) {
-        viewModel.describeAttachment(item) { state ->
-            viewModel.keptCopies(item) { kept -> showAttachmentMenu(item, state, kept) }
+    override fun showAttachmentMenu(attachment: Item) {
+        viewModel.describeAttachment(attachment) { state ->
+            viewModel.keptCopies(attachment) { kept -> showAttachmentMenu(attachment, state, kept) }
         }
     }
 
@@ -741,24 +833,18 @@ class LibraryActivity : AppCompatActivity(),
 
     /**
      * Snackbars, of two kinds. An answer to what the user just did ([notify]: Undo after a
-     * removed tag, a file not found) shows at once where they are: over the item dialog if
-     * it's open (behind its dim it couldn't be seen, or its button tapped), above its
-     * buttons so they stay in reach; else at the foot of the library. A [report] from work
-     * in the background (a sync's result, downloads done) only shows over the library
-     * itself: behind a dialog or menu it waits until the library has the focus again.
+     * trashed note, a file not found) shows at once, at the foot of the screen (the list or
+     * the item screen). A [report] from work in the background (a sync's result, downloads
+     * done) only shows over the screen itself: behind a dialog or menu it waits until the
+     * screen has the focus again.
      * Anything that waits and has no button goes if it's no longer news by then; the
      * latest waiting message wins, unless it would push out a button. Up to four lines, as
      * some messages say what happened and why; longer when it has a button. Kept clear of
      * the screen's foot (raisedAnchor).
      */
     override fun notify(message: String, action: NoticeAction?) {
-        val dialog = itemView?.dialog?.takeIf { it.isShowing }
         val notice = HeldNotice(message, action, SystemClock.elapsedRealtime())
-        when {
-            dialog != null -> show(notice, dialog)
-            hasWindowFocus() -> show(notice)
-            else -> hold(notice)
-        }
+        if (hasWindowFocus()) show(notice) else hold(notice)
     }
 
     override fun report(message: String) {
@@ -802,11 +888,10 @@ class LibraryActivity : AppCompatActivity(),
         return anchor
     }
 
-    private fun show(notice: HeldNotice, dialog: Dialog? = null) {
+    private fun show(notice: HeldNotice) {
         val duration = if (notice.action == null) Snackbar.LENGTH_LONG else ACTION_DURATION
-        val host = dialog?.findViewById<View>(android.R.id.content) ?: findViewById(R.id.nav_host_fragment_container)
-        val bar = Snackbar.make(host, notice.message, duration)
-        bar.anchorView = dialog?.findViewById(R.id.dialog_actions) ?: raisedAnchor()
+        val bar = Snackbar.make(findViewById(R.id.nav_host_fragment_container), notice.message, duration)
+        bar.anchorView = raisedAnchor()
         bar.setTextMaxLines(4)
         notice.action?.let { bar.setAction(it.label) { _ -> it.run() } }
         bar.show()
@@ -817,8 +902,6 @@ class LibraryActivity : AppCompatActivity(),
         viewModel.onResume()
     }
 
-    override fun onNoteAdd(item: Item, text: String) = viewModel.addNote(item, text)
-
     override fun trashNote(note: Note) {
         viewModel.trashNote(note)
     }
@@ -827,16 +910,9 @@ class LibraryActivity : AppCompatActivity(),
         editNoteAsText(this, note) { edited -> viewModel.modifyNote(edited) }
     }
 
-    override fun onTagAdd(item: Item, tag: String) = viewModel.editTag(item, tag, add = true)
-
-    override fun onTagRemove(item: Item, tag: String) = viewModel.editTag(item, tag, add = false)
-
-    override fun canEditItems(): Boolean = viewModel.canEditItems()
-
-    override fun libraryTags(onResult: (List<String>) -> Unit) =
-        viewModel.loadTags { tags -> onResult(tags.map { it.first }) }
-
     override fun tagColors(): TagColors = viewModel.currentTagColors()
+
+    override fun itemSections(): List<ItemSection> = ItemSection.DEFAULT
 
     override fun hasPendingEdits(item: Item): Boolean = viewModel.hasPendingEdits(item)
 
@@ -867,21 +943,28 @@ class LibraryActivity : AppCompatActivity(),
         // first tap of a double)
         val taps = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                if (!narrowed || selecting || !viewModel.titleTapClears()) return false
+                if (!narrowed || selecting || itemShown || !viewModel.titleTapClears()) return false
                 viewModel.clearSearchAndFilter()
                 notify(getString(R.string.search_and_filter_cleared))
                 return true
             }
 
             override fun onDoubleTap(e: MotionEvent): Boolean {
-                (supportFragmentManager.findFragmentByTag(AvailableScreens.LIBRARY_LISTVIEW_SCREEN.name)
-                        as? LibraryListFragment)?.scrollToTop()
+                if (itemShown) {
+                    (supportFragmentManager.findFragmentByTag(ITEM_SCREEN) as? ItemFragment)?.scrollToTop()
+                } else {
+                    (supportFragmentManager.findFragmentByTag(AvailableScreens.LIBRARY_LISTVIEW_SCREEN.name)
+                            as? LibraryListFragment)?.scrollToTop()
+                }
                 return true
             }
         })
         toolbar.setOnTouchListener { _, event -> taps.onTouchEvent(event); false }
     }
 }
+
+// the item screen's fragment (showItem)
+private const val ITEM_SCREEN = "ItemScreen"
 
 // whether the notification permission was asked for (askForDownloadNotifications)
 private const val ASKED_NOTIFICATIONS = "asked_post_notifications"

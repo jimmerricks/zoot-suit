@@ -60,32 +60,9 @@ class LibraryItemEdits(
     }
 
     /**
-     * Adds ([add]) or removes [tag] on [item], on this device at once; Zotero gets it with
-     * the next sync (refreshLibrary), offline or not. My Library only, like notes.
-     */
-    fun editTag(item: Item, tag: String, add: Boolean) {
-        if (!inMyLibrary("Tags can be edited")) return
-        val edit = ItemEdit(if (add) ItemEditKind.ADD_TAG else ItemEditKind.REMOVE_TAG, tag)
-        Single.fromCallable { itemEdits.record(GroupInfo.NO_GROUP_ID, item, edit) }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ changed ->
-                if (!changed) return@subscribe
-                invalidateList() // its search holds the item's tags
-                // after the count, so the dialog says whether edits are waiting
-                refreshPendingEdits { ui.showEditedItem(item) }
-                // a removal is one tap on the tag's ✕, easily missed: it can be put back
-                if (!add) ui.notify("Removed the tag \u201c$tag\u201d.", NoticeAction("Undo") { editTag(item, tag, add = true) })
-            }, { e ->
-                Log.e("zotero", "editing a tag of ${item.itemKey} failed: $e")
-                ui.createErrorAlert("Couldn't change the tag", "Details: ${e.message ?: e}") {}
-            })
-    }
-
-    /**
      * Puts the tags [add] on each of the items [keys] (the list's selection) and takes
      * [remove] off them, on this device at once and in one go; Zotero gets it with the next
-     * sync, like one item's.
+     * sync, like any edit.
      */
     fun editTags(keys: List<String>, add: List<String>, remove: List<String>) {
         if (!inMyLibrary("Tags can be edited")) return

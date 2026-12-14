@@ -21,6 +21,8 @@
     <string name="add_and_remove_tags">Add and remove tags</string>
     <string name="change_collections">Change collections</string>
     <string name="manage_attachments">Manage attachments</string>
+    <string name="add_note">Add note</string>
+    <string name="item_edits_waiting">Edits waiting to sync</string>
     <string name="stop_downloads">Stop downloads</string>
     <!-- the downloads' notification (DownloadNotification) and its channel in Android's settings -->
     <string name="downloads_notification_title">Downloading attachments</string>

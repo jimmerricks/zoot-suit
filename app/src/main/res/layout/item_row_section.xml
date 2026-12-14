@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A section's header on the item screen, as in the app's dialogs and Settings. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/DialogSectionHeader"
+    android:paddingStart="16dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="16dp"
+    android:accessibilityHeading="true" />
