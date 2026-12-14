@@ -36,6 +36,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEdits
  * Back) changes nothing.
  *
  * @param count the number of items selected
+ * @param scope which items they are: the selection or the item open
  * @param onItems the tags on the selected items, each with how many of them carry it
  * @param colors the library's coloured tags
  * @param onApply the tags to put on all of the items and those to take off them all
@@ -44,6 +45,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEdits
 class BulkTagsDialog(
     private val context: Context,
     private val count: Int,
+    private val scope: DialogText.Scope,
     onItems: List<Pair<String, Int>>,
     private val colors: TagColors,
     private val onApply: (add: List<String>, remove: List<String>) -> Unit,
@@ -77,7 +79,7 @@ class BulkTagsDialog(
 
         val accent = themed.themeColor(androidx.appcompat.R.attr.colorAccent)
         val secondary = themed.themeColor(android.R.attr.textColorSecondary)
-        scope.text = DialogText.appliesTo(count, listed = false)
+        scope.text = DialogText.appliesTo(count, this.scope)
         hint.text = if (count == 1) "Its tags. Tap one to add or remove it."
         else "Their tags. Tap one to put it on all of them, again to take it off all of them."
 

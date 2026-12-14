@@ -58,6 +58,7 @@ import com.mickstarify.zooforzotero.LibraryActivity.ViewModels.LibraryLoadingScr
 import com.mickstarify.zooforzotero.R
 import com.mickstarify.zooforzotero.common.BusyDialog
 import com.mickstarify.zooforzotero.common.ConfirmDialog
+import com.mickstarify.zooforzotero.common.DialogText
 import com.mickstarify.zooforzotero.SettingsActivity
 import com.mickstarify.zooforzotero.ZoteroAPI.Model.Note
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentLocalState
@@ -348,7 +349,7 @@ class LibraryActivity : AppCompatActivity(),
             R.id.selection_tags -> viewModel.loadSelectedTags { tags ->
                 if (isFinishing || isDestroyed) return@loadSelectedTags
                 val count = libraryListViewModel.getSelection().value!!.size
-                val libraryTags = BulkTagsDialog(this, count, tags, viewModel.currentTagColors()) { add, remove ->
+                val libraryTags = BulkTagsDialog(this, count, DialogText.Scope.SELECTED, tags, viewModel.currentTagColors()) { add, remove ->
                     viewModel.editSelectedTags(add, remove)
                 }.show()
                 viewModel.loadTags { all -> libraryTags(all.map { it.first }) }
@@ -363,17 +364,17 @@ class LibraryActivity : AppCompatActivity(),
                         notify("Attachments and notes can't be in collections: they go with their parent.")
                         return@loadSelectedCollections
                     }
-                    BulkCollectionsDialog(this, topLevel, collections, counts, viewModel.currentCollection()?.first) { add, remove ->
+                    BulkCollectionsDialog(this, topLevel, DialogText.Scope.SELECTED, collections, counts, viewModel.currentCollection()?.first) { add, remove ->
                         viewModel.editSelectedCollections(add, remove)
                     }.show()
                 }
             }
             R.id.selection_attachments -> viewModel.countSelectedAttachments { counts ->
-                showManageAttachments(libraryListViewModel.getSelection().value!!.size, listed = false, counts)
+                showManageAttachments(libraryListViewModel.getSelection().value!!.size, DialogText.Scope.SELECTED, counts)
             }
             R.id.manage_attachments -> {
                 val count = viewModel.listedKeys().size
-                viewModel.countListedAttachments { counts -> showManageAttachments(count, listed = true, counts) }
+                viewModel.countListedAttachments { counts -> showManageAttachments(count, DialogText.Scope.LISTED, counts) }
             }
             R.id.select_all -> libraryListViewModel.changeSelection { selectAll(it) }
             R.id.invert_selection -> libraryListViewModel.changeSelection { invert(it) }
@@ -445,10 +446,10 @@ class LibraryActivity : AppCompatActivity(),
 
     private var manageAttachmentsDialog: ManageAttachmentsDialog? = null
 
-    /** "Manage attachments" for [count] items, the selection or ([listed]) the whole list. */
-    private fun showManageAttachments(count: Int, listed: Boolean, counts: Map<AttachmentKind, AttachmentCounts>) {
+    /** "Manage attachments" for [count] items of [scope]: the selection, the whole list or the open item. */
+    private fun showManageAttachments(count: Int, scope: DialogText.Scope, counts: Map<AttachmentKind, AttachmentCounts>) {
         if (isFinishing || isDestroyed) return
-        manageAttachmentsDialog = ManageAttachmentsDialog(this, count, listed, counts,
+        manageAttachmentsDialog = ManageAttachmentsDialog(this, count, scope, counts,
             onDownload = { viewModel.downloadAttachments(it) },
             onRemove = { files -> confirmRemoveFiles(files) },
         ).apply { show() }

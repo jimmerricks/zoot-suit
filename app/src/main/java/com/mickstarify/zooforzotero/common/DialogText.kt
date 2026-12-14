@@ -7,17 +7,28 @@ import android.text.style.ForegroundColorSpan
 
 /** Text that the app's dialogs share (the styles are DialogLead, DialogHint, DialogAction). */
 object DialogText {
+    /** Which items an edit dialog acts on (its lead line, [appliesTo]). */
+    enum class Scope {
+        /** those selected in the list */
+        SELECTED,
+
+        /** all those the list shows (its place, search and filter) */
+        LISTED,
+
+        /** the item open on the item screen */
+        OPEN_ITEM,
+    }
+
     /**
-     * The dialog's lead line, what it acts on: [count] items, all those the list shows
-     * ([listed]) or those selected. "Applies to 10,306 items: all those listed".
+     * The dialog's lead line, what it acts on: [count] items of [scope].
+     * "Applies to 10,306 items: all those listed", "Applies to this item".
      */
-    fun appliesTo(count: Int, listed: Boolean): String {
+    fun appliesTo(count: Int, scope: Scope): String {
         val items = if (count == 1) "1 item" else "%,d items".format(count)
-        return when {
-            listed && count == 1 -> "Applies to 1 item: the one listed"
-            listed -> "Applies to $items: all those listed"
-            count == 1 -> "Applies to 1 item: the one selected"
-            else -> "Applies to $items: those selected"
+        return when (scope) {
+            Scope.OPEN_ITEM -> "Applies to this item"
+            Scope.LISTED -> if (count == 1) "Applies to 1 item: the one listed" else "Applies to $items: all those listed"
+            Scope.SELECTED -> if (count == 1) "Applies to 1 item: the one selected" else "Applies to $items: those selected"
         }
     }
 

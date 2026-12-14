@@ -28,7 +28,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.AttachmentKind
  * which can stop them. Counts and lists only: as cheap for the whole library as for one item.
  *
  * @param count the number of items acted on
- * @param listed the items are those the list shows, not a selection
+ * @param scope which items they are: the selection, those listed, or the item open
  * @param counts the selection's stored files by kind (AttachmentCounts.of); kinds without any are left out
  * @param onDownload the ticked kinds' files not on this device
  * @param onRemove the ticked kinds' files on this device
@@ -36,7 +36,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.AttachmentKind
 class ManageAttachmentsDialog(
     private val context: Context,
     private val count: Int,
-    private val listed: Boolean,
+    private val scope: DialogText.Scope,
     private val counts: Map<AttachmentKind, AttachmentCounts>,
     private val onDownload: (List<Item>) -> Unit,
     private val onRemove: (List<Item>) -> Unit,
@@ -70,7 +70,7 @@ class ManageAttachmentsDialog(
         }
 
         val all = counts.values.fold(AttachmentCounts(emptyList(), emptyList())) { a, b -> a + b }
-        scope.text = DialogText.appliesTo(count, listed)
+        scope.text = DialogText.appliesTo(count, this.scope)
         hint.text = if (counts.isEmpty()) {
             (if (count == 1) "It has no files stored in Zotero." else "None of them has files stored in Zotero.") +
                     " Links and linked files stay where they are."

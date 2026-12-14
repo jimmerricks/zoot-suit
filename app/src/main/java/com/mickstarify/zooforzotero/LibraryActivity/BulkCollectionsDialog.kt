@@ -37,6 +37,7 @@ import com.mickstarify.zooforzotero.common.themeColor
  * collections, so [count] leaves attachments and notes out.
  *
  * @param count the number of top-level items selected
+ * @param scope which items they are: the selection or the item open
  * @param collections the library's collections in tree order, each with its depth
  * @param counts how many of the items each collection holds, by key
  * @param open the collection the list shows, if any: the tree opens scrolled to it
@@ -45,6 +46,7 @@ import com.mickstarify.zooforzotero.common.themeColor
 class BulkCollectionsDialog(
     private val context: Context,
     private val count: Int,
+    private val scope: DialogText.Scope,
     private val collections: List<Pair<Collection, Int>>,
     counts: Map<String, Int>,
     private val open: String?,
@@ -77,7 +79,7 @@ class BulkCollectionsDialog(
         val empty = view.findViewById<TextView>(R.id.textView_bulk_collections_empty)
         val list = view.findViewById<RecyclerView>(R.id.recyclerView_bulk_collections)
         view.findViewById<TextView>(R.id.textView_bulk_collections_scope).text =
-            DialogText.appliesTo(count, listed = false)
+            DialogText.appliesTo(count, scope)
         view.findViewById<TextView>(R.id.textView_bulk_collections_hint).text =
             if (count == 1) "The collections it is in are ticked. Tap one to add it or take it out."
             else "Tap a collection to put all of them in it, again to take all of them out."
