@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Item screen (ItemSectionsDialog): how it works, the sections as rows to tick
+     and drag, then Save, Default and Cancel. The rows scroll above the buttons. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/DialogBody">
+
+    <TextView
+        style="@style/DialogHint"
+        android:text="Tick the sections to show. Drag one by its handle to move it. The title always comes first." />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerView_item_sections"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1" />
+
+    <com.mickstarify.zooforzotero.common.DialogActions
+        android:id="@+id/dialog_actions"
+        style="@style/DialogActions">
+        <!-- enabled once something differs from the setting -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/button_item_sections_save"
+            style="@style/DialogAction"
+            android:text="Save" />
+        <!-- puts the default arrangement in the list; Save keeps it -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/button_item_sections_default"
+            style="@style/DialogAction.Other"
+            android:text="Default" />
+    </com.mickstarify.zooforzotero.common.DialogActions>
+</LinearLayout>

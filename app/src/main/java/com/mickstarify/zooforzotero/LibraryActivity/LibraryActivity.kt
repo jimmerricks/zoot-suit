@@ -912,7 +912,7 @@ class LibraryActivity : AppCompatActivity(),
 
     override fun tagColors(): TagColors = viewModel.currentTagColors()
 
-    override fun itemSections(): List<ItemSection> = ItemSection.DEFAULT
+    override fun itemSections(): List<ItemSection> = viewModel.itemSections()
 
     override fun hasPendingEdits(item: Item): Boolean = viewModel.hasPendingEdits(item)
 

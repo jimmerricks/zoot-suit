@@ -408,6 +408,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     /** Whether a search or filter narrows the list on screen. */
     fun titleTapClears() = parts.preferences.titleTapClears()
 
+    /** The item screen's sections, in the order Settings give. */
+    fun itemSections() = parts.preferences.itemSections()
+
     fun isListNarrowed() = parts.lists.librarySearch.isNotEmpty() || parts.lists.libraryFilter.isActive
 
     /** Whether edited attachments of the open library can be uploaded: My Library, uploading on. */

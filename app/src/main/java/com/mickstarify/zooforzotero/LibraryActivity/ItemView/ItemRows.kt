@@ -7,7 +7,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 
 /**
  * The parts of the item screen below its title, in the order the user chose (Settings →
- * Item screen); each can be left out. The title stays first.
+ * Item screen, ItemSections); each can be left out. The title stays first.
  */
 enum class ItemSection(val label: String) {
     /** the creators and the fields not in another section, as Zotero's Info pane */

@@ -64,6 +64,11 @@
             android:key="list_tag_colors"
             android:summary="Tags you coloured in Zotero show as dots, and tags with an emoji as the emoji, at the start of an item's second line."
             android:title="Coloured and emoji tags" />
+
+        <!-- ItemSectionsDialog; the summary lists the sections shown (SettingsFragment) -->
+        <Preference app:iconSpaceReserved="false"
+            android:key="item_sections"
+            android:title="Item screen" />
     </PreferenceCategory>
 
     <PreferenceCategory app:iconSpaceReserved="false" app:title="@string/library_header">

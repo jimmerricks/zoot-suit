@@ -29,6 +29,7 @@ import com.mickstarify.zooforzotero.SyncSetup.domain.SignOut
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentStorageManager
 import com.mickstarify.zooforzotero.ZoteroStorage.FilesOnDevice
+import com.mickstarify.zooforzotero.LibraryActivity.ItemView.ItemSections
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -134,6 +135,13 @@ class SettingsActivity : AppCompatActivity() {
 
             showWebDAV()
             showAttachmentFolder()
+            showItemSections()
+        }
+
+        /** Item screen's summary: the sections it shows, in order. */
+        private fun showItemSections() {
+            findPreference<Preference>(ItemSections.KEY)?.summary =
+                ItemSections.summary(preferenceManager.sharedPreferences!!.getString(ItemSections.KEY, null))
         }
 
         /** The WebDAV switch and the server's address, as saved (the server dialog changes both). */
@@ -197,6 +205,12 @@ class SettingsActivity : AppCompatActivity() {
             if (preference.key == "configure_webdav") {
                 WebDAVSetupDialog(requireContext()) { showWebDAV() }.show()
                 return true
+            } else if (preference.key == ItemSections.KEY) {
+                val prefs = preferenceManager.sharedPreferences!!
+                ItemSectionsDialog(requireContext(), prefs.getString(ItemSections.KEY, null)) { value ->
+                    prefs.edit().putString(ItemSections.KEY, value).apply()
+                }.show()
+                return true
             } else if (preference.key == "sign_out") {
                 (requireActivity() as SettingsActivity).confirmSignOut()
                 return true
@@ -224,6 +238,7 @@ class SettingsActivity : AppCompatActivity() {
             Log.d("zotero", "sharedpreference change ${key}")
             when (key) {
                 AppTheme.KEY -> AppTheme.apply(requireContext())
+                ItemSections.KEY -> showItemSections()
                 "attachment_sync_location" -> {
                     if (sharedPreferences?.getString(
                             "attachment_sync_location",
