@@ -14,8 +14,10 @@ import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ZoteroDB
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.core.Single
+import io.reactivex.rxjava3.subjects.PublishSubject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
@@ -74,9 +76,10 @@ class SyncManagerTest {
     private var clock = 0L
     private val dispatcher = UnconfinedTestDispatcher()
 
-    private fun syncManager(annotations: AnnotationSync? = null) = SyncManager(
+    // each test its own lock: a sync a test leaves unfinished mustn't hold up the next test's
+    private fun syncManager(annotations: AnnotationSync? = null, oneAtATime: Mutex = Mutex()) = SyncManager(
         api, mock<PreferenceManager>(), database, listener, now = { clock }, annotations = annotations,
-        scope = TestScope(dispatcher), io = dispatcher,
+        scope = TestScope(dispatcher), io = dispatcher, oneAtATime = oneAtATime,
     )
 
     private var sync = syncManager()
@@ -139,6 +142,31 @@ class SyncManagerTest {
             listOf("open", "fetch CHILDREN from 300", "open", "fetch CHILDREN from 0", "version 100", "open"),
             events
         )
+    }
+
+    @Test
+    fun aSyncFromAnotherScreenWaitsForTheRunningOne() {
+        itemsVersion = 500
+        val running = PublishSubject.create<ZoteroAPIItemsResponse>()
+        var calls = 0
+        whenever(api.getItems(any(), any(), anyOrNull(), eq(ItemScope.ALL))) doAnswer {
+            events += "fetch ALL"
+            if (calls++ == 0) running else Observable.just(page(520, 0))
+        }
+        // the screen left with its sync still going, and the one opened after it
+        val lock = Mutex()
+        val left = syncManager(oneAtATime = lock)
+        val opened = syncManager(oneAtATime = lock)
+
+        left.startCompleteSync(db)
+        opened.startCompleteSync(db)
+        assertEquals(listOf("fetch ALL"), events)
+        assertTrue(opened.isSyncing())
+
+        running.onNext(page(510, 0))
+        running.onComplete()
+        assertEquals(listOf("fetch ALL", "version 510", "open", "fetch ALL", "version 520", "open"), events)
+        assertFalse(opened.isSyncing())
     }
 
     @Test

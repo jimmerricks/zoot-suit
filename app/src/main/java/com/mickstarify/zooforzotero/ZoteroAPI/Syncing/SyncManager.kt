@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.rx3.asFlow
 import kotlinx.coroutines.rx3.await
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -47,6 +49,11 @@ import kotlinx.coroutines.withContext
  * @param annotations the reader's annotations, fetched after the items; null: never
  * @param positions the reader's positions, shared with Zotero beside each complete sync;
  *   null: never
+ * @param oneAtATime held by a sync from its first request to its library opening again.
+ *   Shared by every SyncManager in the process ([processWide]): a sync goes on after its
+ *   screen is left (it runs under SyncNotification), and the screen opened next makes a
+ *   SyncManager of its own, whose sync waits for the first instead of sending the same
+ *   edits or writing the same items beside it.
  */
 class SyncManager(
     val zoteroAPI: ZoteroAPI,
@@ -58,7 +65,9 @@ class SyncManager(
     private val positions: ReadingPositionSync? = null,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val oneAtATime: Mutex = processWide,
 ) {
+
     // from a sync's start until its library is open again and the next waiting one started
     private var syncing = false
     // syncs asked for while one runs (see startCompleteSync), one per library, in order
@@ -174,33 +183,42 @@ class SyncManager(
             if (stage in downloading) StageState() else state
         }) else first)
         scope.launch {
-            if (upload != null) send(upload)
-            if (sending) downloading.forEach { report(it) { state -> state.copy(phase = StageState.Phase.RUNNING) } }
-            // beside the passes, not one of them: it ends with the sync, answered or not
-            val counting = if (first.firstSync && complete) launch { countFirstSync(db) } else null
-            try {
-                coroutineScope {
-                    launch { loadItems(db) }
-                    if (complete) {
-                        launch { loadCollections(db) }
-                        launch { loadTrashedItems(db) }
-                    }
-                }
-                loadAnnotations(db)
-                removeDeleted(db)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e("zotero", "sync of ${db.groupID} failed: $e")
-                failUnfinished(e)
-            } finally {
-                counting?.cancel()
-                childrenGroup = null
-            }
-            // reloads what's stored and stops the sync animation, whatever happened above
-            openLibrary(db)
+            // the status already says running: it is, as far as this screen goes
+            oneAtATime.withLock { run(db, first, complete, upload, sending, downloading) }
             finishSync()
         }
+    }
+
+    // the sync [start] launched, once no other is running in the app; the library is open again at its end
+    private suspend fun run(
+        db: ZoteroDB, first: SyncStatus, complete: Boolean, upload: SyncUpload?,
+        sending: Boolean, downloading: Set<SyncStage>,
+    ): Unit = coroutineScope {
+        if (upload != null) send(upload)
+        if (sending) downloading.forEach { report(it) { state -> state.copy(phase = StageState.Phase.RUNNING) } }
+        // beside the passes, not one of them: it ends with the sync, answered or not
+        val counting = if (first.firstSync && complete) launch { countFirstSync(db) } else null
+        try {
+            coroutineScope {
+                launch { loadItems(db) }
+                if (complete) {
+                    launch { loadCollections(db) }
+                    launch { loadTrashedItems(db) }
+                }
+            }
+            loadAnnotations(db)
+            removeDeleted(db)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("zotero", "sync of ${db.groupID} failed: $e")
+            failUnfinished(e)
+        } finally {
+            counting?.cancel()
+            childrenGroup = null
+        }
+        // reloads what's stored and stops the sync animation, whatever happened above
+        openLibrary(db)
     }
 
     // the stages not done when something unexpected ended the sync
@@ -619,5 +637,8 @@ class SyncManager(
         // how often the list is redrawn while a first sync's items arrive: each redraw
         // re-reads the rows on screen, and the list grows under the reader
         const val SHOW_NEW_ITEMS_EVERY_MS = 10_000L
+
+        /** The default [oneAtATime]: one sync at a time in the app, whichever screen started it. */
+        val processWide = Mutex()
     }
 }
