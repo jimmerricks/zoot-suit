@@ -47,7 +47,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.mickstarify.zooforzotero.LibraryActivity.Fragments.LibraryListFragment
 import com.mickstarify.zooforzotero.LibraryActivity.Fragments.LibraryLoadingScreen
-import com.mickstarify.zooforzotero.LibraryActivity.ItemView.ItemFieldLabel
+import com.mickstarify.zooforzotero.LibraryActivity.ItemView.ItemCitation
 import com.mickstarify.zooforzotero.LibraryActivity.ItemView.ItemFragment
 import com.mickstarify.zooforzotero.LibraryActivity.ItemView.ItemSection
 import com.mickstarify.zooforzotero.LibraryActivity.Notes.EditNoteDialog
@@ -172,7 +172,7 @@ class LibraryActivity : AppCompatActivity(),
     /**
      * Opens the item screen over the list, or closes it: the list stays where it was,
      * hidden under it, so Back returns to the same place, search and filter. The toolbar
-     * becomes the item's: its type for a title, Up in the drawer button's place (the drawer
+     * becomes the item's: its citation ("Chun & Son, 2025") for a title, Up in the drawer button's place (the drawer
      * locked shut) and the item's edits for a menu. A recreated activity finds the screen
      * in place (the FragmentManager kept it); one restored after Android ended the app has
      * no item to show, and closes it. It opens and closes as an attachment does in the
@@ -279,7 +279,7 @@ class LibraryActivity : AppCompatActivity(),
         val actionBar = supportActionBar ?: return
         val item = libraryListViewModel.getOnItemClicked().value
         if (itemShown && item != null) {
-            actionBar.title = ItemFieldLabel.of(item.itemType)
+            actionBar.title = ItemCitation.of(item)
             actionBar.subtitle = null
         } else if (selecting) {
             val count = libraryListViewModel.getSelection().value!!.size
