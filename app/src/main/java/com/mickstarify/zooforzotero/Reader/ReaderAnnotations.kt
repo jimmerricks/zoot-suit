@@ -6,7 +6,7 @@ import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
-import com.mickstarify.zooforzotero.riot.KeptAnnotationStore
+import com.mickstarify.zooforzotero.readerhost.KeptAnnotationStore
 import org.json.JSONObject
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor

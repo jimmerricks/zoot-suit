@@ -135,7 +135,7 @@
             android:title="Check files before opening" />
     </PreferenceCategory>
 
-    <!-- the built-in reader (module riot): which attachments it opens, and how far a change
+    <!-- the built-in reader (module readerhost): which attachments it opens, and how far a change
          of a document's look reaches, and whether positions are shared (PreferenceManager.opensInReader,
          readerAppearanceCarriesOver, sharesReadingPositions) -->
     <PreferenceCategory app:iconSpaceReserved="false" android:title="Reader">

@@ -7,15 +7,15 @@ when the seams were reviewed (2026-12-02).
 
 ```
 pdf.js fork ──(git submodule)──▶ reader fork ──(Docker build: webpack, terser,
-                                                 polyfills)──▶ riot/src/main/assets/reader/
-riot module ──(WebView: LocalContent + MessagePort)──▶ reader page
-riot module ──(KeptAnnotationStore)──▶ ReaderAnnotations ──▶ Annotation table ──▶ sync
-riot module ──(PositionStore)──▶ AttachmentPositions ──▶ ReadingPosition table ⇄ Zotero's lastPageIndex settings
+                                                 polyfills)──▶ readerhost/src/main/assets/reader/
+readerhost module ──(WebView: LocalContent + MessagePort)──▶ reader page
+readerhost module ──(KeptAnnotationStore)──▶ ReaderAnnotations ──▶ Annotation table ──▶ sync
+readerhost module ──(PositionStore)──▶ AttachmentPositions ──▶ ReadingPosition table ⇄ Zotero's lastPageIndex settings
 ```
 
-Until December 2026 the reader was also a separate app, Zoot Suit Riot, which read and
-wrote the annotations through a content provider here. Riot is retired: its Kotlin lives
-on as the `riot` module, its build scripts and polyfills in `riot/scripts/`, and the
+Until December 2026 the reader was also a separate app, which read and wrote the
+annotations through a content provider here. That app is retired: its Kotlin lives on as
+the `readerhost` module, its build scripts and polyfills in `readerhost/scripts/`, and the
 provider is gone.
 
 ## The projects
@@ -24,19 +24,20 @@ provider is gone.
 |---|---|---|
 | pdf.js fork | Zotero's pdf.js with fixes picked from Mozilla's (broken PDFs, teardown, CPU, pinch) | Zotero's `5f95f712`, picks listed in the fork's notes. Never rebased on Mozilla: Mozilla needs Chrome 125, the oldest WebView we support is Chrome 119 |
 | reader fork | zotero/reader with touch selection, handles, magnifier, memory release, content insets, Chromium < 128 zoom fix, resource-hint removal | zotero/reader `5581a8da` plus our commits; pdf.js is the submodule above |
-| `riot` module | The reader's native screen (package `com.mickstarify.zooforzotero.riot`), with hooks for the app's attachments; the build scripts (`riot/scripts/build-reader.sh`, `install-reader.sh`) and the polyfills (`riot/scripts/riot-compat.js`) | Copied from Zoot Suit Riot (`3a5b9c4`) in December 2026; this is the only copy now |
+| `readerhost` module | The reader's native screen (package `com.mickstarify.zooforzotero.readerhost`), with hooks for the app's attachments; the build scripts (`readerhost/scripts/build-reader.sh`, `install-reader.sh`) and the polyfills (`readerhost/scripts/readerhost-compat.js`) | Copied from the separate reader app in December 2026; this is the only copy now |
 
-None of the forks is published yet. Publishing the reader fork and the pdf.js fork, with
-their sources, is a release requirement (AGPL-3.0, see the roadmap).
+The reader fork is [jimmerricks/reader](https://github.com/jimmerricks/reader) and the
+pdf.js fork [jimmerricks/pdf.js](https://github.com/jimmerricks/pdf.js), branch
+`development` in both.
 
 ## Seam 1: pdf.js fork → reader fork
 
 - **What crosses:** the pdf.js source, built by the reader's `pdfjs/build` (`mobile`
   config) into the reader's `pdf/` directory.
 - **How it's pinned:** the reader fork's submodule gitlink. Its `.gitmodules` URL is
-  relative (`../pdf.js`): it resolves against the reader fork's own location, so it
-  works where the two sit side by side and must be changed when the reader fork is
-  published.
+  relative (`../pdf.js`): it resolves against the reader fork's own location, so on
+  GitHub `jimmerricks/reader` finds `jimmerricks/pdf.js`, and locally the two sit side by
+  side.
 - **The contract:** the reader sets pdf.js viewer options before the document loads
   (`pdf-view.js`): `isEvalSupported: false` (no generated font code), `enableScripting:
   false` (no PDF JavaScript), `enableXfa: false`, and, from Zoot Suit, `maxImageArea` →
@@ -51,14 +52,14 @@ their sources, is a release requirement (AGPL-3.0, see the roadmap).
 - **What crosses:** `build/android` of the reader, minified, source maps dropped, with
   the polyfills (Chrome 119: the Galaxy Tab S2's WebView) prepended to every script
   that runs on its own (page, pdf.js iframe, pdf.js worker).
-- **Where:** `riot/src/main/assets/reader/`, by `riot/scripts/install-reader.sh` (which
+- **Where:** `readerhost/src/main/assets/reader/`, by `readerhost/scripts/install-reader.sh` (which
   `build-reader.sh` runs after building). Built, not committed.
 - **Provenance (since 2026-12-02):** `install-reader.sh` writes beside the assets
   - `reader-commit.txt`: the reader fork commit, with `-dirty` if its tree (submodules
     included) had changes;
   - `build-info.txt`: that, the commit of each submodule (pdf.js, epub.js,
-    structured-document-text) and the commit of `riot-compat.js`.
-- **The pin (since 2026-12-02):** `riot/reader-pin.txt` names the reader commit the
+    structured-document-text) and the commit of `readerhost-compat.js`.
+- **The pin (since 2026-12-02):** `readerhost/reader-pin.txt` names the reader commit the
   app expects. `preBuild` compares it with `reader-commit.txt`: a release build (any
   task with "release" in its name) fails on a mismatch, a debug build warns. Before
   this, an APK's reader was whatever was last installed into the assets, possibly from
@@ -69,7 +70,7 @@ their sources, is a release requirement (AGPL-3.0, see the roadmap).
   (`npm ci`); the Node version by the Docker image tag (`node:22-bookworm`, not a
   digest); Zotero's locale files are fetched from GitHub at build time.
 
-## Seam 3: the riot module ↔ the reader page (WebView)
+## Seam 3: the readerhost module ↔ the reader page (WebView)
 
 - **Origin:** everything is served by `LocalContent` from one made-up https origin
   (`appassets.androidplatform.net`): the reader under `/reader/`, the open document at
@@ -78,7 +79,7 @@ their sources, is a release requirement (AGPL-3.0, see the roadmap).
   `onOpenLink`, shown in a dialog, http/https/mailto only).
 - **Network:** Zoot Suit has the INTERNET permission (it syncs); since 2026-12-02 the
   reader's WebView sets `blockNetworkLoads`, so a document can't load from the network
-  as it couldn't in Riot, which had no permission. Intercepted responses are served before the block applies (checked on an
+  as it couldn't in the separate app, which had no permission. Intercepted responses are served before the block applies (checked on an
   emulator with a PDF, two snapshots and two EPUBs: a book's cover image, styles and
   later chapters load from the file).
 - **Found in review:** a snapshot's `<link rel="preconnect">` opened a TCP connection to
@@ -105,7 +106,7 @@ their sources, is a release requirement (AGPL-3.0, see the roadmap).
 - **No reflection:** there is no `@JavascriptInterface`, so R8 needs no keep rules for
   the bridge.
 
-## Seam 4: the riot module ↔ Zoot Suit's database
+## Seam 4: the readerhost module ↔ Zoot Suit's database
 
 - The app's `AttachmentReaderActivity` (not exported) opens an attachment's file by its
   content URI with the library and attachment key as extras; its annotations go
@@ -127,7 +128,7 @@ their sources, is a release requirement (AGPL-3.0, see the roadmap).
 ## Seam 5: reading positions ↔ Zotero's settings
 
 - **What crosses:** one value per attachment, the part of the reader's view state Zotero
-  syncs (`riot/ReadingPosition`): a PDF's page index, an EPUB's shortened CFI, a
+  syncs (`readerhost/ReadingPosition`): a PDF's page index, an EPUB's shortened CFI, a
   snapshot's scroll percentage. Zotero keeps it as the user's setting
   `lastPageIndex_u_KEY` (My Library) or `lastPageIndex_g<group>_KEY` (a group's: still
   the user's own setting, so read-only groups share positions too). The full view state

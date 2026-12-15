@@ -11,14 +11,14 @@ import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
 import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.di.SingletonComponentsEntryPoint
-import com.mickstarify.zooforzotero.riot.DocumentType
-import com.mickstarify.zooforzotero.riot.KeptAnnotationStore
-import com.mickstarify.zooforzotero.riot.PositionStore
-import com.mickstarify.zooforzotero.riot.ReaderActivity
+import com.mickstarify.zooforzotero.readerhost.DocumentType
+import com.mickstarify.zooforzotero.readerhost.KeptAnnotationStore
+import com.mickstarify.zooforzotero.readerhost.PositionStore
+import com.mickstarify.zooforzotero.readerhost.ReaderActivity
 import dagger.hilt.android.EntryPointAccessors
 
 /**
- * The built-in reader (module riot) on one of the library's attachments: its Zotero
+ * The built-in reader (module readerhost) on one of the library's attachments: its Zotero
  * annotations are read from and written to the database (ReaderAnnotations), uploaded at
  * the next sync, and it opens where it was last read, here or elsewhere (ReadingPositions,
  * ReadingPositionSync). Not exported: only the library opens it ([intent]), so its extras can be

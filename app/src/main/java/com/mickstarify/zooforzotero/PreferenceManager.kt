@@ -5,7 +5,7 @@ import com.mickstarify.zooforzotero.LibraryActivity.ItemView.ItemSections
 import com.mickstarify.zooforzotero.LibraryActivity.LibraryFilter
 import com.mickstarify.zooforzotero.LibraryActivity.LibrarySearch
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
-import com.mickstarify.zooforzotero.riot.DocumentType
+import com.mickstarify.zooforzotero.readerhost.DocumentType
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
@@ -380,7 +380,7 @@ class PreferenceManager @Inject constructor(context: Context) {
     fun setReadingPositionsVersion(version: Int) =
         sharedPreferences.edit { putInt("reading_positions_version", version) }
 
-    /** Whether a change to a document's look applies to every one of its type (riot Appearance). */
+    /** Whether a change to a document's look applies to every one of its type (readerhost Appearance). */
     fun readerAppearanceCarriesOver(): Boolean =
         sharedPreferences.getBoolean("reader_appearance_per_type", true)
 

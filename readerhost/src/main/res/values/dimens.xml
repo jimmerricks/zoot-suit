@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="readerhost_tool_button">48dp</dimen>
+    <!-- NavChips: each chip, and its distance from the page's edges and the other chip -->
+    <dimen name="readerhost_nav_chip">40dp</dimen>
+    <dimen name="readerhost_nav_chip_margin">8dp</dimen>
+</resources>

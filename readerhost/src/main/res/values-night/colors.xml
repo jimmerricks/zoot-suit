@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="readerhost_dot_ring">#B0FFFFFF</color>
+    <color name="readerhost_popup">#33343A</color>
+</resources>

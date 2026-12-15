@@ -2,7 +2,7 @@ package com.mickstarify.zooforzotero.Reader
 
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ReadingPosition
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ReadingPositionDao
-import com.mickstarify.zooforzotero.riot.DocumentType
+import com.mickstarify.zooforzotero.readerhost.DocumentType
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,7 +12,7 @@ import org.junit.Test
 
 class ReadingPositionsTest {
     private fun ReadingPositions.changedAs(type: DocumentType, group: Int, key: String, state: JSONObject) =
-        changed(group, key, state, com.mickstarify.zooforzotero.riot.ReadingPosition.of(type, state))
+        changed(group, key, state, com.mickstarify.zooforzotero.readerhost.ReadingPosition.of(type, state))
 
     private class FakeDao : ReadingPositionDao {
         val rows = LinkedHashMap<Pair<Int, String>, ReadingPosition>()

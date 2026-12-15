@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="readerhost_reader_label">Reader</string>
+
+    <string name="readerhost_unsupported_file">The reader can\'t show this file: it isn\'t a PDF, EPUB or HTML snapshot.</string>
+    <string name="readerhost_unreadable_file">The reader couldn\'t read this file.</string>
+    <string name="readerhost_open_failed">The document couldn\'t be shown.</string>
+    <string name="readerhost_store_unavailable">This document\'s annotations couldn\'t be loaded. Changes made now stay only while the document is open.</string>
+    <string name="readerhost_not_saved">This change couldn\'t be saved. It stays only while the document is open.</string>
+    <string name="readerhost_reader_restarted">The reader stopped and was restarted.</string>
+    <string name="readerhost_page_of">Page %1$s of %2$d</string>
+    <!-- EPUB positions (PagePosition): print-edition page; how far into the book -->
+    <string name="readerhost_print_page">p. %1$s</string>
+    <string name="readerhost_book_percent">%1$d%%</string>
+    <string name="readerhost_search_hint">Search the document</string>
+    <string name="readerhost_search_none">No matches</string>
+    <string name="readerhost_search_result">Match %1$d of %2$d</string>
+    <string name="readerhost_open_link">Open this link in another app?</string>
+    <string name="readerhost_open">Open</string>
+    <string name="readerhost_no_app">No app can open this link.</string>
+    <string name="readerhost_password_title">This PDF needs a password</string>
+    <string name="readerhost_copied">Copied</string>
+    <string name="readerhost_copy">Copy</string>
+    <string name="readerhost_copy_json">Copy as JSON</string>
+    <string name="readerhost_comment">Comment</string>
+    <string name="readerhost_edit">Edit</string>
+    <string name="readerhost_draw">Draw</string>
+    <string name="readerhost_delete">Delete</string>
+    <string name="readerhost_save">Save</string>
+    <string name="readerhost_close">Close</string>
+
+    <string name="readerhost_show_annotation_tools">Show annotation tools</string>
+    <string name="readerhost_hide_annotation_tools">Hide annotation tools</string>
+    <string name="readerhost_search">Search</string>
+    <string name="readerhost_find_next">Next match</string>
+    <string name="readerhost_find_previous">Previous match</string>
+    <string name="readerhost_annotations">Annotations</string>
+    <string name="readerhost_annotations_count">Annotations (%d)</string>
+    <string name="readerhost_no_annotations">No annotations yet. Select text, or choose Show annotation tools in the menu.</string>
+    <string name="readerhost_contents">Contents</string>
+    <string name="readerhost_navigate_back">Go back</string>
+    <string name="readerhost_navigate_forward">Go forward</string>
+    <string name="readerhost_go_to_page">Go to page</string>
+    <string name="readerhost_go">Go</string>
+    <string name="readerhost_go_to_page_hint">Page label, or 1–%1$d</string>
+    <string name="readerhost_go_to_print_hint">Print page</string>
+    <string name="readerhost_go_to_percent_hint">How far in, 0–100%</string>
+    <string name="readerhost_no_such_page">No such page</string>
+    <string name="readerhost_moved_to_synced">Moved to where this was last read on another device. Go back returns.</string>
+    <string name="readerhost_appearance">Appearance</string>
+    <string name="readerhost_edit_appearance">Edit appearance</string>
+
+    <string name="readerhost_tool_highlight">Highlight</string>
+    <string name="readerhost_tool_underline">Underline</string>
+    <string name="readerhost_tool_note">Note</string>
+    <string name="readerhost_tool_text">Text</string>
+    <string name="readerhost_tool_image">Image</string>
+    <string name="readerhost_tool_ink">Ink</string>
+    <string name="readerhost_tool_eraser">Eraser</string>
+    <string name="readerhost_tool_color">Colour</string>
+    <string name="readerhost_undo">Undo</string>
+    <string name="readerhost_redo">Redo</string>
+
+    <!-- What a change in the Appearance dialog applies to (Appearance.carryOver) -->
+    <string name="readerhost_appearance_pdfs">Changes here apply to every PDF.</string>
+    <string name="readerhost_appearance_epubs">Changes here apply to every EPUB.</string>
+    <string name="readerhost_appearance_snapshots">Changes here apply to every web snapshot.</string>
+    <string name="readerhost_appearance_document">Changes here apply to this document only.</string>
+    <string name="readerhost_color_scheme">Colour scheme</string>
+    <string name="readerhost_layout">EPUB layout</string>
+    <string name="readerhost_layout_pages">Pages: swipe or tap the edge to turn</string>
+    <string name="readerhost_layout_scroll">Scroll: drag up and down, swipe sideways for the next screen</string>
+    <string name="readerhost_scheme_auto">As the app</string>
+    <string name="readerhost_scheme_light">Light</string>
+    <string name="readerhost_scheme_dark">Dark</string>
+    <string name="readerhost_page_light">Page in light scheme</string>
+    <string name="readerhost_page_dark">Page in dark scheme</string>
+    <string name="readerhost_theme_white">White</string>
+    <string name="readerhost_theme_snow">Snow</string>
+    <string name="readerhost_theme_sepia">Sepia</string>
+    <string name="readerhost_theme_dark">Dark</string>
+    <string name="readerhost_theme_black">Black</string>
+</resources>

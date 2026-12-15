@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only Search is on the bar (with its arrows while searching); everything else is in the
+     overflow: moving about the document first, then its annotations (the list, then the
+     tools beside it), then its look. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/search"
+        android:actionViewClass="android.widget.SearchView"
+        android:icon="@drawable/readerhost_ic_magnifier"
+        android:showAsAction="always|collapseActionView"
+        android:title="@string/readerhost_search" />
+    <item
+        android:id="@+id/find_previous"
+        android:icon="@drawable/readerhost_ic_chevron_up"
+        android:showAsAction="always"
+        android:title="@string/readerhost_find_previous"
+        android:visible="false" />
+    <item
+        android:id="@+id/find_next"
+        android:icon="@drawable/readerhost_ic_chevron_down"
+        android:showAsAction="always"
+        android:title="@string/readerhost_find_next"
+        android:visible="false" />
+    <item
+        android:id="@+id/go_to"
+        android:showAsAction="never"
+        android:title="@string/readerhost_go_to_page" />
+    <item
+        android:id="@+id/contents"
+        android:showAsAction="never"
+        android:title="@string/readerhost_contents" />
+    <item
+        android:id="@+id/annotations"
+        android:showAsAction="never"
+        android:title="@string/readerhost_annotations" />
+    <item
+        android:id="@+id/annotate"
+        android:showAsAction="never"
+        android:title="@string/readerhost_show_annotation_tools" />
+    <item
+        android:id="@+id/appearance"
+        android:showAsAction="never"
+        android:title="@string/readerhost_edit_appearance" />
+</menu>

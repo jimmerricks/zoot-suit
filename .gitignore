@@ -69,6 +69,6 @@ CLAUDE.local.md
 CLAUDE.md
 .claude/settings.local.json
 
-# Built from the zotero/reader fork (riot/README.md)
-/riot/src/main/assets/reader/
-/riot/build/
+# Built from the zotero/reader fork (readerhost/README.md)
+/readerhost/src/main/assets/reader/
+/readerhost/build/

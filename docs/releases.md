@@ -34,8 +34,8 @@ are git-ignored.
 ## Making a release
 
 1. Bump `versionCode` and `versionName`; add the release to `docs/changelog.md`.
-2. Check that the reader's scripts are built from the commit in `riot/reader-pin.txt`
-   (see `riot/README.md`): a release build refuses any other.
+2. Check that the reader's scripts are built from the commit in `readerhost/reader-pin.txt`
+   (see `readerhost/README.md`): a release build refuses any other.
 3. `./gradlew assembleRelease`.
 4. Check the signature (`apksigner verify --print-certs`) against the certificate above.
 5. Create a GitHub release with the tag `vX.Y.Z`, the APK named `zoot-suit-X.Y.Z.apk`
@@ -73,6 +73,8 @@ None. The app has no crash reporting; report a crash as a GitHub issue.
 
 GPLv3 (`LICENSE`). Upstream ships no licence file; its author states GPLv3 in its
 terms of use. The readme marks Zoot Suit as a modified version. The built-in reader
-(`riot/`, with Zotero's reader) and the item-type icons are AGPLv3, which GPLv3 section 13
-allows combining with; the reader fork and pdf.js fork its scripts are built from are to be
-published with a release that carries them.
+(`readerhost/`, with Zotero's reader) and the item-type icons are AGPLv3, which GPLv3 section 13
+allows combining with. The reader's scripts are built from
+[jimmerricks/reader](https://github.com/jimmerricks/reader) (with
+[jimmerricks/pdf.js](https://github.com/jimmerricks/pdf.js)): push the pinned commit there
+before a release that carries it.

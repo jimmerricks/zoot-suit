@@ -68,14 +68,14 @@
             </intent-filter>
         </activity>
 
-        <!-- The built-in reader (module riot). Not exported: only the library opens it.
+        <!-- The built-in reader (module readerhost). Not exported: only the library opens it.
              configChanges: rotation, resizing and night mode keep the page (and its
-             selection) instead of reloading the document. Themed in code (riot Appearance). -->
+             selection) instead of reloading the document. Themed in code (readerhost Appearance). -->
         <activity
             android:name=".Reader.AttachmentReaderActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="false"
-            android:label="@string/riot_reader_label" />
+            android:label="@string/readerhost_reader_label" />
 
         <!-- WorkManager's service for the downloads' worker in the foreground; the type
              Android 14 requires -->

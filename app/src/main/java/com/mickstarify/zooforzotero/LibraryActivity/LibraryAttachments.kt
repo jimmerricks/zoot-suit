@@ -33,7 +33,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.settleDownload
 import com.mickstarify.zooforzotero.ZoteroStorage.EditedAttachments
 import com.mickstarify.zooforzotero.ZoteroStorage.KeptCopies
 import com.mickstarify.zooforzotero.ZoteroStorage.linkedFileSegments
-import com.mickstarify.zooforzotero.riot.DocumentType
+import com.mickstarify.zooforzotero.readerhost.DocumentType
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Observable

@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.library'
+    id 'kotlin-android'
+}
+
+// The reader: zotero/reader in a WebView, with a native screen around it (readerhost/README.md).
+// Framework only: no AndroidX, so the module stays the reader's size.
+android {
+    namespace 'com.mickstarify.zooforzotero.readerhost'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 24
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    // its resources are readerhost_-prefixed: the app's own of the same name would win silently
+    resourcePrefix 'readerhost_'
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
+    testImplementation 'junit:junit:4.13.2'
+    // org.json is a stub in local unit tests; the real one for the JSON helpers' tests
+    testImplementation 'org.json:json:20250517'
+}
+
+// The reader's assets must be the build of the reader fork commit this app pins
+// (reader-pin.txt; install-reader.sh writes reader-commit.txt beside the assets, "-dirty"
+// for a tree with changes). A release refuses anything else; a debug build only warns,
+// so the fork can be tried before the pin moves.
+def readerPin = file('reader-pin.txt')
+def readerBuilt = file('src/main/assets/reader/reader-commit.txt')
+def releasing = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
+tasks.named('preBuild') {
+    doFirst {
+        if (!file('src/main/assets/reader/view.html').exists()) {
+            throw new GradleException("No reader assets: see readerhost/README.md")
+        }
+        def pinned = readerPin.text.trim()
+        def built = readerBuilt.exists() ? readerBuilt.text.trim() : "(no reader-commit.txt)"
+        if (built != pinned) {
+            def problem = "Reader assets are $built, reader-pin.txt says $pinned: see readerhost/README.md"
+            if (releasing) throw new GradleException(problem)
+            logger.warn("warning: $problem")
+        }
+    }
+}

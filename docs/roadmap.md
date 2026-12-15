@@ -24,10 +24,8 @@ larger work behind them.
   on a real device, so far a tablet running Android 7.0.
 
 - **The built-in reader.** Zotero's reader has been tested mostly on emulators (it needs
-  WebView 113 or newer to run; the Tab S2's is 119). The reader fork and the pdf.js
-  fork it is built from have to be published with a release (AGPLv3). Zoot Suit Riot,
-  the separate reader app it came from, is retired: documents from other apps don't
-  open in Zoot Suit.
+  WebView 113 or newer to run; the Tab S2's is 119). Documents from other apps don't
+  open in it.
 
 ## Open work
 

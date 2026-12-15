@@ -17,7 +17,7 @@ class ZooForZoteroApplication : Application() {
         // downloads from before 0.5.0 out of shared storage; on at each start until done
         thread(name = "app-storage-move", priority = Thread.MIN_PRIORITY) {
             AppStorageMove(externalCacheDir, File(filesDir, APP_STORAGE_FOLDER)).run()
-            // Tokens handed to Zoot Suit Riot, the separate reader app before the reader was
+            // Tokens handed to the separate reader app from before the reader was
             // built in (2026-12); nothing reads them now
             deleteSharedPreferences("annotation-sessions")
         }

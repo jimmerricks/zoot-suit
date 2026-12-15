@@ -6,5 +6,5 @@
     <color name="icon_jacket">#C9BFFF</color>
     <color name="icon_lapel">#9E90DD</color>
     <color name="icon_shirt">#FFFFFF</color>
-    <color name="icon_tie">@color/riot_accent</color>
+    <color name="icon_tie">@color/readerhost_accent</color>
 </resources>

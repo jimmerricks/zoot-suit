@@ -2,9 +2,9 @@ package com.mickstarify.zooforzotero.Reader
 
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ReadingPosition
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ReadingPositionDao
-import com.mickstarify.zooforzotero.riot.DocumentType
+import com.mickstarify.zooforzotero.readerhost.DocumentType
 import org.json.JSONObject
-import com.mickstarify.zooforzotero.riot.ReadingPosition as Position
+import com.mickstarify.zooforzotero.readerhost.ReadingPosition as Position
 
 /**
  * Where attachments were read (ReadingPosition rows): this device's place in the reader,
@@ -36,7 +36,7 @@ class ReadingPositions(
     }
 
     /**
-     * Keeps the reader's view state [state] and its [shown] position (riot
+     * Keeps the reader's view state [state] and its [shown] position (readerhost
      * ReadingPosition.of); it moved if the position changed. In the order the reader
      * reported them (one writer per screen).
      */

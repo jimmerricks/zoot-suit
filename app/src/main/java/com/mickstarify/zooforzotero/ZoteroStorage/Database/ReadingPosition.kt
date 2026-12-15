@@ -10,7 +10,7 @@ import androidx.room.Query
 /**
  * Where an attachment was being read in the built-in reader, on this device and in
  * Zotero (Reader/ReadingPositions has the rules). Positions are JSON text of the form
- * Zotero syncs (riot ReadingPosition: a PDF's page index, an EPUB's CFI, a snapshot's
+ * Zotero syncs (readerhost ReadingPosition: a PDF's page index, an EPUB's CFI, a snapshot's
  * scroll percentage). Keyed by library and attachment key, no foreign key to ItemInfo:
  * Zotero's position may come before the item does.
  */

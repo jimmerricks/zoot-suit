@@ -14,7 +14,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.mickstarify.zooforzotero.R
 import com.mickstarify.zooforzotero.common.DialogActions
-import com.mickstarify.zooforzotero.riot.ReaderDialogs
+import com.mickstarify.zooforzotero.readerhost.ReaderDialogs
 
 /**
  * The reader's questions in the app's dialog layout (ConfirmDialog's: the answer on the

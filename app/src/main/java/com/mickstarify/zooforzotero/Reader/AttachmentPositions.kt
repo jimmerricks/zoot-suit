@@ -1,9 +1,9 @@
 package com.mickstarify.zooforzotero.Reader
 
 import android.util.Log
-import com.mickstarify.zooforzotero.riot.DocumentType
-import com.mickstarify.zooforzotero.riot.PositionStore
-import com.mickstarify.zooforzotero.riot.ReadingPosition
+import com.mickstarify.zooforzotero.readerhost.DocumentType
+import com.mickstarify.zooforzotero.readerhost.PositionStore
+import com.mickstarify.zooforzotero.readerhost.ReadingPosition
 import org.json.JSONObject
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor

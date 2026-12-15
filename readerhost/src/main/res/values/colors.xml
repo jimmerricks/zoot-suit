@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the reader's bar: the library toolbar's purple (app colorPrimary); its light tint
+         for headers and buttons on dark surfaces -->
+    <color name="readerhost_primary">#3F3577</color>
+    <color name="readerhost_primary_light">#C9BFFF</color>
+    <!-- a red for what is chosen only (ticked, switched on, the tool in hand), as
+         in the app: the purple's red, berry rather than crimson; in dark mode as light and
+         as saturated as the purple's light tint (OKLCH 0.835 / 0.089, hue 350) -->
+    <color name="readerhost_accent">#AB3276</color>
+    <color name="readerhost_accent_dark">#F6B1D1</color>
+    <color name="readerhost_dot_ring">#40000000</color>
+    <color name="readerhost_popup">#FFFFFF</color>
+    <color name="readerhost_tool_active">#29AB3276</color>
+    <!-- Android's selection-handle blue, as the reader fork's PDF touch handles -->
+    <color name="readerhost_touch_handle">#1A73E8</color>
+</resources>

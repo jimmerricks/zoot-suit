@@ -5,7 +5,7 @@ import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentStorageManager
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ReadingPosition
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ReadingPositionDao
-import com.mickstarify.zooforzotero.riot.DocumentType
+import com.mickstarify.zooforzotero.readerhost.DocumentType
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.json.JSONObject
@@ -23,7 +23,7 @@ import org.mockito.kotlin.verify
 /** Reading positions against Zotero's settings API (the requests as checked on the scratch account, 2026-12-11). */
 class ReadingPositionSyncTest {
     private fun ReadingPositions.changedAs(type: DocumentType, group: Int, key: String, state: JSONObject) =
-        changed(group, key, state, com.mickstarify.zooforzotero.riot.ReadingPosition.of(type, state))
+        changed(group, key, state, com.mickstarify.zooforzotero.readerhost.ReadingPosition.of(type, state))
 
     private class FakeDao : ReadingPositionDao {
         val rows = LinkedHashMap<Pair<Int, String>, ReadingPosition>()
