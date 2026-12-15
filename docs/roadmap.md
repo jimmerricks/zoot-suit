@@ -69,11 +69,14 @@ Smaller items, none blocking a release:
   Positions Zotero deletes (with an attachment deleted there) aren't fetched; the
   attachment's own deletion removes them here. An EPUB whose file changed keeps its old
   place, as in Zotero desktop.
-- **Android conventions, after the normalisation round:** syncing still keeps the
-  screen on (Doze would cut a long first sync off); as background work under a
-  notification, like downloads, it could run with the screen off and the app away.
-  Uploads of edited files still wait in a dialog that can't be closed; they could go the
-  same way. Settings' list choices need Apply, where Android applies a tap at once. The
+- **Background sync:** a sync, once started, finishes with the app away (a foreground
+  service under a notification), but it is still started only by the app: at its start,
+  by the sync button or a pull. Syncing on a schedule with the app closed would need the
+  sync to run without the library screen (it reports to it as it goes). A sync has no
+  Stop in its notification. Android 15 and later give such services six hours a day;
+  past that a sync goes on as plain work, which Android may cut off (an item download
+  resumes at the next start).
+- **Android conventions, after the normalisation round:** Settings' list choices need Apply, where Android applies a tap at once. The
   reader's list and picker dialogs (contents,
   annotations, colours, appearance) keep Android's button bar, as the library's list
   pickers do. Snackbars offer Undo for one tag and for a note; bulk tag and collection

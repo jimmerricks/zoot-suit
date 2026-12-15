@@ -19,6 +19,13 @@ Added:
   they go on while the app is away (as a foreground service, as Android expects of
   long work). Android 13 and later ask once, as downloads first start, whether the app
   may show it; without it they run the same.
+- Syncs run in the background: under a notification with their progress ("Fetching
+  items · 45%"), as a foreground service, so a sync finishes with the app away or the
+  screen off, Doze included. The display is no longer kept on while a sync runs. A sync
+  that finds the library up to date is usually over before Android shows the
+  notification. Uploads of edited files run under it too, and their dialog has Hide.
+  Android 13 and later ask once, as a first sync, an upload or downloads first start,
+  whether the app may show notifications; without them the work runs the same.
 - Notes can be moved to the trash from the note's menu or the note view ("Move to
   trash"), and a snackbar offers Undo.
 - Reader: Go back and Go forward after a jump (a link, the contents, an annotation, Go
