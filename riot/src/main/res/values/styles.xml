@@ -5,7 +5,10 @@
          toolbar (Widget.ZooForZotero.Toolbar): the app's purple in light and dark, under
          the status bar too, with white title, subtitle and icons. Accent (headers, dialog
          buttons) purple as the app's; the red only for what is chosen
-         (colorControlActivated: ticks, radio buttons, switches, the focused field). -->
+         (colorControlActivated: ticks, radio buttons, switches, the focused field).
+         The bar's text and icons are set here rather than inherited: the rest of the app
+         takes them from AppCompat and Material Components, which a device maker's theme
+         doesn't touch, while it may restyle the framework's (Samsung's does). -->
     <style name="Riot.Light" parent="android:Theme.Material.Light.DarkActionBar">
         <item name="android:colorPrimary">@color/riot_primary</item>
         <item name="android:colorPrimaryDark">@color/riot_primary</item>
@@ -14,6 +17,8 @@
         <item name="android:colorControlActivated">@color/riot_accent</item>
         <item name="android:actionBarStyle">@style/Riot.ActionBar</item>
         <item name="android:toolbarStyle">@style/Riot.Toolbar</item>
+        <item name="android:homeAsUpIndicator">@drawable/riot_ic_up</item>
+        <item name="android:actionOverflowButtonStyle">@style/Riot.Overflow</item>
     </style>
 
     <style name="Riot.Dark" parent="android:Theme.Material">
@@ -24,10 +29,13 @@
         <item name="android:colorControlActivated">@color/riot_accent_dark</item>
         <item name="android:actionBarStyle">@style/Riot.ActionBar</item>
         <item name="android:toolbarStyle">@style/Riot.Toolbar</item>
+        <item name="android:homeAsUpIndicator">@drawable/riot_ic_up</item>
+        <item name="android:actionOverflowButtonStyle">@style/Riot.Overflow</item>
     </style>
 
     <style name="Riot.ActionBar" parent="android:Widget.Material.ActionBar.Solid">
         <item name="android:background">@color/riot_primary</item>
+        <item name="android:titleTextStyle">@style/Riot.ActionBar.Title</item>
         <item name="android:subtitleTextStyle">@style/Riot.ActionBar.Subtitle</item>
     </style>
 
@@ -38,8 +46,31 @@
         <item name="android:titleMarginStart">0dp</item>
     </style>
 
+    <!-- The library toolbar's title and subtitle (Material Components' Headline6 and
+         Subtitle1, Widget.MaterialComponents.Toolbar.Primary) -->
+    <style name="Riot.ActionBar.Title" parent="android:TextAppearance.Material.Widget.ActionBar.Title">
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <!-- Headline6 says bold too, but the toolbar draws it Medium; a framework
+             TextView makes medium + bold into Roboto Bold -->
+        <item name="android:textStyle">normal</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:letterSpacing">0.0125</item>
+    </style>
+
     <style name="Riot.ActionBar.Subtitle" parent="android:TextAppearance.Material.Widget.ActionBar.Subtitle">
         <item name="android:textColor">@android:color/white</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0.009375</item>
+    </style>
+
+    <!-- ⋮ as on the app's other screens -->
+    <style name="Riot.Overflow" parent="android:Widget.Material.ActionButton.Overflow">
+        <item name="android:src">@drawable/riot_ic_overflow</item>
     </style>
 
     <!-- Theme overlay for the reader's WebView: its native text selection handles (EPUB,
