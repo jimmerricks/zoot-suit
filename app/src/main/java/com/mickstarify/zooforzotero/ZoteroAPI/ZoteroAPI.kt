@@ -29,6 +29,7 @@ import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.Retrofit
@@ -835,30 +836,11 @@ class ZoteroAPI(
             val requestBody = attachmentStorageManager.uploadBody(
                 attachment, filesize, "application/octet-stream".toMediaType()
             )
-            attachmentsService.uploadAttachmentToAmazonMulti(
-                authorizationPojo.url,
-                authorizationPojo.params.key
-                    .toRequestBody("multipart/form-data".toMediaType()),
-                authorizationPojo.params.acl
-                    .toRequestBody("multipart/form-data".toMediaType()),
-                authorizationPojo.params.content_MD5
-                    .toRequestBody("multipart/form-data".toMediaType()),
-                authorizationPojo.params.success_action_status
-                    .toRequestBody("multipart/form-data".toMediaType()),
-                authorizationPojo.params.policy
-                    .toRequestBody("multipart/form-data".toMediaType()),
-                authorizationPojo.params.x_amz_algorithm
-                    .toRequestBody("multipart/form-data".toMediaType()),
-                authorizationPojo.params.x_amz_credential
-                    .toRequestBody("multipart/form-data".toMediaType()),
-                authorizationPojo.params.x_amz_date
-                    .toRequestBody("multipart/form-data".toMediaType()),
-                authorizationPojo.params.x_amz_signature
-                    .toRequestBody("multipart/form-data".toMediaType()),
-                authorizationPojo.params.x_amz_security_token
-                    ?.toRequestBody("multipart/form-data".toMediaType()),
-                requestBody
-            ).flatMap { amazonResponse ->
+            val fields = LinkedHashMap<String, RequestBody>()
+            authorizationPojo.params.forEach { (name, value) ->
+                fields[name] = value.toRequestBody("multipart/form-data".toMediaType())
+            }
+            attachmentsService.uploadAttachmentToAmazonMulti(authorizationPojo.url, fields, requestBody).flatMap { amazonResponse ->
                 if (amazonResponse.code() == 412) {
                     throw PreconditionFailedException("412 Precondition failed when uploading ${attachment.itemKey}")
                 }

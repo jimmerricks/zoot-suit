@@ -12,7 +12,8 @@ class ZoteroUploadAuthorizationPojoTest {
     fun testSerialization() {
         val o = Gson().fromJson(jsonString, ZoteroUploadAuthorizationPojo::class.java)
         assert(o != null)
-        assert(o.params.key == "2ffa274615019aace7bebf633721d881")
+        assert(o.params["key"] == "2ffa274615019aace7bebf633721d881")
+        assert(o.params.keys.first() == "key" && o.params.keys.last() == "x-amz-security-token")
         assert(o.uploadKey == "95a600c1d128754509a3a49ee5e01eee")
     }
 }

@@ -23,6 +23,7 @@ import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Part
+import retrofit2.http.PartMap
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Streaming
@@ -208,20 +209,15 @@ interface ZoteroAPIService {
         @Header("If-None-Match") ifNoneMatch: String?
     ): Observable<Response<ResponseBody>>
 
+    /**
+     * The file to Zotero's S3 storage: [fields] are the authorization's params, all of
+     * them, in its order (ZoteroUploadAuthorizationPojo); S3 wants the file last.
+     */
     @Multipart
     @POST
     fun uploadAttachmentToAmazonMulti(
         @Url url: String,
-        @Part("key") key: RequestBody,
-        @Part("acl") acl: RequestBody,
-        @Part("Content-MD5") content_MD5: RequestBody,
-        @Part("success_action_status") success_action_status: RequestBody,
-        @Part("policy") policy: RequestBody,
-        @Part("x-amz-algorithm") x_amz_algorithm: RequestBody,
-        @Part("x-amz-credential") x_amz_credential: RequestBody,
-        @Part("x-amz-date") x_amz_date: RequestBody,
-        @Part("x-amz-signature") x_amz_signature: RequestBody,
-        @Part("x-amz-security-token") x_amz_security_token: RequestBody?, // null: part left out
+        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
         @Part("file") attachmentData: RequestBody
     ): Observable<Response<ResponseBody>>
 }
