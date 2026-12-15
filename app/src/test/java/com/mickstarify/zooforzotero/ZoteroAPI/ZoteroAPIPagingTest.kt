@@ -87,6 +87,24 @@ class ZoteroAPIPagingTest {
         assertTrue(server.takeRequest().path!!.contains("start=2"))
     }
 
+    @Test
+    fun requestsNameMyLibraryOrTheGroup() {
+        page(items(), total = 0, version = 10)
+        page(items(), total = 0, version = 10)
+        page(items(), total = 0, version = 10)
+
+        api.getItems().test().awaitDone(5, TimeUnit.SECONDS)
+        api.getItems(libraryVersion = 7, groupID = 4567).test().awaitDone(5, TimeUnit.SECONDS)
+        api.getTrashedItemsFromIndex(4567, 7, 0).test().awaitDone(5, TimeUnit.SECONDS)
+
+        val first = server.takeRequest().path!!
+        assertTrue(first, first.startsWith("/users/1/items?"))
+        assertFalse(first, first.contains("since=")) // a first sync of everything sends none
+        val group = server.takeRequest().path!!
+        assertTrue(group, group.startsWith("/groups/4567/items?") && group.contains("since=7"))
+        assertTrue(server.takeRequest().path!!.startsWith("/groups/4567/items/trash?"))
+    }
+
     /** Serves a [total]-item library in pages of up to 100; later pages answer sooner. */
     private inner class LibraryDispatcher(val total: Int, val version: Int = 10) : Dispatcher() {
         val inFlight = AtomicInteger()

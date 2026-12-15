@@ -38,10 +38,12 @@ class ZoteroAuthHeaderTest {
         storage.enqueue(MockResponse().setBody("%PDF"))
 
         // read within the stream: once it completes the streamed call is closed
-        val body = api.service.getFileForUser("1", "ABCD2345").map { it.body()!!.string() }.blockingFirst()
+        val body = api.service.getFile("users/1", "ABCD2345").map { it.body()!!.string() }.blockingFirst()
         assertEquals("%PDF", body)
 
         val toZotero = zotero.takeRequest(5, TimeUnit.SECONDS)!!
+        // the library goes into the path as it is, its "/" not escaped
+        assertEquals("/users/1/items/ABCD2345/file", toZotero.path)
         assertEquals("Bearer secret-key", toZotero.getHeader("Authorization"))
         assertEquals("3", toZotero.getHeader("Zotero-API-Version"))
         val toStorage = storage.takeRequest(5, TimeUnit.SECONDS)!!

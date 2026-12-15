@@ -181,6 +181,10 @@ class ZoteroAPI(
     val attachmentsService = serviceWith(httpClientForAttachments)
     val shortTimeoutService = serviceWith(zoteroHttpClientShortTimeout)
 
+    /** Library [groupID]'s part of a request's path (ZoteroAPIService): My Library or a group. */
+    private fun library(groupID: Int) =
+        if (groupID == GroupInfo.NO_GROUP_ID) "users/$userID" else "groups/$groupID"
+
     private var webdavClient: Pair<String, Webdav>? = null
 
     /**
@@ -226,12 +230,7 @@ class ZoteroAPI(
 
         val observable = Observable.create<DownloadProgress> { emitter ->
 
-            val downloader = if (!useGroup) {
-                service.getFileForUser(userID, item.itemKey)
-            } else {
-                service.getFileForGroup(groupID, item.itemKey)
-            }
-            downloader.subscribe(object : Observer<Response<ResponseBody>> {
+            service.getFile(library(groupID), item.itemKey).subscribe(object : Observer<Response<ResponseBody>> {
                 override fun onComplete() {
                     emitter.onComplete()
                 }
@@ -303,12 +302,7 @@ class ZoteroAPI(
      * server error.
      */
     fun getTagColors(groupID: Int): String? {
-        val call = if (groupID == GroupInfo.NO_GROUP_ID) {
-            shortTimeoutService.getUserSetting(userID, "tagColors")
-        } else {
-            shortTimeoutService.getGroupSetting(groupID, "tagColors")
-        }
-        val response = call.execute()
+        val response = shortTimeoutService.getSetting(library(groupID), "tagColors").execute()
         return when (response.code()) {
             404 -> null
             200 -> {
@@ -346,7 +340,7 @@ class ZoteroAPI(
      * on a network or server error.
      */
     fun getReadingPosition(setting: String, timeoutMs: Long = 30_000): Pair<String, Int>? {
-        val call = shortTimeoutService.getUserSetting(userID, setting)
+        val call = shortTimeoutService.getSetting(library(GroupInfo.NO_GROUP_ID), setting)
         call.timeout().timeout(timeoutMs, TimeUnit.MILLISECONDS)
         val response = call.execute()
         return when (response.code()) {
@@ -380,15 +374,7 @@ class ZoteroAPI(
         sinceVersion: Int,
         groupID: Int = GroupInfo.NO_GROUP_ID
     ): Single<DeletedEntriesPojo> {
-        val observable = when (groupID) {
-            GroupInfo.NO_GROUP_ID -> {
-                service.getDeletedEntriesSince(userID, sinceVersion)
-            }
-            else -> {
-                service.getDeletedEntriesForGroupSince(groupID, sinceVersion)
-            }
-        }
-        return Single.fromObservable(observable.map { response ->
+        return Single.fromObservable(service.getDeletedEntriesSince(library(groupID), sinceVersion).map { response ->
             if (response.code() == 200) {
                 response.body() ?: throw Exception("Response body is null")
             } else {
@@ -524,12 +510,8 @@ class ZoteroAPI(
      * total count. Null if nothing changed since [since] (304). Blocking.
      */
     fun getAnnotations(groupID: Int, since: Int, start: Int): AnnotationPage? {
-        val request = if (groupID != GroupInfo.NO_GROUP_ID) {
-            shortTimeoutService.getItemsForGroupSince(since, groupID, since, start, ITEMS_PAGE_SIZE, "annotation")
-        } else {
-            shortTimeoutService.getItemsSince(since, userID, since, start, ITEMS_PAGE_SIZE, "annotation")
-        }
-        val response = request.blockingFirst()
+        val response = shortTimeoutService.getItems(since, library(groupID), since, start, ITEMS_PAGE_SIZE, "annotation")
+            .blockingFirst()
         if (response.code() == 304) {
             response.body()?.close()
             return null
@@ -554,8 +536,9 @@ class ZoteroAPI(
     fun getAnnotationsOf(attachmentKey: String): List<Pair<Int, JsonObject>> {
         val all = ArrayList<Pair<Int, JsonObject>>()
         while (true) {
-            val response = shortTimeoutService.getChildItemsOfType(userID, attachmentKey, "annotation", all.size, ITEMS_PAGE_SIZE)
-                .blockingGet()
+            val response = shortTimeoutService.getChildItems(
+                library(GroupInfo.NO_GROUP_ID), attachmentKey, ITEMS_PAGE_SIZE, "annotation", all.size,
+            ).blockingGet()
             if (response.code() != 200) {
                 response.body()?.close()
                 throw Exception("Zotero server gave back code ${response.code()} for the annotations of $attachmentKey")
@@ -579,38 +562,13 @@ class ZoteroAPI(
 
         val observable = if (itemType == null) {
             val since = maxOf(modificationSinceVersion, 0)
-            if (groupID != GroupInfo.NO_GROUP_ID) {
-                shortTimeoutService.getTopItemsForGroup(since, groupID, since, index, ITEMS_PAGE_SIZE)
-            } else {
-                shortTimeoutService.getTopItems(since, userID, since, index, ITEMS_PAGE_SIZE)
-            }
+            shortTimeoutService.getTopItems(since, library(groupID), since, index, ITEMS_PAGE_SIZE)
         } else if (modificationSinceVersion > -1) {
-            if (groupID != GroupInfo.NO_GROUP_ID) {
-                shortTimeoutService.getItemsForGroupSince(
-                    modificationSinceVersion,
-                    groupID,
-                    modificationSinceVersion,
-                    index,
-                    ITEMS_PAGE_SIZE,
-                    itemType
-                )
-            } else {
-                shortTimeoutService.getItemsSince(
-                    modificationSinceVersion,
-                    userID,
-                    modificationSinceVersion,
-                    index,
-                    ITEMS_PAGE_SIZE,
-                    itemType
-                )
-            }
+            shortTimeoutService.getItems(
+                modificationSinceVersion, library(groupID), modificationSinceVersion, index, ITEMS_PAGE_SIZE, itemType
+            )
         } else {
-            if (groupID != GroupInfo.NO_GROUP_ID) {
-                shortTimeoutService.getItemsForGroup(0, groupID, index, ITEMS_PAGE_SIZE, itemType)
-            } else {
-                shortTimeoutService.getItems(0, userID, index, ITEMS_PAGE_SIZE, itemType)
-            }
-
+            shortTimeoutService.getItems(0, library(groupID), null, index, ITEMS_PAGE_SIZE, itemType)
         }
 
         Log.d("zotero", "got since=$modificationSinceVersion")
@@ -636,13 +594,11 @@ class ZoteroAPI(
      * one-item page: what a first sync's pass of that scope will fetch.
      */
     fun countItems(groupID: Int, scope: ItemScope): Single<Int> {
-        val group = groupID != GroupInfo.NO_GROUP_ID
         val itemType = scope.itemType
-        val request = when {
-            itemType == null && group -> shortTimeoutService.getTopItemsForGroup(0, groupID, 0, 0, 1)
-            itemType == null -> shortTimeoutService.getTopItems(0, userID, 0, 0, 1)
-            group -> shortTimeoutService.getItemsForGroup(0, groupID, 0, 1, itemType)
-            else -> shortTimeoutService.getItems(0, userID, 0, 1, itemType)
+        val request = if (itemType == null) {
+            shortTimeoutService.getTopItems(0, library(groupID), 0, 0, 1)
+        } else {
+            shortTimeoutService.getItems(0, library(groupID), null, 0, 1, itemType)
         }
         return Single.fromObservable(request.map { response ->
             response.body()?.close()
@@ -653,12 +609,7 @@ class ZoteroAPI(
 
     /** [itemKey]'s attachments and notes (the first [ITEMS_PAGE_SIZE]), in one request. */
     fun getChildItems(itemKey: String, groupID: Int): Single<List<ItemPOJO>> {
-        val request = if (groupID != GroupInfo.NO_GROUP_ID) {
-            shortTimeoutService.getChildItemsForGroup(groupID, itemKey, ITEMS_PAGE_SIZE)
-        } else {
-            shortTimeoutService.getChildItems(userID, itemKey, ITEMS_PAGE_SIZE)
-        }
-        return request.map { response ->
+        return shortTimeoutService.getChildItems(library(groupID), itemKey, ITEMS_PAGE_SIZE).map { response ->
             if (response.code() != 200) throw Exception("Server gave back ${response.code()} for the children of $itemKey")
             ItemJSONConverter().deserialize(response.body()?.string() ?: "[]")
         }
@@ -714,13 +665,7 @@ class ZoteroAPI(
     ): Observable<ZoteroAPICollectionsResponse> {
         /* Obvservable that gets collections from a certain index. */
 
-        val observable = if (groupID != GroupInfo.NO_GROUP_ID) {
-            service.getCollectionsForGroup(modificationSinceVersion, groupID, index)
-        } else {
-            service.getCollections(modificationSinceVersion, userID, index)
-        }
-
-        return observable.map { response: Response<List<CollectionPOJO>> ->
+        return service.getCollections(modificationSinceVersion, library(groupID), index).map { response: Response<List<CollectionPOJO>> ->
             if (response.code() == 304) {
                 throw UpToDateException("304 Collections up to date.")
             } else if (response.code() == 403) {
@@ -800,16 +745,9 @@ class ZoteroAPI(
         // the items' client: OkHttp's default 10 s read timeout is too short for a cold
         // trash query on a large library, which then failed as "offline". Pages as large
         // as the items': without a limit Zotero sends 25, four times the requests.
-        val call = when (groupID) {
-            GroupInfo.NO_GROUP_ID -> {
-                shortTimeoutService.getTrashedItemsForUser(sinceVersion, userID, sinceVersion, index, SYNC_ITEM_TYPE_FILTER, ITEMS_PAGE_SIZE)
-            }
-            else -> {
-                shortTimeoutService.getTrashedItemsForGroup(sinceVersion, groupID, sinceVersion, index, SYNC_ITEM_TYPE_FILTER, ITEMS_PAGE_SIZE)
-            }
-        }
-
-        return call.map { response ->
+        return shortTimeoutService.getTrashedItems(
+            sinceVersion, library(groupID), sinceVersion, index, SYNC_ITEM_TYPE_FILTER, ITEMS_PAGE_SIZE
+        ).map { response ->
             if (response.code() == 304) {
                 throw UpToDateException("304 trash already up to date.")
             } else if (response.code() == 200) {

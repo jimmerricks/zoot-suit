@@ -33,115 +33,88 @@ import retrofit2.http.Url
 const val GROUP_LIST_LIMIT = 100
 
 interface ZoteroAPIService {
-    @GET("users/{user}/items")
+    /*
+     * Reads that work the same on My Library and on a group take [library]: "users/<userID>"
+     * or "groups/<groupID>" (ZoteroAPI.library), put into the path as it is.
+     */
+
+    /** A page of items; [since] (a library version) leaves out those not changed after it. */
+    @GET("{library}/items")
     fun getItems(
         @Header("If-Modified-Since-Version") ifModifiedSinceVersion: Int,
-        @Path("user") user: String,
+        @Path("library", encoded = true) library: String,
+        @Query("since") since: Int?,
         @Query("start") index: Int,
         @Query("limit") limit: Int,
         @Query("itemType") itemType: String
     ): Observable<Response<ResponseBody>>
-
-    /* Gets items since last update. */
-    @GET("users/{user}/items")
-    fun getItemsSince(
-        @Header("If-Modified-Since-Version") ifModifiedSinceVersion: Int,
-        @Path("user") user: String,
-        @Query("since") modificationSinceVersion: Int,
-        @Query("start") index: Int,
-        @Query("limit") limit: Int,
-        @Query("itemType") itemType: String
-    ): Observable<Response<ResponseBody>>
-
 
     /* Top-level items only: no child attachments or notes (nor their annotations). */
-    @GET("users/{user}/items/top")
+    @GET("{library}/items/top")
     fun getTopItems(
         @Header("If-Modified-Since-Version") ifModifiedSinceVersion: Int,
-        @Path("user") user: String,
-        @Query("since") modificationSinceVersion: Int,
+        @Path("library", encoded = true) library: String,
+        @Query("since") since: Int,
         @Query("start") index: Int,
         @Query("limit") limit: Int
     ): Observable<Response<ResponseBody>>
 
-    @GET("groups/{groupID}/items/top")
-    fun getTopItemsForGroup(
-        @Header("If-Modified-Since-Version") ifModifiedSinceVersion: Int,
-        @Path("groupID") groupID: Int,
-        @Query("since") modificationSinceVersion: Int,
-        @Query("start") index: Int,
-        @Query("limit") limit: Int
-    ): Observable<Response<ResponseBody>>
-
-    /* An item's attachments and notes. */
-    @GET("users/{user}/items/{itemKey}/children")
+    /* An item's children: its attachments and notes, or those of [itemType] (an attachment's annotations). */
+    @GET("{library}/items/{itemKey}/children")
     fun getChildItems(
-        @Path("user") user: String,
+        @Path("library", encoded = true) library: String,
         @Path("itemKey") itemKey: String,
-        @Query("limit") limit: Int
+        @Query("limit") limit: Int,
+        @Query("itemType") itemType: String? = null,
+        @Query("start") index: Int? = null,
     ): Single<Response<ResponseBody>>
 
-    /* An item's children of one type (an attachment's annotations), a page from [index]. */
-    @GET("users/{user}/items/{itemKey}/children")
-    fun getChildItemsOfType(
-        @Path("user") user: String,
-        @Path("itemKey") itemKey: String,
+    @GET("{library}/items/trash")
+    fun getTrashedItems(
+        @Header("If-Modified-Since-Version") ifModifiedSinceVersion: Int,
+        @Path("library", encoded = true) library: String,
+        @Query("since") since: Int,
+        @Query("start") index: Int,
         @Query("itemType") itemType: String,
-        @Query("start") index: Int,
         @Query("limit") limit: Int
-    ): Single<Response<ResponseBody>>
-
-    @GET("groups/{groupID}/items/{itemKey}/children")
-    fun getChildItemsForGroup(
-        @Path("groupID") groupID: Int,
-        @Path("itemKey") itemKey: String,
-        @Query("limit") limit: Int
-    ): Single<Response<ResponseBody>>
-
-    @GET("users/{user}/groups")
-    fun getGroupInfo(
-        @Path("user") userID: String,
-        @Query("limit") limit: Int = GROUP_LIST_LIMIT
-    ): Observable<List<GroupPojo>>
-
-    // get items for the group ID
-    @GET("groups/{groupID}/items")
-    fun getItemsForGroup(
-        @Header("If-Modified-Since-Version") ifModifiedSinceVersion: Int,
-        @Path("groupID") groupID: Int,
-        @Query("start") index: Int,
-        @Query("limit") limit: Int,
-        @Query("itemType") itemType: String
     ): Observable<Response<ResponseBody>>
 
-    // get items for the group ID
-    @GET("groups/{groupID}/items")
-    fun getItemsForGroupSince(
+    @GET("{library}/collections")
+    fun getCollections(
         @Header("If-Modified-Since-Version") ifModifiedSinceVersion: Int,
-        @Path("groupID") groupID: Int,
-        @Query("since") modificationSinceVersion: Int,
-        @Query("start") index: Int,
-        @Query("limit") limit: Int,
-        @Query("itemType") itemType: String
-    ): Observable<Response<ResponseBody>>
-
-    @GET("groups/{groupID}/collections")
-    fun getCollectionsForGroup(
-        @Header("If-Modified-Since-Version") ifModifiedSinceVersion: Int,
-        @Path("groupID") groupID: Int,
+        @Path("library", encoded = true) library: String,
         @Query("start") index: Int
     ): Observable<Response<List<CollectionPOJO>>>
+
+    @GET("{library}/deleted")
+    fun getDeletedEntriesSince(
+        @Path("library", encoded = true) library: String,
+        @Query("since") since: Int
+    ): Observable<Response<DeletedEntriesPojo>>
 
     /**
      * A synced setting, as {"value": …, "version": N}; 404 when it isn't set. Always the
      * whole value: Zotero ignores If-Modified-Since-Version here (checked 2026-10-31), and
      * on /settings it compares the library's version, so every item edit sends them all.
      */
-    @GET("users/{user}/settings/{setting}")
-    fun getUserSetting(
-        @Path("user") user: String,
+    @GET("{library}/settings/{setting}")
+    fun getSetting(
+        @Path("library", encoded = true) library: String,
         @Path("setting") setting: String,
     ): Call<JsonObject>
+
+    @Streaming
+    @GET("{library}/items/{itemKey}/file")
+    fun getFile(
+        @Path("library", encoded = true) library: String,
+        @Path("itemKey") itemKey: String
+    ): Observable<Response<ResponseBody>>
+
+    @GET("users/{user}/groups")
+    fun getGroupInfo(
+        @Path("user") userID: String,
+        @Query("limit") limit: Int = GROUP_LIST_LIMIT
+    ): Observable<List<GroupPojo>>
 
     /**
      * The user's settings changed since settings version [since] (0: all), as {name:
@@ -166,69 +139,10 @@ interface ZoteroAPIService {
         @Body body: JsonObject,
     ): Call<Void>
 
-    @GET("groups/{groupID}/settings/{setting}")
-    fun getGroupSetting(
-        @Path("groupID") groupID: Int,
-        @Path("setting") setting: String,
-    ): Call<JsonObject>
-
     @GET("keys/{key}")
     fun getKeyInfo(
         @Path("key") key: String
     ): Call<KeyInfo>
-
-    @GET("users/{user}/deleted")
-    fun getDeletedEntriesSince(
-        @Path("user") user: String,
-        @Query("since") since: Int
-    ): Observable<Response<DeletedEntriesPojo>>
-
-    @GET("groups/{groupID}/deleted")
-    fun getDeletedEntriesForGroupSince(
-        @Path("groupID") user: Int,
-        @Query("since") since: Int
-    ): Observable<Response<DeletedEntriesPojo>>
-
-    @GET("users/{user}/items/trash")
-    fun getTrashedItemsForUser(
-        @Header("If-Modified-Since-Version") ifModifiedSinceVersion: Int,
-        @Path("user") user: String,
-        @Query("since") since: Int,
-        @Query("start") index: Int,
-        @Query("itemType") itemType: String,
-        @Query("limit") limit: Int
-    ): Observable<Response<ResponseBody>>
-
-    @GET("groups/{groupID}/items/trash")
-    fun getTrashedItemsForGroup(
-        @Header("If-Modified-Since-Version") ifModifiedSinceVersion: Int,
-        @Path("groupID") groupID: Int,
-        @Query("since") since: Int,
-        @Query("start") index: Int,
-        @Query("itemType") itemType: String,
-        @Query("limit") limit: Int
-    ): Observable<Response<ResponseBody>>
-
-    @GET("users/{user}/collections")
-    fun getCollections(
-        @Header("If-Modified-Since-Version") ifModifiedSinceVersion: Int,
-        @Path("user") user: String,
-        @Query("start") index: Int
-    ): Observable<Response<List<CollectionPOJO>>>
-
-    @Streaming
-    @GET("users/{user}/items/{itemKey}/file")
-    fun getFileForUser(
-        @Path("user") user: String,
-        @Path("itemKey") itemKey: String
-    ): Observable<Response<ResponseBody>>
-
-    @Streaming
-    @GET("groups/{group}/items/{itemKey}/file")
-    fun getFileForGroup(
-        @Path("group") group: Int,
-        @Path("itemKey") itemKey: String
-    ): Observable<Response<ResponseBody>>
 
     @POST("users/{user}/items")
     fun createItems(
