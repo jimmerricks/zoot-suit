@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The item screen (ItemFragment), over the list: its rows in one list, at most 640dp wide
-     and centred on a wide screen, so lines stay readable. Opaque and clickable, so nothing
-     reaches the hidden list under it. -->
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- The item screen (ItemFragment), over the list: its rows in one list across the whole
+     width, the same margin above the title as at the sides (@dimen/item_screen_margin; the
+     rows pad their own sides). No scroll bar: the list is short and scrolls by touch.
+     Opaque and clickable, so nothing reaches the hidden list under it. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:attr/colorBackground"
@@ -12,15 +12,10 @@
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerView_item"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingTop="8dp"
+        android:paddingTop="@dimen/item_screen_margin"
         android:paddingBottom="24dp"
-        android:scrollbars="vertical"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintWidth_max="640dp" />
-</androidx.constraintlayout.widget.ConstraintLayout>
+        android:scrollbars="none" />
+</FrameLayout>

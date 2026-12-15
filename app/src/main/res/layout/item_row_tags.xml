@@ -5,5 +5,5 @@
     android:id="@+id/chipGroup_item_tags"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp" />
+    android:paddingStart="@dimen/item_screen_margin"
+    android:paddingEnd="@dimen/item_screen_margin" />

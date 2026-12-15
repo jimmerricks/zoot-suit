@@ -1,0 +1,4 @@
+<resources>
+    <!-- the item screen's margin on a tablet; see values/dimens.xml -->
+    <dimen name="item_screen_margin">24dp</dimen>
+</resources>

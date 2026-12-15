@@ -2,7 +2,7 @@
 <!-- A section's header on the item screen, as in the app's dialogs and Settings. -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/DialogSectionHeader"
-    android:paddingStart="16dp"
+    android:paddingStart="@dimen/item_screen_margin"
     android:paddingTop="16dp"
-    android:paddingEnd="16dp"
+    android:paddingEnd="@dimen/item_screen_margin"
     android:accessibilityHeading="true" />

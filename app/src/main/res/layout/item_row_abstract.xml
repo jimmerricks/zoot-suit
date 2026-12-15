@@ -6,8 +6,8 @@
     android:background="?android:attr/selectableItemBackground"
     android:ellipsize="end"
     android:lineSpacingMultiplier="1.1"
-    android:paddingStart="16dp"
+    android:paddingStart="@dimen/item_screen_margin"
     android:paddingTop="4dp"
-    android:paddingEnd="16dp"
+    android:paddingEnd="@dimen/item_screen_margin"
     android:paddingBottom="4dp"
     android:textAppearance="@style/TextAppearance.AppCompat.Body1" />

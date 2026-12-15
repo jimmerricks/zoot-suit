@@ -6,9 +6,9 @@
     android:layout_height="wrap_content"
     android:minHeight="32dp"
     android:orientation="horizontal"
-    android:paddingStart="16dp"
+    android:paddingStart="@dimen/item_screen_margin"
     android:paddingTop="4dp"
-    android:paddingEnd="16dp"
+    android:paddingEnd="@dimen/item_screen_margin"
     android:paddingBottom="4dp">
 
     <TextView

@@ -1,4 +1,9 @@
 <resources>
     <!-- the outline of the sign-in option that is chosen -->
     <dimen name="sign_in_option_stroke">2dp</dimen>
+
+    <!-- The item screen's margin: the space above its title and at both sides of every row
+         (rows pad themselves, so a row's touch highlight still spans the width). 24dp from
+         600dp wide: values-w600dp. -->
+    <dimen name="item_screen_margin">16dp</dimen>
 </resources>

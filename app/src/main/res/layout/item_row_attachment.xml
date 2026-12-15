@@ -12,8 +12,8 @@
     android:clickable="true"
     android:focusable="true"
     android:minHeight="48dp"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp">
+    android:paddingStart="@dimen/item_screen_margin"
+    android:paddingEnd="@dimen/item_screen_margin">
 
     <ImageView
         android:id="@+id/imageView_attachment_icon"
