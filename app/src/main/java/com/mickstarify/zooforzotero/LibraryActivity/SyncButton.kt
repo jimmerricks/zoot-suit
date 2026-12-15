@@ -2,7 +2,6 @@ package com.mickstarify.zooforzotero.LibraryActivity
 
 import android.view.MenuItem
 import android.view.View
-import android.view.WindowManager
 import android.view.animation.Animation
 import android.view.animation.LinearInterpolator
 import android.view.animation.RotateAnimation
@@ -19,8 +18,7 @@ import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncStatus
  *
  * Fed by the screen's observers (showPendingEdits, showSyncStatus, showDownloads) and the
  * list's pull (showPull, endPull); the activity hands it the menu item as the menu is
- * prepared ([prepare]) and closes its dialog with it ([dismissDialog]). It also keeps the
- * display on while a sync runs.
+ * prepared ([prepare]) and closes its dialog with it ([dismissDialog]).
  */
 class SyncButton(
     private val activity: AppCompatActivity,
@@ -58,13 +56,6 @@ class SyncButton(
                 ?: activity.getString(R.string.syncing)
         }
         if ((label == null) != (syncLabel == null)) {
-            // The display stays on while a sync runs: once it sleeps, Doze cuts the
-            // network off within minutes and a first sync of a large library stops.
-            if (label != null) {
-                activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            } else {
-                activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            }
             val wasTurning = busyLabel != null
             syncLabel = label
             if (wasTurning != (busyLabel != null)) redraw() else relabel()
