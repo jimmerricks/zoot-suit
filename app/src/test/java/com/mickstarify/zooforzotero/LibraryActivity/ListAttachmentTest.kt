@@ -38,6 +38,13 @@ class ListAttachmentTest {
     }
 
     @Test
+    fun `the preferred kind goes first, the others in the default order`() {
+        assertEquals(listOf(ListAttachment.HTML, ListAttachment.PDF, ListAttachment.EPUB), ListAttachment.orderFrom("html"))
+        assertEquals("H", ListAttachment.pick(parent(epub, html, pdf), ListAttachment.orderFrom("html"))?.second?.itemKey)
+        assertEquals("P", ListAttachment.pick(parent(epub, pdf), ListAttachment.orderFrom("html"))?.second?.itemKey)
+    }
+
+    @Test
     fun `a web link is no HTML snapshot`() {
         val link = attachment("L", "text/html", "page.html", linkMode = "linked_url")
         assertNull(ListAttachment.pick(parent(link), ListAttachment.DEFAULT_ORDER))

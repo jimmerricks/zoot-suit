@@ -42,8 +42,9 @@ Added:
   go), then its file: uploaded if edited here, else checked for a newer version (one
   not on this device isn't downloaded).
 - The list shows an icon for HTML snapshots and EPUBs too, as for PDFs (on this device,
-  edited here); an item with several kinds shows one. Settings → Appearance → Attachment
-  icon sets which kind wins (PDF, then HTML snapshot, then EPUB by default).
+  edited here); an item with several kinds shows one. Settings → Appearance → Preferred
+  attachment sets which kind that is (PDF by default); without it, PDF comes before HTML
+  snapshot, HTML snapshot before EPUB.
 - A built-in reader: PDFs, EPUBs and web snapshots open in Zotero's own reader inside
   Zoot Suit, with the attachment's Zotero annotations. Highlights, underlines and notes
   made there (on PDFs also text, image and ink) are kept on the device and go up at the

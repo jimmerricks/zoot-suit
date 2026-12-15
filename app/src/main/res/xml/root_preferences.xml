@@ -46,11 +46,11 @@
             app:useSimpleSummaryProvider="true" />
 
         <ListPreference app:iconSpaceReserved="false"
-            app:defaultValue="pdf,html,epub"
+            app:defaultValue="pdf"
             app:entries="@array/list_attachment_order_entries"
             app:entryValues="@array/list_attachment_order_values"
             app:key="list_attachment_order"
-            app:title="Attachment icon"
+            app:title="Preferred attachment"
             app:useSimpleSummaryProvider="true" />
 
         <SwitchPreference app:iconSpaceReserved="false"

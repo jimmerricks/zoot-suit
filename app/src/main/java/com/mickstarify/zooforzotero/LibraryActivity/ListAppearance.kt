@@ -14,7 +14,7 @@ data class ListAppearance(
     val typeIcons: Boolean = true,
     /** Zotero's coloured tags as dots, and emoji tags, before the title (TagColors). */
     val tagColors: Boolean = true,
-    /** An item with attachments of several kinds shows the icon of the first kind here it has. */
+    /** An item with attachments of several kinds shows the icon of the first kind here it has (the preferred kind first). */
     val attachmentOrder: List<ListAttachment> = ListAttachment.DEFAULT_ORDER,
 ) {
     companion object {

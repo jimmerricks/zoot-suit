@@ -29,7 +29,11 @@ enum class ListAttachment(
     companion object {
         val DEFAULT_ORDER = listOf(PDF, HTML, EPUB)
 
-        /** Settings → Appearance → Attachment icon (which kind wins), stored as "pdf,html,epub"; kinds missing from it go last. */
+        /**
+         * Settings → Appearance → Preferred attachment, stored as one kind ("epub"): that kind
+         * first, the others in the default order. A list ("html,epub,pdf", as test builds
+         * before it stored) still reads in its order.
+         */
         fun orderFrom(stored: String?): List<ListAttachment> {
             val named = stored?.split(",")?.mapNotNull { s -> entries.firstOrNull { it.stored == s.trim() } }?.distinct() ?: emptyList()
             return named + DEFAULT_ORDER.filter { it !in named }
