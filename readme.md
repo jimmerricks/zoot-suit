@@ -1,53 +1,36 @@
-# Zoot Suit
+<p align="center"><img src="docs/images/icon.svg" width="96" alt=""></p>
 
-Zoot Suit is an Android app for your Zotero library. It keeps a copy of the library on
-your phone or tablet, so you can browse and search it and open the files you have
-downloaded without a connection, and it sends what you change on the device back to
-Zotero: PDFs you annotate in a PDF app, notes, tags and collections. Files sync through
-Zotero Storage or your own WebDAV server.
+<h1 align="center">Zoot Suit</h1>
+
+<p align="center">An Android app for your Zotero library, with Zotero's own reader built in.</p>
+
+Zoot Suit keeps a copy of your Zotero library on your phone or tablet, so you can browse,
+search and read it without a connection, and sends what you change back to Zotero:
+highlights and notes made in the reader, notes, tags, collections, and PDFs edited in
+other apps. Files sync through Zotero Storage or your own WebDAV server.
+
+**[Gallery](docs/gallery.md)** · **[What's new](docs/changelog.md)** ·
+**[Download](https://github.com/jimmerricks/zoot-suit/releases)**
 
 It is a modified version of [Zoo for Zotero](https://github.com/mickstar/Zoo-For-Zotero)
-by Michael Johnston, forked at v4.0.0 (commit `0261040`) in October 2026. What changed:
-[Differences from Zoo for Zotero](docs/differences-from-zoo.md).
+by Michael Johnston: [differences from Zoo for Zotero](docs/differences-from-zoo.md).
 
 ## Features
 
-- Browse, search, filter and sort your library and group libraries, online or offline,
-  with the full collection tree in the sidebar.
-- Read PDFs, EPUBs and web snapshots in Zotero's own reader, built in: highlight,
-  underline and add notes (on PDFs also text, image and ink), with the annotations you
-  made in Zotero shown and yours synced back to it. Contents, search, Go to page, back
-  and forward after a jump, light and dark page colours per file type. Files open where
-  you last read them, here or in another Zotero app. Or open any type in another app
-  (Settings → Reader).
-- Edit PDFs in any PDF app that saves to the file; the next sync uploads them to Zotero
-  Storage or your WebDAV server, without overwriting a newer version made elsewhere.
-- Add, edit and delete notes (to Zotero's trash, with Undo), add and remove tags, put
-  items in collections, offline too; changes made elsewhere are kept (My Library only).
-- Select many items at once to tag them, file them, or download or remove their
-  attachments in the background, with the downloads' progress in a notification.
-- Built for large libraries (tested with 18,000 items): a fast first sync that resumes
-  if interrupted, with progress in the toolbar. Tap the toolbar's sync button or pull the
-  list down to sync; a dot on the button shows edits waiting to go up.
-- A list you can set up: compact rows, the year and journal or publisher beside the
-  creator, and the tags you coloured in Zotero as dots, emoji tags as emoji. Light and
-  dark themes. Runs on Android 7 and later.
-
-## Status
-
-Early test releases. Tested on devices running Android 7.0 and Android 14, with
-attachments stored on WebDAV. Zotero File Storage works but has had less testing.
-Android 16 has been checked on an emulator (library, search, filter, sort, sync);
-Android 15 not yet. Signing in with an API key and with your Zotero account (OAuth)
-have both been tested.
+- Your library, group libraries and collections, online or offline: search, filter, sort.
+- PDFs, EPUBs and web snapshots in Zotero's reader: highlight, underline, add notes, text
+  and drawings; your Zotero annotations shown, yours synced back. Files open where you last
+  read them, here or on another device.
+- Notes, tags and collections edited on the device, offline too.
+- Many items at once: tag them, file them, download or remove their files.
+- Built for large libraries (tested with 18,000 items); light and dark themes; Android 7
+  and later.
 
 ## Known limitations
 
-- Edits to attachments in group libraries are not uploaded.
-- No adding items: use Zotero itself. The upstream ISBN scanner and share target
-  are removed.
-- Of an item's metadata, only tags and collections can be edited.
-- No tablet-specific layouts yet.
+- No adding items or editing their fields (other than tags and collections): use Zotero.
+- Edits in group libraries are not uploaded; their annotations are shown read-only.
+- Tested on Android 7.0 and 14 with WebDAV; Zotero Storage works but has had less testing.
 
 ## Install
 
