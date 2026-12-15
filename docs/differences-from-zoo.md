@@ -6,15 +6,17 @@ forked at v4.0.0. The main differences:
 | | Zoo for Zotero 4.0.0 | Zoot Suit |
 |---|---|---|
 | Minimum Android | 8.0 | 7.0 |
-| Editing PDFs | Prompt after each viewer session, one file at a time | Any number of files; uploaded at the next sync |
+| Reading and annotating | In another app | Zotero's own reader, built in: PDFs, EPUBs and web snapshots with Zotero's annotations; yours go up at the next sync. Files open where you last read them, on any device. Other apps still possible (Settings → Reader) |
+| Editing PDFs in other apps | Prompt after each viewer session, one file at a time | Any number of files; uploaded at the next sync |
 | Edit detection | Files opened through the app | Every downloaded file |
-| Opening a PDF | Uses the version from the last library sync | Fetches the latest version first when online |
+| Opening a file | Uses the version from the last library sync | Opens the copy on the device at once, then offers Zotero's newer version if there is one; an edited copy it would replace is kept |
 | Upload | Overwrites the server copy | Checks for a newer server version first |
 | Search | Every field, on each keystroke | Chosen fields (title, creators, year by default), indexed; runs on Search |
 | Filtering | One tag at a time | Several tags plus attachment and edit filters |
 | Tags | Read only | Add and remove, offline too, on one item or a selection; uploaded at the next sync |
-| Collections | Read only | Add a selection to a collection or remove it from one, offline too |
+| Collections | Read only | Change an item's or a selection's collections, offline too |
 | Notes | Added, edited and deleted (for good) online only, at once | Added, edited and moved to the trash offline too, with Undo; uploaded at the next sync |
+| An item | A dialog | A screen: Zotero's field order, tags as chips, citation key; which sections show, and their order, in Settings |
 | Large libraries | Whole library held in memory | List, sort and search read from the database |
 | Sidebar | Top-level collections; groups in a flat list | Collection tree; groups with their own collections; Settings at its foot |
 | Syncing | Sync in the menu; a spinner over the list | A sync button always in the toolbar (or pull the list down); it shows edits waiting (with a dot) and turns while a sync runs |
