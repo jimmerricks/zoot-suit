@@ -70,6 +70,10 @@ Added:
   A removal made here wins over an edit made in Zotero meanwhile.
 
 Changed:
+- An item's screen opens and closes as a file opening in the reader does, with the
+  animation Android gives a new screen.
+- Reader: the bar has the library's colours: its purple, in dark mode too, under the
+  status bar as well, with a white subtitle.
 - Filter: one "Attachment" under Item has, in place of PDF attachment, HTML snapshot
   and Other attachment, and one "Attachment downloaded" under On this device, in place
   of PDF downloaded and HTML snapshot downloaded. Any kind of file counts (a link to a
