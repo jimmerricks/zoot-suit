@@ -4,8 +4,8 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.Collection
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 
 /**
- * A library held in memory, as the list reads it (ZoteroDB). An interface so that
- * InMemoryItemSource can be tested without Android.
+ * A library held in memory, as InMemoryItemSource reads it: a fake in the unit tests, the
+ * whole library read from the database in ItemSourceEquivalenceTest (StoredLibrary).
  */
 interface LoadedLibrary {
     /** Every item, children too; null until loaded. */

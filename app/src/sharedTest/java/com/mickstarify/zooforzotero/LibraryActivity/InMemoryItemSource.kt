@@ -4,9 +4,10 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.LoadedLibrary
 
 /**
- * Answers queries from the open library held in memory: every item is loaded, and each
- * query walks them. [library] is read at each call (the open library can change), as are
- * [deviceState] and [searchFields].
+ * Answers queries from a library held in memory: every item is loaded, and each query
+ * walks them. The app's list reads the database instead (RoomItemSource); this is the plain
+ * reading of each query that the database's is checked against (ItemSourceEquivalenceTest).
+ * [library] is read at each call, as are [deviceState] and [searchFields].
  */
 class InMemoryItemSource(
     private val library: () -> LoadedLibrary,

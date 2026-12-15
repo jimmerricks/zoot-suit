@@ -137,25 +137,23 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
     }
 
     /**
-     * A library's items (not trashed) with their fields, creators, tags and collections,
+     * A library's items (not trashed) with all their fields, creators, tags and collections,
      * read with one query per table and joined here by key, rather than through Room's
-     * @Relation batches ([getItemsForGroup]). With [listFieldsOnly], regular items get only
-     * [LIST_FIELDS], attachments all but their note (Item.hasAllFields false; see
-     * [loadRestOfFields]), notes everything. Blocking; call off the main thread.
+     * @Relation batches ([getItemsForGroup]). The whole library: only ItemSourceEquivalenceTest
+     * reads it this way; the list reads a page at a time ([loadItemsByKeys]). Blocking.
      */
-    fun loadItems(groupID: Int, listFieldsOnly: Boolean = false): List<Item> {
+    fun loadItems(groupID: Int): List<Item> {
         val dao = db.itemDao()
         val infos = dao.getItemInfosForGroup(groupID)
         val data = HashMap<String, MutableList<ItemData>>(infos.size * 2)
         val creators = HashMap<String, MutableList<Creator>>(infos.size * 2)
         val tags = HashMap<String, MutableList<ItemTag>>()
         val collections = HashMap<String, MutableList<String>>()
-        val rows = if (listFieldsOnly) dao.getListItemDataForGroup(groupID, LIST_FIELDS) else dao.getItemDataForGroup(groupID)
-        for (d in rows) data.getOrPut(d.parent) { ArrayList(8) }.add(d)
+        for (d in dao.getItemDataForGroup(groupID)) data.getOrPut(d.parent) { ArrayList(8) }.add(d)
         for (c in dao.getCreatorsForGroup(groupID)) creators.getOrPut(c.parent) { ArrayList(2) }.add(c)
         for (t in dao.getTagsForGroup(groupID)) tags.getOrPut(t.parent) { ArrayList(2) }.add(t)
         for (c in dao.getItemCollectionsForGroup(groupID)) collections.getOrPut(c.itemKey) { ArrayList(1) }.add(c.collectionKey)
-        return infos.map { info -> assemble(info, data, creators, tags, collections, listFieldsOnly) }
+        return infos.map { info -> assemble(info, data, creators, tags, collections, listFieldsOnly = false) }
     }
 
     private fun assemble(
@@ -367,11 +365,7 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
         return counts
     }
 
-    /** The fields [loadItems] left out with listFieldsOnly, by item key. Blocking. */
-    fun loadRestOfFields(groupID: Int): Map<String, List<ItemData>> =
-        db.itemDao().getRestOfItemDataForGroup(groupID, LIST_FIELDS).groupBy { it.parent }
-
-    /** One item's fields that [loadItems] left out with listFieldsOnly. Blocking. */
+    /** One item's fields that [loadItemsByKeys] left out with listFieldsOnly. Blocking. */
     fun loadRestOfFields(itemKey: String): List<ItemData> =
         db.itemDao().getRestOfItemData(itemKey, LIST_FIELDS)
 
@@ -388,9 +382,9 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
             listOf("itemType", "contentType", "linkMode", "filename", "title", "md5", "mtime")
 
         /**
-         * The fields a regular item loads at startup: what lists, sorting, the filter and
-         * the default search (title, creators, year) read. Abstracts, publication details,
-         * URLs and the rest load afterwards.
+         * The fields a regular item loads for a list row: what the row, sorting, the filter
+         * and the default search (title, creators, year) read. Abstracts, publication
+         * details, URLs and the rest are read when the item is opened.
          */
         val LIST_FIELDS = listOf(
             "itemType", "title", "shortTitle", "caseName", "nameOfAct", "date", "dateAdded",

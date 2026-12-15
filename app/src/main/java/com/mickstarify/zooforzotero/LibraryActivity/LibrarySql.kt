@@ -7,7 +7,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.SearchText
  * filter's tags, "has attachment" and "has notes", and by the search once the library's items
  * have their SearchText. The device-state filters (and a search before then) are applied
  * to the keys afterwards (RoomItemSource). Each condition says in SQL what the
- * in-memory list (InMemoryItemSource over ZoteroDB) decides in Kotlin; ItemSourceEquivalenceTest
+ * in-memory list of the tests (InMemoryItemSource) decides in Kotlin; ItemSourceEquivalenceTest
  * holds the two to the same answers.
  */
 object LibrarySql {

@@ -10,7 +10,6 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEdit
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditKind
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditStore
-import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ZoteroDB
 import com.mickstarify.zooforzotero.di.SingletonComponentsEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import org.junit.After
@@ -22,7 +21,7 @@ import kotlin.random.Random
 
 /**
  * The list read from the database (RoomItemSource) must show what the list built from the
- * whole library in memory (InMemoryItemSource over ZoteroDB) shows, for every kind of
+ * whole library in memory (InMemoryItemSource over StoredLibrary) shows, for every kind of
  * query. A generated library with the awkward cases (children of several kinds, trashed
  * items and children, standalone attachments, blank notes, tags differing only in case,
  * nested collections, accents, abstracts with and without a folded copy) is written to the app's database under a group id of its
@@ -133,16 +132,9 @@ class ItemSourceEquivalenceTest {
         // in batches, as a sync writes them: one chain of a whole library overflows the stack
         for (batch in pojos.chunked(50)) database.writeItemPOJOs(group, batch).blockingAwait()
 
-        val zoteroDB = ZoteroDB(context, group)
-        zoteroDB.loadCollectionsFromDatabase().blockingAwait()
-        zoteroDB.loadItemsFromDatabase().blockingAwait()
-        zoteroDB.loadTrashItemsFromDB().blockingAwait()
-        // the fields left out at load (abstracts, …) arrive in the background
-        val deadline = System.currentTimeMillis() + 20_000
-        while (!zoteroDB.allFieldsLoaded && System.currentTimeMillis() < deadline) Thread.sleep(50)
-        assertTrue("all fields loaded", zoteroDB.allFieldsLoaded)
-        collections = zoteroDB.collections!!
-        memory = InMemoryItemSource({ zoteroDB }, { device }, { fields })
+        val stored = StoredLibrary(database, group)
+        collections = stored.collections
+        memory = InMemoryItemSource({ stored }, { device }, { fields })
         room = RoomItemSource(database, { group }, { collections }, { device }, { fields })
     }
 

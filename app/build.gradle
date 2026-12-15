@@ -197,3 +197,8 @@ ksp {
 
 // the exported schemas, for MigrationTestHelper in instrumented tests
 android.sourceSets.androidTest.assets.srcDirs += files("$projectDir/schemas")
+// The in-memory library list (InMemoryItemSource) is the reference the database's list is
+// held to: unit tests check it, and ItemSourceEquivalenceTest compares the two on a device.
+// The app doesn't use it, so it lives here, shared by both kinds of test.
+android.sourceSets.test.java.srcDirs += files("src/sharedTest/java")
+android.sourceSets.androidTest.java.srcDirs += files("src/sharedTest/java")

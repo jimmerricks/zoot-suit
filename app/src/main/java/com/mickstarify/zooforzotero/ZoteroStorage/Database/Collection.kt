@@ -4,7 +4,6 @@ import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Entity
-import androidx.room.Ignore
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
@@ -13,7 +12,6 @@ import androidx.room.Update
 import com.mickstarify.zooforzotero.ZoteroAPI.Model.CollectionPOJO
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Maybe
-import java.util.LinkedList
 
 @Entity(tableName = "Collections")
 class Collection(
@@ -32,33 +30,12 @@ class Collection(
         groupID
     )
 
-    @Ignore
-    private var subCollections: MutableList<Collection>? = LinkedList()
-
     fun hasParent(): Boolean {
         return parentCollection != "false"
     }
 
     fun getParent(): String {
         return parentCollection
-    }
-
-    fun hasChildren(): Boolean {
-        return subCollections?.isEmpty() ?: false
-    }
-
-    fun addSubCollection(collection: Collection) {
-        if (this.subCollections == null) {
-            subCollections = LinkedList()
-        }
-        // check so we don't add duplicate collections.
-        if (this.subCollections?.filter { it.key == collection.key }?.isEmpty() == true) {
-            subCollections?.add(collection)
-        }
-    }
-
-    fun getSubCollections(): List<Collection> {
-        return this.subCollections ?: LinkedList()
     }
 
     companion object {
