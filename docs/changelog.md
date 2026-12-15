@@ -70,6 +70,14 @@ Added:
   A removal made here wins over an edit made in Zotero meanwhile.
 
 Changed:
+- An item's screen uses the whole width on a tablet (it was a column in the middle),
+  with the same margin above the title as at the sides, and no scroll bar.
+- An item's details are in Zotero's order: the fields as Zotero's Info pane lists them
+  for that item type (they came in no set order), with Date Added and Modified last in
+  Information; the sections as Zotero's item pane has them (Information, Abstract,
+  Attachments, Notes, Tags). Under Attachments, "Citation key and Zotero key": the
+  item's citation key (Zotero's field, or a "Citation Key:" line in Extra, as Better
+  BibTeX writes it) and its key. An order chosen in Settings stays as it was.
 - An item's screen is titled as a citation names the item: "Chun & Son, 2025",
   "Velkova et al., 2026" (authors, else editors; the type when it has no creators). The
   item type is now the first line under Information, as in Zotero.
