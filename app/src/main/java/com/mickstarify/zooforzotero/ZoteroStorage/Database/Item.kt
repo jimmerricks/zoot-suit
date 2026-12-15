@@ -471,14 +471,7 @@ interface ItemDao {
     fun getItemKeysWithTag(tag: String): Maybe<List<String>>
 
 
-    @Transaction
-    @Query("UPDATE itemInfo SET deleted=1 WHERE `ItemKey`=:itemKey and `group`=:groupID")
-    fun moveToTrash(groupID: Int, itemKey: String): Completable
 
-
-
-    @Query("SELECT COUNT(*) != 0 FROM ItemInfo WHERE `itemKey`=:itemKey and `group`=:groupID")
-    fun containsItem(groupID: Int, itemKey: String): Single<Boolean>
 
     // Blocking, for a sync's page of items in one transaction (ZoteroDatabase.writeItemPOJOs).
     // Replacing an ItemInfo row deletes its data, creators, tags and collections (cascade)

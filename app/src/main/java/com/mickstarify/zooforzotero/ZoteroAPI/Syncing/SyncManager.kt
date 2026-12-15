@@ -395,17 +395,9 @@ class SyncManager(
         try {
             zoteroAPI.getTrashedItems(db.groupID, db.getTrashVersion()).asFlow()
                 .map { response ->
-                    for (itemPojo in response.items) {
-                        if (zoteroDatabase.containsItem(db.groupID, itemPojo.ItemKey).blockingGet()) {
-                            // there is a subtle flaw here.
-                            // If the item has changed since last sync, those changes won't be reflected in
-                            // zoo. I will ignore this error for the sake of simplicity.
-                            zoteroDatabase.moveItemToTrash(db.groupID, itemPojo.ItemKey).blockingAwait()
-                        } else {
-                            zoteroDatabase.writeItem(db.groupID, itemPojo).blockingAwait()
-                            zoteroDatabase.moveItemToTrash(db.groupID, itemPojo.ItemKey).blockingAwait()
-                        }
-                    }
+                    // a page in one transaction, as the items' pass does; Zotero marks each
+                    // one "deleted", which is what puts it in the trash here too
+                    zoteroDatabase.writeItemPOJOs(db.groupID, response.items).blockingAwait()
                     response
                 }
                 .flowOn(io)

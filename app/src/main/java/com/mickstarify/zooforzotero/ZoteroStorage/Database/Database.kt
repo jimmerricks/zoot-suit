@@ -545,14 +545,6 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
         return db.itemDao().deleteAllForGroup(groupID)
     }
 
-    fun containsItem(groupID: Int, itemKey: String): Single<Boolean> {
-        return db.itemDao().containsItem(groupID, itemKey)
-    }
-
-    fun moveItemToTrash(groupID: Int, itemKey: String): Completable {
-        return db.itemDao().moveToTrash(groupID, itemKey)
-    }
-
     fun deleteEverything() {
         db.clearAllTables()
     }

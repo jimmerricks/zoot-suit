@@ -2,6 +2,7 @@ package com.mickstarify.zooforzotero.ZoteroAPI.Syncing
 
 import com.mickstarify.zooforzotero.PreferenceManager
 import com.mickstarify.zooforzotero.ZoteroAPI.ItemScope
+import com.mickstarify.zooforzotero.ZoteroAPI.Model.ItemPOJO
 import com.mickstarify.zooforzotero.ZoteroAPI.LibraryVersionMisMatchException
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPIItemsResponse
@@ -429,5 +430,28 @@ class SyncManagerTest {
         assertEquals(SyncStage.EDITS, planned.ordered().first().first)
         assertTrue(planned.stages.values.all { it.phase == StageState.Phase.WAITING })
         assertNull(sync.plannedStatus(db, Changes(hasChanges = false)).stages[SyncStage.EDITS])
+    }
+
+    @Test
+    fun aTrashPageIsWrittenInOneGoAndItsFirstVersionKept() {
+        itemsVersion = 100
+        serve(ItemScope.ALL, page(100, 0))
+        fun trashed(key: String) = ItemPOJO(key, 90, mapOf("itemType" to "book"), emptyList(), emptyList(), emptyList(), deleted = 1)
+        val first = ZoteroAPIItemsResponse(listOf(trashed("AAAAAAAA"), trashed("BBBBBBBB")), 120, 3)
+        val second = ZoteroAPIItemsResponse(listOf(trashed("CCCCCCCC")), 121, 3)
+        whenever(api.getTrashedItems(any(), any())) doReturn Observable.just(first, second)
+        val written = mutableListOf<List<String>>()
+        whenever(database.writeItemPOJOs(any(), any())) doAnswer {
+            written += it.getArgument<List<ItemPOJO>>(1).map { item -> item.ItemKey }
+            Completable.complete()
+        }
+        var trashVersion = 0
+        whenever(db.setTrashVersion(any())) doAnswer { trashVersion = it.getArgument(0); Unit }
+
+        sync.startCompleteSync(db)
+
+        // the items pass's empty page, then one write per trash page
+        assertEquals(listOf(emptyList(), listOf("AAAAAAAA", "BBBBBBBB"), listOf("CCCCCCCC")), written)
+        assertEquals(120, trashVersion)
     }
 }
