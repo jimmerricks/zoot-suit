@@ -154,6 +154,12 @@ Changed:
   zooming no longer re-scans the page for web addresses; pinch zoom follows your fingers
   better, and two fingers can pan without zooming. Very large images in PDFs are kept
   at 16 megapixels on devices with less than 4 GB of memory.
+- Downloads read each file once less, twice less in App storage: the file is checked
+  against Zotero's checksum as it arrives rather than read again afterwards, and one
+  renamed into place isn't read a third time to record it.
+- A sync writes the trash a page at a time, as it does the other items, rather than
+  item by item; an item already on the device that changed before it was trashed now
+  takes Zotero's copy.
 
 Fixed:
 - Reader: the colours bar over a text selection flickered while selecting, most on

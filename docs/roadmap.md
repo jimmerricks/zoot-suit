@@ -50,10 +50,13 @@ Smaller items, none blocking a release:
   both. The Zotero File Storage upload chain (`ZoteroAPI.updateAttachment`) relies on an
   Observer throwing inside a Completable, and the database still allows main-thread
   queries (`allowMainThreadQueries`), which hides any left on the main thread.
-  `ZoteroAPI` pages
-  items, collections and the trash three ways, and has two near-identical PATCH helpers
-  (attachments, item edits); each could be one. Most of the library's text is still in
-  the code rather than in string resources (the reader's is in resources).
+  `ZoteroAPI` still pages items (several pages at once), collections and the trash
+  (one after another) with their own loops. The list keeps two fallbacks for libraries
+  from before database 14: sorting in Kotlin until an item has its stored sort keys,
+  and an in-memory search index until it has its search text (`RoomItemSource`); each
+  library fills both in when it opens, so they can go a release or two after 0.5.x, as
+  can the old App storage path below. Most of the library's text is still in the code
+  rather than in string resources (the reader's is in resources).
 - **Reader navigation:** Back and Forward are buttons over the page that show with the
   bars (in fullscreen a tap brings both); Android's Back still leaves the reader. A search result isn't a place in the reader's history, so
   Back doesn't return from one.
