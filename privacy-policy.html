@@ -19,18 +19,21 @@
 <ul>
   <li><strong>Zotero</strong> (www.zotero.org for sign-in, api.zotero.org for your library). Attachments in Zotero File Storage are downloaded from and uploaded to Zotero's storage, which Zotero hosts with Amazon S3. See <a href="https://www.zotero.org/support/privacy">Zotero's privacy policy</a>.</li>
   <li><strong>Your WebDAV server</strong>, if you set one up for attachments.</li>
-  <li><strong>The app you open an attachment with</strong> (a PDF viewer, for example) receives that file from Zoot Suit.</li>
+  <li><strong>Another app you open an attachment with</strong> (a PDF viewer, for example, if you choose one in Settings → Reader) receives that file from Zoot Suit.</li>
 </ul>
 
 <h3>What is stored on your device</h3>
-<p>Your Zotero login (an API key), your library data and your settings, including your WebDAV address, username and password, are in the app's private storage, which other apps cannot read. Downloaded attachments are in the app's folder on shared storage (on Android 10 and older, apps with storage permission can read it) or in a folder you chose. Settings → Sign out deletes all of it, apart from files in a folder you chose; uninstalling the app deletes everything but that folder too.</p>
+<p>Your Zotero login (an API key), your library data, your annotations and reading positions, and your settings, including your WebDAV address, username and password, are in the app's private storage, which other apps cannot read. Downloaded attachments are there too, or in a folder you chose, which other apps with access to that folder can read. When you download Zotero's newer version of a file you edited here, the app keeps your copy in its private storage until you delete it. Settings → Sign out deletes all of it, apart from files in a folder you chose; uninstalling the app deletes everything but that folder too.</p>
 
 <h3>Changes you make</h3>
-<p>Notes you create or edit are saved to your Zotero library straight away. Attachments you annotate on this device are uploaded to Zotero or your WebDAV server when you sync.</p>
+<p>Notes, tags and collection changes, annotations made in the built-in reader, and attachments you edit are kept on the device and sent to Zotero (attachments to Zotero File Storage or your WebDAV server) at the next sync. Where you stop reading a file is saved in your Zotero account, as Zotero's own apps do, so it opens there on your other devices; Settings → Reader → "Share reading positions with Zotero" turns this off.</p>
+
+<h3>The built-in reader</h3>
+<p>The reader shows files from the device and loads nothing from the internet: a web snapshot does not contact the site it was saved from.</p>
 
 <h3>Contact</h3>
 <p>Questions about this policy: open an issue at <a href="https://github.com/jimmerricks/zoot-suit/issues">github.com/jimmerricks/zoot-suit</a>.</p>
 
-<p>Effective 21 October 2026.</p>
+<p>Effective 15 December 2026 (first version 21 October 2026).</p>
 </body>
 </html>
