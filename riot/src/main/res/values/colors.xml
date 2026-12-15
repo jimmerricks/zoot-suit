@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Zoot Suit's purple, a riot's red -->
-    <color name="riot_primary">#2B2350</color>
-    <color name="riot_primary_dark">#1C1636</color>
+    <!-- the reader's bar: the library toolbar's purple (app colorPrimary); a riot's red -->
+    <color name="riot_primary">#3F3577</color>
     <color name="riot_accent">#C2185B</color>
     <color name="riot_dot_ring">#40000000</color>
     <color name="riot_popup">#FFFFFF</color>

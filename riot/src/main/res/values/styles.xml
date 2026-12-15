@@ -1,17 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Framework Material themes only (no AppCompat): chosen in code from the
-         Appearance setting, so night resources don't decide it. -->
+         Appearance setting, so night resources don't decide it. The bar is the library's
+         toolbar (Widget.ZooForZotero.Toolbar): the app's purple in light and dark, under
+         the status bar too, with white title, subtitle and icons. -->
     <style name="Riot.Light" parent="android:Theme.Material.Light.DarkActionBar">
         <item name="android:colorPrimary">@color/riot_primary</item>
-        <item name="android:colorPrimaryDark">@color/riot_primary_dark</item>
+        <item name="android:colorPrimaryDark">@color/riot_primary</item>
+        <item name="android:statusBarColor">@color/riot_primary</item>
         <item name="android:colorAccent">@color/riot_accent</item>
+        <item name="android:actionBarStyle">@style/Riot.ActionBar</item>
+        <item name="android:toolbarStyle">@style/Riot.Toolbar</item>
     </style>
 
     <style name="Riot.Dark" parent="android:Theme.Material">
-        <item name="android:colorPrimary">#202024</item>
-        <item name="android:colorPrimaryDark">#000000</item>
+        <item name="android:colorPrimary">@color/riot_primary</item>
+        <item name="android:colorPrimaryDark">@color/riot_primary</item>
+        <item name="android:statusBarColor">@color/riot_primary</item>
         <item name="android:colorAccent">#F06292</item>
+        <item name="android:actionBarStyle">@style/Riot.ActionBar</item>
+        <item name="android:toolbarStyle">@style/Riot.Toolbar</item>
+    </style>
+
+    <style name="Riot.ActionBar" parent="android:Widget.Material.ActionBar.Solid">
+        <item name="android:background">@color/riot_primary</item>
+        <item name="android:subtitleTextStyle">@style/Riot.ActionBar.Subtitle</item>
+    </style>
+
+    <!-- The bar's own Toolbar (the action bar reads only some attributes from
+         actionBarStyle): the title 60dp in beside Up, as the library's -->
+    <style name="Riot.Toolbar" parent="android:Widget.Material.Toolbar">
+        <item name="android:contentInsetStartWithNavigation">60dp</item>
+        <item name="android:titleMarginStart">0dp</item>
+    </style>
+
+    <style name="Riot.ActionBar.Subtitle" parent="android:TextAppearance.Material.Widget.ActionBar.Subtitle">
+        <item name="android:textColor">@android:color/white</item>
     </style>
 
     <!-- Theme overlay for the reader's WebView: its native text selection handles (EPUB,
