@@ -22,7 +22,6 @@ import javax.inject.Singleton
     entities = arrayOf(
         GroupInfo::class,
         Collection::class,
-        RecentlyOpenedAttachment::class,
         ItemInfo::class,
         ItemData::class,
         Creator::class,
@@ -35,13 +34,12 @@ import javax.inject.Singleton
         Annotation::class,
         ReadingPosition::class
     ),
-    version = 16,
+    version = 17,
     exportSchema = true
 )
 abstract class ZoteroRoomDatabase : RoomDatabase() {
     abstract fun groupInfoDao(): GroupInfoDao
     abstract fun collectionDao(): CollectionDao
-    abstract fun recentlyOpenedAttachmentsDao(): RecentlyOpenedAttachmentDao
     abstract fun itemDao(): ItemDao
     abstract fun AttachmentInfoDao(): AttachmentInfoDao
     abstract fun attachmentBaseDao(): AttachmentBaseDao
@@ -84,6 +82,7 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
         })
         .addMigrations(MIGRATION_14_15)
         .addMigrations(MIGRATION_15_16)
+        .addMigrations(MIGRATION_16_17)
         .build()
 
     /** md5 of the file this device last downloaded/uploaded for the attachment, or null. */
@@ -528,18 +527,6 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
         return db.collectionDao().insertAllCollections(collections)
     }
 
-    fun addRecentlyOpenedAttachments(recentlyOpenedAttachment: RecentlyOpenedAttachment): Completable {
-        return db.recentlyOpenedAttachmentsDao().insert(recentlyOpenedAttachment)
-    }
-
-    fun deleteRecentlyOpenedAttachment(itemKey: String): Completable {
-        return db.recentlyOpenedAttachmentsDao().delete(itemKey)
-    }
-
-    fun getRecentlyOpenedAttachments(): Maybe<List<RecentlyOpenedAttachment>> {
-        return db.recentlyOpenedAttachmentsDao().getAll()
-    }
-
     fun getAttachmentsForGroup(groupID: Int): Maybe<List<AttachmentInfo>> {
         return db.AttachmentInfoDao().getAttachmentsForGroup(groupID)
     }
@@ -564,10 +551,6 @@ class ZoteroDatabase @Inject constructor(val context: Context) {
 
     fun moveItemToTrash(groupID: Int, itemKey: String): Completable {
         return db.itemDao().moveToTrash(groupID, itemKey)
-    }
-
-    fun restoreItemFromTrash(groupID: Int, itemKey: String): Completable {
-        return db.itemDao().restoreFromTrash(groupID, itemKey)
     }
 
     fun deleteEverything() {

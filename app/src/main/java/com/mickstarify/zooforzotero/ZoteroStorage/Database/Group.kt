@@ -8,7 +8,6 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
-import androidx.room.Update
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Maybe
 import io.reactivex.rxjava3.core.Single
@@ -45,8 +44,6 @@ interface GroupInfoDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertGroupInfos(vararg groupInfo: GroupInfo): Completable
 
-    @Update
-    fun updateGroupInfos(vararg groupInfo: GroupInfo)
 
     @Delete
     fun delete(groupInfo: GroupInfo)

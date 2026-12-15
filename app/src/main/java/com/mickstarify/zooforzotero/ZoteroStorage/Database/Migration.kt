@@ -211,3 +211,14 @@ val MIGRATION_15_16 = object : Migration(15, 16) {
         )
     }
 }
+
+/**
+ * Drops RecentlyOpenedAttachment: upstream's record of attachments opened in another app,
+ * to look for edits on return. Edits are found from the file itself since (AttachmentBase,
+ * FileHash), and nothing has read or written the table for several versions.
+ */
+val MIGRATION_16_17 = object : Migration(16, 17) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("DROP TABLE IF EXISTS `RecentlyOpenedAttachment`")
+    }
+}

@@ -583,8 +583,8 @@ class LibraryAttachments(
 
     /**
      * Uploads [attachments] one after another and reports once at the end. A file that is
-     * refused (changed elsewhere, damaged) or fails doesn't stop the others; it stays in
-     * RecentlyOpenedAttachment, so it is offered again. One upload at a time.
+     * refused (changed elsewhere, damaged) or fails doesn't stop the others; it still differs
+     * from its base (EditedAttachments), so it is offered again. One upload at a time.
      */
     fun uploadAttachments(attachments: List<Item>) {
         if (attachments.isEmpty()) return

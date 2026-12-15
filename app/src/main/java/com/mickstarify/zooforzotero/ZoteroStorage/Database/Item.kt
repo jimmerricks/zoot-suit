@@ -470,17 +470,11 @@ interface ItemDao {
     @Query("SELECT parent from ItemTags where `tag`=:tag")
     fun getItemKeysWithTag(tag: String): Maybe<List<String>>
 
-    @Transaction
-    @Query("DELETE FROM ItemTags WHERE `parent`=:itemKey")
-    fun deleteAllTagsForItemKey(itemKey: String): Completable
 
     @Transaction
     @Query("UPDATE itemInfo SET deleted=1 WHERE `ItemKey`=:itemKey and `group`=:groupID")
     fun moveToTrash(groupID: Int, itemKey: String): Completable
 
-    @Transaction
-    @Query("UPDATE itemInfo SET deleted=0 WHERE `ItemKey`=:itemKey and `group`=:groupID")
-    fun restoreFromTrash(groupID: Int, itemKey: String): Completable
 
 
     @Query("SELECT COUNT(*) != 0 FROM ItemInfo WHERE `itemKey`=:itemKey and `group`=:groupID")

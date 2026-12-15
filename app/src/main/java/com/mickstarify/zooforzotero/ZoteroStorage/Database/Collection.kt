@@ -9,12 +9,10 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
-import androidx.room.Transaction
 import androidx.room.Update
 import com.mickstarify.zooforzotero.ZoteroAPI.Model.CollectionPOJO
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Maybe
-import io.reactivex.rxjava3.core.Single
 import java.util.LinkedList
 
 @Entity(tableName = "Collections")
@@ -76,8 +74,6 @@ interface CollectionDao {
     @Query("SELECT COUNT(*) FROM Collections")
     fun getNumber(): Int
 
-    @Query("SELECT * FROM Collections WHERE `key`=:key LIMIT 1")
-    fun getCollection(key: String): Single<Collection>
 
     @Query("SELECT * FROM Collections WHERE `group`=:groupID ORDER BY name")
     fun getCollectionsForGroup(groupID: Int): Maybe<List<Collection>>

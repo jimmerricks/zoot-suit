@@ -11,7 +11,6 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Maybe
-import io.reactivex.rxjava3.core.Single
 import kotlinx.android.parcel.Parcelize
 
 
@@ -50,8 +49,6 @@ interface AttachmentInfoDao {
     @Query("SELECT * FROM AttachmentInfo")
     fun getAll(): Maybe<List<AttachmentInfo>>
 
-    @Query("SELECT * FROM AttachmentInfo WHERE `itemKey`=:key LIMIT 1")
-    fun getAttachment(key: String): Single<AttachmentInfo>
 
     @Query("SELECT * FROM AttachmentInfo WHERE `group`=:groupID")
     fun getAttachmentsForGroup(groupID: Int): Maybe<List<AttachmentInfo>>
@@ -59,8 +56,6 @@ interface AttachmentInfoDao {
     @Query("DELETE FROM AttachmentInfo WHERE `group`=:groupID")
     fun deleteForGroup(groupID: Int)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertAttachments(attachments: List<AttachmentInfo>): Completable
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun updateAttachment(attachment: AttachmentInfo): Completable
