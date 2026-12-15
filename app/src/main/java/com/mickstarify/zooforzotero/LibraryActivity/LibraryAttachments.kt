@@ -82,6 +82,36 @@ class LibraryAttachments(
     private val state get() = library.state
     private val zoteroDB get() = library.db
 
+    /**
+     * Runs [work] off the main thread, then [done] with its result on it. A failure is
+     * logged as [what] and handed to [failed] (by default nothing more is said). With
+     * [busy], the wait dialog shows that text meanwhile and is closed before either.
+     */
+    private fun <T> inBackground(
+        what: String,
+        busy: String? = null,
+        failed: (Exception) -> Unit = {},
+        work: () -> T,
+        done: (T) -> Unit,
+    ) {
+        busy?.let { ui.showLoadingAlertDialog(it) }
+        scope.launch {
+            val outcome = try {
+                Result.success(withContext(Dispatchers.IO) { work() })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            } finally {
+                if (busy != null) ui.hideLoadingAlertDialog()
+            }
+            outcome.onSuccess(done).onFailure { e ->
+                Log.e("zotero", "$what failed: $e")
+                failed(e as Exception)
+            }
+        }
+    }
+
     fun openPDF(attachment: Item) {
         val intent = try {
             attachmentStorageManager.openAttachment(attachment)
@@ -141,22 +171,19 @@ class LibraryAttachments(
             return
         }
         // off the main thread: in a folder the user chose, it asks that folder's provider
-        Single.fromCallable { attachmentStorageManager.checkIfAttachmentExists(item, checkMd5 = false) }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ exists ->
-                if (exists) {
-                    // the copy here opens at once; Zotero is asked about it afterwards
-                    openPDF(item)
-                    checkAfterOpening(item)
-                } else {
-                    ui.updateAttachmentDownloadProgress(0, -1)
-                    downloadAttachment(item)
-                }
-            }, { e ->
-                Log.e("zotero", "looking for ${item.itemKey} on this device failed: $e")
-                ui.notify("File not found on this device.")
-            })
+        inBackground("looking for ${item.itemKey} on this device",
+            failed = { ui.notify("File not found on this device.") },
+            work = { attachmentStorageManager.checkIfAttachmentExists(item, checkMd5 = false) },
+        ) { exists ->
+            if (exists) {
+                // the copy here opens at once; Zotero is asked about it afterwards
+                openPDF(item)
+                checkAfterOpening(item)
+            } else {
+                ui.updateAttachmentDownloadProgress(0, -1)
+                downloadAttachment(item)
+            }
+        }
     }
 
     /**
@@ -328,12 +355,11 @@ class LibraryAttachments(
             return
         }
         // off the main thread, like openAttachment's; a copy that can't be looked at counts as none
-        Single.fromCallable { runCatching { attachmentStorageManager.checkIfAttachmentExists(item, checkMd5 = false) }.getOrDefault(false) }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ exists ->
-                if (exists) checkCopyHere(item, upToDate) else queueDownload(item, replace = false)
-            }, { e -> Log.e("zotero", "looking for ${item.itemKey} on this device failed: $e") })
+        inBackground("looking for ${item.itemKey} on this device", work = {
+            runCatching { attachmentStorageManager.checkIfAttachmentExists(item, checkMd5 = false) }.getOrDefault(false)
+        }) { exists ->
+            if (exists) checkCopyHere(item, upToDate) else queueDownload(item, replace = false)
+        }
     }
 
     /** downloadAttachmentOnly for a copy that is here: Zotero's version if it moved on. */
@@ -373,16 +399,13 @@ class LibraryAttachments(
     fun queueDownload(item: Item, replace: Boolean) {
         val entry = AttachmentDownloadQueue.Entry(state.currentGroup.id, item.itemKey, replace)
         val name = item.data["filename"] ?: item.getTitle()
-        Single.fromCallable { AttachmentDownloads.enqueue(context, listOf(entry)) }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ added ->
-                ui.notify(if (added == 0) "\u201c$name\u201d is being downloaded already."
-                else "Downloading \u201c$name\u201d in the background.")
-            }, { e ->
-                Log.e("zotero", "queueing the download of ${item.itemKey} failed: $e")
-                ui.createErrorAlert("Couldn't start the download", "Details: ${e.message ?: e}") {}
-            })
+        inBackground("queueing the download of ${item.itemKey}",
+            failed = { e -> ui.createErrorAlert("Couldn't start the download", "Details: ${e.message ?: e}") {} },
+            work = { AttachmentDownloads.enqueue(context, listOf(entry)) },
+        ) { added ->
+            ui.notify(if (added == 0) "\u201c$name\u201d is being downloaded already."
+            else "Downloading \u201c$name\u201d in the background.")
+        }
     }
 
     private val keptCopies = KeptCopies(File(context.filesDir, KeptCopies.FOLDER))
@@ -393,23 +416,22 @@ class LibraryAttachments(
      * for good. Nothing is downloaded if the copy can't be kept.
      */
     private fun keepThenDownload(item: Item) {
-        Single.fromCallable {
-            keptCopies.keep(
-                item.itemKey, attachmentStorageManager.getFilenameForItem(item),
-                attachmentStorageManager.calculateMd5(item),
-                { attachmentStorageManager.getItemInputStream(item) },
-            )
-        }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ kept ->
-                ui.notify("Your copy is kept as \u201c${kept.name}\u201d. Downloading Zotero's version.")
-                queueDownload(item, replace = true)
-            }, { e ->
-                Log.e("zotero", "keeping ${item.itemKey}'s copy failed: $e")
+        inBackground("keeping ${item.itemKey}'s copy",
+            failed = { e ->
                 ui.createErrorAlert("Your copy couldn't be kept",
                     "Nothing was downloaded: the file on this device is as it was.\n\nDetails: ${e.message}") {}
-            })
+            },
+            work = {
+                keptCopies.keep(
+                    item.itemKey, attachmentStorageManager.getFilenameForItem(item),
+                    attachmentStorageManager.calculateMd5(item),
+                    { attachmentStorageManager.getItemInputStream(item) },
+                )
+            },
+        ) { kept ->
+            ui.notify("Your copy is kept as \u201c${kept.name}\u201d. Downloading Zotero's version.")
+            queueDownload(item, replace = true)
+        }
     }
 
     /**
@@ -501,38 +523,32 @@ class LibraryAttachments(
      */
     private fun verifyDownload(item: Item, expected: String, mtime: Long, stored: String?) {
         val group = state.currentGroup.id
-        // the md5 if the file is intact, else "" (the copy is then deleted)
-        Single.fromCallable {
-            val md5 = settleDownload(item, group, expected, attachmentStorageManager, zoteroDatabase, stored)
-            // a bulk download stopped while on this file would delete it as partial
-            if (md5 != null) AttachmentDownloads.queue(context).settled(AttachmentDownloadQueue.Entry(group, item.itemKey))
-            md5 ?: ""
+        // the md5 if the file is intact, else null (the copy is then deleted)
+        inBackground("checking the download of ${item.itemKey}",
+            failed = { e -> ui.attachmentDownloadError("The downloaded file can't be read.\n\nDetails: ${e.message}") },
+            work = {
+                settleDownload(item, group, expected, attachmentStorageManager, zoteroDatabase, stored)?.also {
+                    // a bulk download stopped while on this file would delete it as partial
+                    AttachmentDownloads.queue(context).settled(AttachmentDownloadQueue.Entry(group, item.itemKey))
+                }
+            },
+        ) { md5 ->
+            if (md5 == null) {
+                Log.d("zotero", "md5 error on attachment $expected")
+                ui.createErrorAlert(
+                    "Download damaged",
+                    "The downloaded file doesn't match Zotero's checksum, so it was " +
+                            "deleted. Try again.",
+                    {})
+                return@inBackground
+            }
+            // on the main thread: it also updates the open library's records in memory
+            val source = downloadSource(group, preferences.isWebDAVEnabled())
+            zoteroDB.updateAttachmentMetadata(item.itemKey, md5, mtime, source)
+                .subscribeOn(Schedulers.io()).subscribe({}, { Log.e("zotero", "recording ${item.itemKey}'s download failed: $it") })
+            onFilesChanged()
+            openPDF(item)
         }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ md5 ->
-                val intact = md5.isNotEmpty()
-                if (intact) {
-                    // on the main thread: it also updates the open library's records in memory
-                    val source = downloadSource(group, preferences.isWebDAVEnabled())
-                    zoteroDB.updateAttachmentMetadata(item.itemKey, md5, mtime, source)
-                        .subscribeOn(Schedulers.io()).subscribe({}, { Log.e("zotero", "recording ${item.itemKey}'s download failed: $it") })
-                }
-                if (!intact) {
-                    Log.d("zotero", "md5 error on attachment $expected")
-                    ui.createErrorAlert(
-                        "Download damaged",
-                        "The downloaded file doesn't match Zotero's checksum, so it was " +
-                                "deleted. Try again.",
-                        {})
-                    return@subscribe
-                }
-                onFilesChanged()
-                openPDF(item)
-            }, { e ->
-                Log.e("zotero", "checking the download of ${item.itemKey} failed: $e")
-                ui.attachmentDownloadError("The downloaded file can't be read.\n\nDetails: ${e.message}")
-            })
     }
 
     fun cancelAttachmentDownload() {
@@ -658,22 +674,16 @@ class LibraryAttachments(
 
     /** Where [item]'s file stands on this device; worked out off the main thread. */
     fun describeAttachment(item: Item, onState: (AttachmentLocalState) -> Unit) {
-        Single.fromCallable {
+        inBackground("describing ${item.itemKey}", work = {
             AttachmentLocalState.of(
                 editedAttachments.currentMd5(item.itemKey), attachmentBase(item), zoteroDB.getMd5Key(item)
             )
-        }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ onState(it) }, { e -> Log.e("zotero", "describing ${item.itemKey} failed: $e") })
+        }, done = onState)
     }
 
     /** [item]'s kept copies (KeptCopies), newest first; [onResult] on the main thread. */
     fun keptCopies(item: Item, onResult: (List<File>) -> Unit) {
-        Single.fromCallable { keptCopies.of(item.itemKey) }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ onResult(it) }, { e -> Log.e("zotero", "listing ${item.itemKey}'s kept copies failed: $e") })
+        inBackground("listing ${item.itemKey}'s kept copies", work = { keptCopies.of(item.itemKey) }, done = onResult)
     }
 
     private fun keptCopyUri(file: File): Uri =
@@ -696,12 +706,9 @@ class LibraryAttachments(
     }
 
     fun deleteKeptCopy(file: File) {
-        Single.fromCallable { keptCopies.delete(file) }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ deleted ->
-                ui.notify(if (deleted) "Deleted \"${file.name}\"." else "\"${file.name}\" couldn't be deleted.")
-            }, { e -> Log.e("zotero", "deleting kept copy ${file.name} failed: $e") })
+        inBackground("deleting kept copy ${file.name}", work = { keptCopies.delete(file) }) { deleted ->
+            ui.notify(if (deleted) "Deleted \"${file.name}\"." else "\"${file.name}\" couldn't be deleted.")
+        }
     }
 
     /** md5 of the file this device last downloaded/uploaded for [item]; see AttachmentBase. */
@@ -714,24 +721,17 @@ class LibraryAttachments(
      * split into those on this device and those not; [onResult] on the main thread.
      */
     fun countAttachments(keys: List<String>, onResult: (Map<AttachmentKind, AttachmentCounts>) -> Unit) {
-        ui.showLoadingAlertDialog("Looking at the attachments…")
         val here = onDevice()
-        Single.fromCallable {
-            val start = System.nanoTime()
-            AttachmentCounts.of(zoteroDatabase.loadAttachmentsOf(keys)) { it.itemKey in here }.also {
-                Log.d("zotero", "counted the attachments of ${keys.size} items in ${(System.nanoTime() - start) / 1_000_000} ms")
-            }
-        }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ counts ->
-                ui.hideLoadingAlertDialog()
-                onResult(counts)
-            }, { e ->
-                ui.hideLoadingAlertDialog()
-                Log.e("zotero", "reading the attachments of ${keys.size} items failed: $e")
-                ui.createErrorAlert("Couldn't read the attachments", "Details: ${e.message ?: e}") {}
-            })
+        inBackground("reading the attachments of ${keys.size} items", busy = "Looking at the attachments…",
+            failed = { e -> ui.createErrorAlert("Couldn't read the attachments", "Details: ${e.message ?: e}") {} },
+            work = {
+                val start = System.nanoTime()
+                AttachmentCounts.of(zoteroDatabase.loadAttachmentsOf(keys)) { it.itemKey in here }.also {
+                    Log.d("zotero", "counted the attachments of ${keys.size} items in ${(System.nanoTime() - start) / 1_000_000} ms")
+                }
+            },
+            done = onResult,
+        )
     }
 
     /**
@@ -742,98 +742,81 @@ class LibraryAttachments(
         val group = state.currentGroup.id
         val entries = attachments.map { AttachmentDownloadQueue.Entry(group, it.itemKey) }
         // the queue is a file, rewritten whole: off the main thread for a whole library's
-        Single.fromCallable { AttachmentDownloads.enqueue(context, entries) }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ added ->
-                ui.notify(
-                    when (added) {
-                        0 -> "They're being downloaded already."
-                        1 -> "Downloading 1 file in the background."
-                        else -> "Downloading %,d files in the background.".format(added)
-                    }
-                )
-            }, { e ->
-                Log.e("zotero", "queueing ${entries.size} downloads failed: $e")
-                ui.createErrorAlert("Couldn't start the downloads", "Details: ${e.message ?: e}") {}
-            })
+        inBackground("queueing ${entries.size} downloads",
+            failed = { e -> ui.createErrorAlert("Couldn't start the downloads", "Details: ${e.message ?: e}") {} },
+            work = { AttachmentDownloads.enqueue(context, entries) },
+        ) { added ->
+            ui.notify(
+                when (added) {
+                    0 -> "They're being downloaded already."
+                    1 -> "Downloading 1 file in the background."
+                    else -> "Downloading %,d files in the background.".format(added)
+                }
+            )
+        }
     }
 
     /** Those of [files] (on this device) with edits not uploaded yet; [onResult] on the main thread. */
     fun findEdited(files: List<Item>, onResult: (List<Item>) -> Unit) {
-        ui.showLoadingAlertDialog("Checking for edits…")
-        Single.fromCallable { files.filter { editedAttachments.isEdited(it) } }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ edited ->
-                ui.hideLoadingAlertDialog()
-                onResult(edited)
-            }, { e ->
-                ui.hideLoadingAlertDialog()
-                Log.e("zotero", "checking ${files.size} files for edits failed: $e")
+        inBackground("checking ${files.size} files for edits", busy = "Checking for edits…",
+            failed = { e ->
                 ui.createErrorAlert("Couldn't check the files for edits", "Nothing was deleted.\n\nDetails: ${e.message ?: e}") {}
-            })
+            },
+            work = { files.filter { editedAttachments.isEdited(it) } },
+            done = onResult,
+        )
     }
 
     /** Deletes the copies of [files] on this device; Zotero keeps them. */
     fun deleteLocalAttachments(files: List<Item>) {
         // thousands, from a whole library, take a while in a folder the user chose
-        ui.showLoadingAlertDialog(if (files.size == 1) "Removing 1 file…" else "Removing %,d files…".format(files.size))
-        Single.fromCallable { files.count { runCatching { attachmentStorageManager.deleteAttachment(it) }.getOrDefault(false) } }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ deleted ->
-                ui.hideLoadingAlertDialog()
+        inBackground("deleting ${files.size} files",
+            busy = if (files.size == 1) "Removing 1 file…" else "Removing %,d files…".format(files.size),
+            failed = { e ->
                 onFilesChanged()
-                ui.notify(if (deleted == 1) "Removed 1 file from this device." else "Removed %,d files from this device.".format(deleted))
-            }, { e ->
-                ui.hideLoadingAlertDialog()
-                onFilesChanged()
-                Log.e("zotero", "deleting ${files.size} files failed: $e")
                 ui.createErrorAlert("Couldn't remove the files", "Details: ${e.message ?: e}") {}
-            })
+            },
+            work = { files.count { runCatching { attachmentStorageManager.deleteAttachment(it) }.getOrDefault(false) } },
+        ) { deleted ->
+            onFilesChanged()
+            ui.notify(if (deleted == 1) "Removed 1 file from this device." else "Removed %,d files from this device.".format(deleted))
+        }
     }
 
     fun deleteLocalAttachment(attachment: Item) {
         val delete = {
             // off the main thread: in a folder the user chose it goes through its provider
-            Single.fromCallable { attachmentStorageManager.deleteAttachment(attachment) }
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe({
+            inBackground("deleting ${attachment.itemKey}",
+                failed = { e ->
                     onFilesChanged()
-                    ui.notify("Removed from this device: ${attachment.getTitle()}",
-                        NoticeAction("Download again") { downloadAttachmentOnly(attachment) })
-                }, { e ->
-                    onFilesChanged()
-                    Log.e("zotero", "deleting ${attachment.itemKey} failed: $e")
                     ui.createErrorAlert("Couldn't remove the file", "Details: ${e.message ?: e}") {}
-                })
-            Unit
+                },
+                work = { attachmentStorageManager.deleteAttachment(attachment) },
+            ) {
+                onFilesChanged()
+                ui.notify("Removed from this device: ${attachment.getTitle()}",
+                    NoticeAction("Download again") { downloadAttachmentOnly(attachment) })
+            }
         }
         // in a folder the user chose the file is theirs: always ask, naming the folder
-        Single.fromCallable {
-            Pair(editedAttachments.isEdited(attachment), Optional.ofNullable(attachmentStorageManager.chosenFolderName()))
+        inBackground("checking ${attachment.itemKey} for edits", work = {
+            Pair(editedAttachments.isEdited(attachment), attachmentStorageManager.chosenFolderName())
+        }) { (edited, folder) ->
+            val inFolder = folder?.let { SelectionDialogs.deletedFromFolder(it, 1) }
+            when {
+                edited -> ui.confirm(
+                    "Remove your edits?",
+                    "This copy has edits that haven't been uploaded. Removing it loses them." +
+                            (inFolder?.let { "\n\n$it" } ?: ""),
+                    "Remove", delete,
+                )
+                inFolder != null -> ui.confirm(
+                    "Remove from this device?",
+                    "$inFolder\n\nIt stays in Zotero and can be downloaded again.",
+                    "Remove", delete,
+                )
+                else -> delete()
+            }
         }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ (edited, folder) ->
-                val inFolder = folder.orElse(null)
-                    ?.let { SelectionDialogs.deletedFromFolder(it, 1) }
-                when {
-                    edited -> ui.confirm(
-                        "Remove your edits?",
-                        "This copy has edits that haven't been uploaded. Removing it loses them." +
-                                (inFolder?.let { "\n\n$it" } ?: ""),
-                        "Remove", delete,
-                    )
-                    inFolder != null -> ui.confirm(
-                        "Remove from this device?",
-                        "$inFolder\n\nIt stays in Zotero and can be downloaded again.",
-                        "Remove", delete,
-                    )
-                    else -> delete()
-                }
-            }, { e -> Log.e("zotero", "checking ${attachment.itemKey} for edits failed: $e") })
     }
 }
