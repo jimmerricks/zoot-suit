@@ -4,24 +4,36 @@
 
 <p align="center">An Android app for your Zotero library</p>
 
+<p align="center">
+  <a href="docs/changelog.md"><b>What's new</b></a> ·
+  <a href="docs/gallery.md"><b>Gallery</b></a> ·
+  <a href="https://github.com/jimmerricks/zoot-suit/releases"><b>Download</b></a>
+</p>
+
 Zoot Suit keeps your Zotero library on your phone or tablet. Browse and search it, read
 and annotate your PDFs, EPUBs and web snapshots, and add notes and tags, with or without a
 connection. What you change goes back to Zotero at the next sync. Files come from Zotero
 Storage or your own WebDAV server.
 
-**[What's new](docs/changelog.md)** · **[Gallery](docs/gallery.md)** ·
-**[Download](https://github.com/jimmerricks/zoot-suit/releases)**
-
 ## Features
 
-- Your library, group libraries and collections, online or offline: search, filter, sort.
-- PDFs, EPUBs and web snapshots in Zotero's reader: highlight, underline, add notes, text
-  and drawings; your Zotero annotations shown, yours synced back. Files open where you last
-  read them, here or on another device.
-- Notes, tags and collections edited on the device, offline too.
-- Many items at once: tag them, file them, download or remove their files.
-- Built for large libraries (tested with 18,000 items); light and dark themes; Android 7
-  and later.
+- **Your whole library, offline.** My Library, group libraries and the full collection
+  tree, kept on the device. Search, filter by tag or attachment, and sort, with or
+  without a connection.
+- **Zotero's reader, built in.** PDFs, EPUBs and web snapshots open in the reader Zotero
+  itself uses. Highlight, underline, and add notes, text and drawings, beside the
+  annotations you made in Zotero.
+- **Pick up where you left off.** A file opens at the place you last read it, on this
+  device or any other that syncs with Zotero.
+- **Edit on the go.** Add and edit notes, tags and collections, even with no connection.
+- **It all goes back to Zotero.** Annotations, notes, tags and edited files go up at the
+  next sync, without overwriting changes made elsewhere.
+- **Your files, your storage.** Zotero Storage or your own WebDAV server. Download or
+  remove the files of many items at once, in the background.
+- **Built for big libraries.** Tested with 18,000 items: a fast first sync that carries
+  on where it stopped if interrupted.
+- **Made for phones and tablets.** Android 7 and later, light and dark themes, and a list
+  you can set up: compact rows, year and journal, Zotero's coloured and emoji tags.
 
 ## Known limitations
 
@@ -47,9 +59,10 @@ A newer release installs over the old one and keeps your library and settings.
 
 ## Building
 
-1. The built-in reader's scripts (`riot/src/main/assets/reader/`) are built separately
-   and not in this repository; see [riot/README.md](riot/README.md). The build stops
-   without them.
+1. Build the reader's scripts first: they come from
+   [jimmerricks/reader](https://github.com/jimmerricks/reader) and are not in this
+   repository. The steps are in [readerhost/README.md](readerhost/README.md); the app's
+   build stops without them.
 2. Copy `apikeys.properties.example` to `apikeys.properties` and add a Zotero OAuth
    key and secret from [zotero.org/oauth/apps](https://www.zotero.org/oauth/apps).
    Without them, sign-in works with an API key only.
