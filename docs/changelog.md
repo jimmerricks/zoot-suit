@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
+
+Updates 0.5.2 in place (same app id and signing key).
 
 Added:
 - Settings → Appearance → Item screen: which sections an item's screen shows, and in
