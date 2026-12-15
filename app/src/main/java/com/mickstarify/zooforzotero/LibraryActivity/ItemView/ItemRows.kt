@@ -54,8 +54,7 @@ object ItemRows {
     private const val ABSTRACT = "abstractNote"
     private val RECORD_FIELDS = listOf("dateAdded", "dateModified", "key")
 
-    /** Fields shown nowhere: the type is the toolbar's title. */
-    private val HIDDEN_FIELDS = setOf("itemType")
+    private const val ITEM_TYPE = "itemType"
 
     /**
      * The rows for [item]: its title, then [sections] in their order, each with a header
@@ -89,16 +88,20 @@ object ItemRows {
         return rows
     }
 
-    /** The creators (as Zotero lists them: "Author", "Last, First"), then every other field set. */
+    /**
+     * The item's type, then its creators (as Zotero lists them: "Author", "Last, First"),
+     * then every other field set: Zotero's Info pane's order.
+     */
     private fun info(item: Item): List<ItemRow> {
+        val type = ItemRow.Field(ITEM_TYPE, ItemFieldLabel.of(ITEM_TYPE), ItemFieldLabel.of(item.itemType))
         val creators = item.getSortedCreators().mapIndexedNotNull { i, creator ->
             val name = ItemFieldLabel.creatorName(creator.firstName, creator.lastName)
             if (name.isEmpty()) null
             else ItemRow.Field("creator:$i", ItemFieldLabel.of(creator.creatorType), name)
         }
-        val elsewhere = HIDDEN_FIELDS + TITLE + ABSTRACT + RECORD_FIELDS
+        val elsewhere = setOf(ITEM_TYPE, TITLE, ABSTRACT) + RECORD_FIELDS
         val fields = item.data.mapNotNull { (key, value) -> if (key in elsewhere) null else field(key, value) }
-        return creators + fields
+        return listOf(type) + creators + fields
     }
 
     private fun field(key: String, value: String?): ItemRow.Field? =

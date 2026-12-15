@@ -42,7 +42,7 @@ class ItemRowsTest {
     fun `title first, then each section with something to show, in order`() {
         assertEquals(
             listOf(
-                "header", "section:INFO", "field:creator:0", "field:date",
+                "header", "section:INFO", "field:itemType", "field:creator:0", "field:date",
                 "section:ABSTRACT", "abstract",
                 "section:ATTACHMENTS", "attachment:PDF00001",
                 "section:NOTES", "note:NOTE0001",
@@ -56,19 +56,22 @@ class ItemRowsTest {
     @Test
     fun `sections follow the order given, and those left out are not shown`() {
         val ids = rows(book, listOf(ItemSection.TAGS, ItemSection.INFO)).map { it.id }
-        assertEquals(listOf("header", "section:TAGS", "tags", "section:INFO", "field:creator:0", "field:date"), ids)
+        assertEquals(listOf("header", "section:TAGS", "tags", "section:INFO", "field:itemType", "field:creator:0", "field:date"), ids)
     }
 
     @Test
     fun `empty sections have no header`() {
         val bare = item("BARE0001", "itemType" to "document", "title" to "Bare")
-        assertEquals(listOf("header", "section:INFO", "field:creator:0"), rows(bare).map { it.id })
+        assertEquals(listOf("header", "section:INFO", "field:itemType", "field:creator:0"), rows(bare).map { it.id })
     }
 
     @Test
-    fun `the title, abstract, type and record fields are not repeated under Information`() {
+    fun `Information starts with the type, without the title, abstract and record fields`() {
         val info = rows(book, listOf(ItemSection.INFO)).filterIsInstance<ItemRow.Field>()
-        assertEquals(listOf("Author" to "Haraway, Donna", "Date" to "2016"), info.map { it.label to it.value })
+        assertEquals(
+            listOf("Item Type" to "Book", "Author" to "Haraway, Donna", "Date" to "2016"),
+            info.map { it.label to it.value },
+        )
     }
 
     @Test
