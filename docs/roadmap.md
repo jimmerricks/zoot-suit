@@ -16,13 +16,14 @@ larger work behind them.
 - **Editing an item's fields.** The item screen has room for it: a tap on a field could
   edit it in place, recorded as the tags are (the edit kind exists; conflicts would need
   a way to choose).
-- **Tablet layouts.** There are no layouts for large screens yet: the sidebar overlays
-  the list, and a wide screen could show the list and the item screen side by side (the
-  item screen is a fragment over the list, so it can move into a second pane).
-- **Tested on a real device.** So far the app is tested on emulators (Android 7.0, 14
-  and 16).
+- **Tablet layouts.** Only the item screen adapts to a wide screen (labels beside their
+  values, wider margins). The sidebar overlays the list, and a wide screen could show the
+  list and the item screen side by side (the item screen is a fragment over the list, so
+  it can move into a second pane).
+- **Testing on real devices.** Most testing is on emulators (Android 7.0, 14 and 16);
+  on a real device, so far a tablet running Android 7.0.
 
-- **The built-in reader.** Zotero's reader has been tested on emulators only (it needs
+- **The built-in reader.** Zotero's reader has been tested mostly on emulators (it needs
   WebView 113 or newer to run; the Tab S2's is 119). The reader fork and the pdf.js
   fork it is built from have to be published with a release (AGPLv3). Zoot Suit Riot,
   the separate reader app it came from, is retired: documents from other apps don't
@@ -37,7 +38,7 @@ Smaller items, none blocking a release:
   address entered); opening a linked file;
   leaving a group library (its items are now removed from the device); tag colours
   and kept searches in group libraries; Android 15.
-- **Size:** the release APK is about 2.6 MB. Keeping only the classes Gson, Room and
+- **Size:** the release APK is about 6.3 MB, most of it the reader's scripts. Keeping only the classes Gson, Room and
   Hilt reach by reflection, instead of all of the app's own, would save a few hundred
   KB more; for now the R8 rules keep all of them, so changes don't need new rules.
 - **Code:** RxJava is being replaced by coroutines part by part (the sync is done, see
@@ -91,14 +92,13 @@ Smaller items, none blocking a release:
 - Edits to attachments in group libraries are not uploaded (as in Zoo for Zotero).
   Group libraries are requested read-only.
 - No adding items; use Zotero itself.
-- Of an item's metadata, only tags (one item or many) and, in bulk, collection
-  membership can be edited, and only in My Library. Edits are kept as operations and
+- Of an item's metadata, only tags and collections (one item or many) can be edited,
+  and only in My Library. Edits are kept as operations and
   replayed onto Zotero's copy at sync, 50 items to a request, so editing other fields
   can reuse the same path; it needs an editor and a way to settle a field changed both
   here and elsewhere (detected, not yet shown).
 - Notes are edited as plain text, and only notes of plain paragraphs: a note with
-  formatting is edited in Zotero. Editing an existing note needs a connection (adding
-  one doesn't).
+  formatting is edited in Zotero.
 - The Zotero File Storage upload path has had less testing than WebDAV (uploads and a
   conflict were tested against a test account).
 
