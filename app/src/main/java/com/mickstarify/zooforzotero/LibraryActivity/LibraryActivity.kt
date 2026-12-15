@@ -175,7 +175,9 @@ class LibraryActivity : AppCompatActivity(),
      * becomes the item's: its type for a title, Up in the drawer button's place (the drawer
      * locked shut) and the item's edits for a menu. A recreated activity finds the screen
      * in place (the FragmentManager kept it); one restored after Android ended the app has
-     * no item to show, and closes it.
+     * no item to show, and closes it. It opens and closes as an attachment does in the
+     * reader: with Android's own activity animations (activityAnimations), so the item
+     * screen moves like a screen of its own on each version.
      */
     private fun showItem(open: Boolean) {
         val fragments = supportFragmentManager
@@ -183,13 +185,13 @@ class LibraryActivity : AppCompatActivity(),
         val list = fragments.findFragmentById(R.id.nav_host_fragment_container)
         if (open && shown == null) {
             fragments.beginTransaction()
-                .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+                .setCustomAnimations(activityAnimations[0], activityAnimations[1])
                 .add(R.id.item_container, ItemFragment(), ITEM_SCREEN)
                 .apply { if (list != null) hide(list) }
                 .commitNow()
         } else if (!open && (shown != null || list?.isHidden == true)) {
             fragments.beginTransaction()
-                .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+                .setCustomAnimations(activityAnimations[2], activityAnimations[3])
                 .apply { if (shown != null) remove(shown) }
                 .apply { if (list != null) show(list) }
                 .commitNow()
@@ -199,6 +201,25 @@ class LibraryActivity : AppCompatActivity(),
         showHomeButton()
         showTitle()
         invalidateOptionsMenu()
+    }
+
+    /**
+     * The platform's activity open (enter, exit) and close (enter, exit) animations, the
+     * ones another screen of the app, the reader say, opens and closes with. Read from
+     * Android's default activity animation style: a fragment transition's own defaults
+     * (TRANSIT_FRAGMENT_OPEN) are AndroidX's scale and fade on every version.
+     */
+    private val activityAnimations: IntArray by lazy {
+        val attrs = intArrayOf(
+            android.R.attr.activityOpenEnterAnimation, android.R.attr.activityOpenExitAnimation,
+            android.R.attr.activityCloseEnterAnimation, android.R.attr.activityCloseExitAnimation,
+        )
+        val values = obtainStyledAttributes(android.R.style.Animation_Activity, attrs)
+        try {
+            IntArray(attrs.size) { values.getResourceId(it, 0) }
+        } finally {
+            values.recycle()
+        }
     }
 
     /**
