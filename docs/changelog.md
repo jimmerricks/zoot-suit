@@ -197,6 +197,10 @@ Changed:
   takes Zotero's copy.
 
 Fixed:
+- Uploads of edited files to Zotero's own storage failed with "server error: 403":
+  Zotero added a field to its upload authorization that the app didn't send. Every
+  field Zotero gives is now sent, so a later addition goes along too, and a refused
+  upload says the storage's reason. WebDAV uploads weren't affected.
 - Reader: the colours bar over a text selection flickered while selecting, most on
   slower devices: after a finger lifted it could come back where it was and then jump
   to the selection's new place. The reader alone now says when it shows, and a bar
