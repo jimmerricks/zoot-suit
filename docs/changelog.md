@@ -74,6 +74,10 @@ Changed:
   animation Android gives a new screen.
 - Reader: the bar has the library's colours: its purple, in dark mode too, under the
   status bar as well, with a white subtitle.
+- The reader's red is the app's too, for what you have chosen: ticked boxes, radio
+  buttons, switches, the field you are typing in, the tick on selected items, and a
+  change waiting in Add and remove tags or Change collections. A berry red that goes
+  with the purple (a soft pink in dark mode); headers, links and buttons stay purple.
 - Filter: one "Attachment" under Item has, in place of PDF attachment, HTML snapshot
   and Other attachment, and one "Attachment downloaded" under On this device, in place
   of PDF downloaded and HTML snapshot downloaded. Any kind of file counts (a link to a
