@@ -442,15 +442,10 @@ class ZoteroAPI(
     fun patchItem(item: Item, patch: JsonObject, lastModifiedVersion: Int = item.getVersion()): Completable {
         val observable =
             service.patchItem(userID, item.itemKey, patch, lastModifiedVersion).map { response ->
-                if (response.code() == 200 || response.code() == 204) {
-                    Log.d("zotero", "success on patch")
-                } else if (response.code() == 409) {
-                    throw ItemLockedException("You do not have write permission.")
-                } else if (response.code() == 412) {
-                    throw ItemChangedSinceException("Local item out of date, please sync first.")
-                } else {
-                    Log.d("zotero", "Zotero server gave code ${response.code()} for patch.")
-                    throw Exception("Zotero server gave back code ${response.code()}")
+                when (response.code()) {
+                    200, 204 -> {}
+                    412 -> throw ItemChangedSinceException("Local item out of date, please sync first.")
+                    else -> refusedWrite(response.code(), "patching ${item.itemKey}")
                 }
             }
         return Completable.fromObservable(observable)
@@ -476,12 +471,7 @@ class ZoteroAPI(
      */
     fun createItem(item: JsonObject): WriteResponse.Failure? {
         val response = service.createItems(userID, JsonArray().apply { add(item) }).blockingFirst()
-        when (response.code()) {
-            200 -> {}
-            403 -> throw WriteAccessDeniedException("This app's API key may only read the library.")
-            409 -> throw ItemLockedException("The library is locked.")
-            else -> throw Exception("Zotero server gave back code ${response.code()} creating an item")
-        }
+        if (response.code() != 200) refusedWrite(response.code(), "creating an item")
         return WriteResponse.firstFailure(response.body()?.string() ?: "")
     }
 
@@ -520,12 +510,7 @@ class ZoteroAPI(
         if (changes.isEmpty()) return emptyList<WriteResponse.Failure?>() to 0
         val body = JsonArray().apply { changes.forEach { add(it) } }
         val response = service.createItems(userID, body).blockingFirst()
-        when (response.code()) {
-            200 -> {}
-            403 -> throw WriteAccessDeniedException("This app's API key may only read the library.")
-            409 -> throw ItemLockedException("The library is locked.")
-            else -> throw Exception("Zotero server gave back code ${response.code()} updating ${changes.size} items")
-        }
+        if (response.code() != 200) refusedWrite(response.code(), "updating ${changes.size} items")
         val version = response.headers()["Last-Modified-Version"]?.toIntOrNull() ?: 0
         return WriteResponse.outcomes(response.body()?.string() ?: "", changes.size) to version
     }
@@ -540,10 +525,19 @@ class ZoteroAPI(
         response.body()?.close()
         return when (response.code()) {
             204, 404, 412 -> response.code()
-            403 -> throw WriteAccessDeniedException("This app's API key may only read the library.")
-            409 -> throw ItemLockedException("The library is locked.")
-            else -> throw Exception("Zotero server gave back code ${response.code()} deleting $itemKey")
+            else -> refusedWrite(response.code(), "deleting $itemKey")
         }
+    }
+
+    /**
+     * Throws for a write to My Library that Zotero refused with [code] ([what]: what the
+     * write was, for the message): 403 a key that may only read, 409 a locked library,
+     * else an error naming the code.
+     */
+    private fun refusedWrite(code: Int, what: String): Nothing = when (code) {
+        403 -> throw WriteAccessDeniedException("This app's API key may only read the library.")
+        409 -> throw ItemLockedException("The library is locked.")
+        else -> throw Exception("Zotero server gave back code $code $what")
     }
 
     /**
