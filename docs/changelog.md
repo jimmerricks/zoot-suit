@@ -70,6 +70,11 @@ Added:
   A removal made here wins over an edit made in Zotero meanwhile.
 
 Changed:
+- Filter: one "Attachment" under Item has, in place of PDF attachment, HTML snapshot
+  and Other attachment, and one "Attachment downloaded" under On this device, in place
+  of PDF downloaded and HTML snapshot downloaded. Any kind of file counts (a link to a
+  web page doesn't). A filter you kept with "PDF attachment" or "PDF downloaded" ticked
+  now has these ticked; one with only the HTML or other boxes ticked loses them.
 - An item opens as a screen of its own instead of a dialog, as Android apps show an
   item: the type in the toolbar, Up or Back to return to the list just as it was (same
   place, search and filter). The title comes first, whole, then Information, the

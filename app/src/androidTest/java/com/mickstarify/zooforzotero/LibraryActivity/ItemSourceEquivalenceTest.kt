@@ -151,12 +151,12 @@ class ItemSourceEquivalenceTest {
 
     private fun clear() {
         database.deleteAllItemsForGroup(group).blockingAwait()
-        for (c in database.getCollections(group).blockingGet() ?: emptyList()) database.deleteCollection(c.key).blockingAwait()
+        database.deleteEntries(emptyList(), (database.getCollections(group).blockingGet() ?: emptyList()).map { it.key })
     }
 
-    /** What a row shows and the item dialog reads: key, title, author, PDF, attachments, notes. */
+    /** What a row shows and the item screen reads: key, title, author, the icon's attachment, attachments, notes. */
     private fun rows(items: List<Item>) = items.map {
-        listOf(it.itemKey, it.getTitle(), it.getAuthor(), it.getPdfAttachment()?.itemKey,
+        listOf(it.itemKey, it.getTitle(), it.getAuthor(), ListAttachment.pick(it, ListAttachment.DEFAULT_ORDER)?.second?.itemKey,
             it.attachments.map { a -> a.itemKey }, it.notes.map { n -> n.key })
     }
 
@@ -190,36 +190,29 @@ class ItemSourceEquivalenceTest {
     @Test
     fun filters() {
         val filters = listOf(
-            LibraryFilter(hasPdf = true), LibraryFilter(hasNotes = true),
-            LibraryFilter(hasPdf = true, hasNotes = true),
-            LibraryFilter(hasHtml = true), LibraryFilter(hasOtherAttachment = true),
-            LibraryFilter(hasPdf = true, hasHtml = true),
+            LibraryFilter(hasAttachment = true), LibraryFilter(hasNotes = true),
+            LibraryFilter(hasAttachment = true, hasNotes = true),
             LibraryFilter(tags = setOf("to-read")), LibraryFilter(tags = setOf("Method")),
-            LibraryFilter(tags = setOf("method", "archive"), hasPdf = true),
+            LibraryFilter(tags = setOf("method", "archive"), hasAttachment = true),
             LibraryFilter(tags = setOf("théorie")), LibraryFilter(tags = setOf("absent")),
         )
         for (place in places) for (filter in filters) {
             assertSame(LibraryQuery(place, filter = filter, includeSubcollections = true))
         }
-        val nonEmpty = room.query(LibraryQuery(LibraryPlace.Library, filter = LibraryFilter(hasPdf = true)))
-        assertTrue("the fixture has items with PDFs", nonEmpty.size > 0)
-        for (filter in listOf(LibraryFilter(hasHtml = true), LibraryFilter(hasOtherAttachment = true))) {
-            assertTrue("the fixture has items for $filter", room.query(LibraryQuery(LibraryPlace.Library, filter = filter)).size > 0)
-        }
+        val nonEmpty = room.query(LibraryQuery(LibraryPlace.Library, filter = LibraryFilter(hasAttachment = true)))
+        assertTrue("the fixture has items with attachments", nonEmpty.size > 0)
     }
 
     @Test
     fun deviceStateFilters() {
         device = DeviceState(
             onDevice = attachmentKeys.filterIndexed { i, _ -> i % 3 == 0 }.toSet(),
-            pdfOnDevice = attachmentKeys.filterIndexed { i, _ -> i % 3 == 0 }.toSet(),
-            htmlOnDevice = attachmentKeys.filterIndexed { i, _ -> i % 5 == 0 }.toSet(),
             edited = attachmentKeys.filterIndexed { i, _ -> i % 7 == 0 }.toSet(),
             itemEdits = topKeys.filterIndexed { i, _ -> i % 11 == 0 }.toSet(),
         )
         for (place in places) for (filter in listOf(
-            LibraryFilter(pdfOnDevice = true), LibraryFilter(htmlOnDevice = true), LibraryFilter(editedHere = true),
-            LibraryFilter(pdfOnDevice = true, hasPdf = true, tags = setOf("to-read")),
+            LibraryFilter(attachmentOnDevice = true), LibraryFilter(editedHere = true),
+            LibraryFilter(attachmentOnDevice = true, hasAttachment = true, tags = setOf("to-read")),
         )) {
             assertSame(LibraryQuery(place, filter = filter))
         }
@@ -239,7 +232,7 @@ class ItemSourceEquivalenceTest {
         for (fieldSet in fieldSets) {
             fields = fieldSet
             for (search in searches) for (place in places) {
-                assertSame(LibraryQuery(place, search = search, filter = LibraryFilter(hasPdf = search == "19")))
+                assertSame(LibraryQuery(place, search = search, filter = LibraryFilter(hasAttachment = search == "19")))
             }
         }
     }

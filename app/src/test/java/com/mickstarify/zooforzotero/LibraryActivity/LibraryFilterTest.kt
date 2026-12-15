@@ -18,8 +18,8 @@ class LibraryFilterTest {
     }
 
     private fun LibraryFilter.keeps(
-        item: Item, pdf: Set<String> = emptySet(), edited: Set<String> = emptySet(), html: Set<String> = emptySet(),
-    ) = matches(item, pdf, html, edited)
+        item: Item, onDevice: Set<String> = emptySet(), edited: Set<String> = emptySet(),
+    ) = matches(item, onDevice, edited)
 
     @Test
     fun `an empty filter keeps everything`() {
@@ -35,42 +35,33 @@ class LibraryFilterTest {
     }
 
     @Test
-    fun `on device means the item has that kind of attachment on the device`() {
-        val pdf = LibraryFilter(pdfOnDevice = true)
-        assertTrue(pdf.keeps(item("B"), pdf = setOf("B")))
-        assertFalse(pdf.keeps(item("B"), pdf = setOf("A")))
-        assertFalse(pdf.keeps(item("B"), html = setOf("B")))
-        val html = LibraryFilter(htmlOnDevice = true)
-        assertTrue(html.keeps(item("B"), html = setOf("B")))
-        assertFalse(html.keeps(item("B"), pdf = setOf("B")))
-        assertTrue(html.isActive && html.needsDeviceState)
+    fun `on device means the item has an attachment on the device`() {
+        val f = LibraryFilter(attachmentOnDevice = true)
+        assertTrue(f.keeps(item("B"), onDevice = setOf("B")))
+        assertFalse(f.keeps(item("B"), onDevice = setOf("A")))
+        assertTrue(f.isActive && f.needsDeviceState)
     }
 
     @Test
     fun `tags and device state combine with AND`() {
-        val f = LibraryFilter(tags = setOf("theory"), pdfOnDevice = true, editedHere = true)
-        assertTrue(f.keeps(item("A", "theory"), pdf = setOf("A"), edited = setOf("A")))
-        assertFalse(f.keeps(item("A", "theory"), pdf = setOf("A")))
-        assertFalse(f.keeps(item("A"), pdf = setOf("A"), edited = setOf("A")))
+        val f = LibraryFilter(tags = setOf("theory"), attachmentOnDevice = true, editedHere = true)
+        assertTrue(f.keeps(item("A", "theory"), onDevice = setOf("A"), edited = setOf("A")))
+        assertFalse(f.keeps(item("A", "theory"), onDevice = setOf("A")))
+        assertFalse(f.keeps(item("A"), onDevice = setOf("A"), edited = setOf("A")))
     }
 
     @Test
-    fun `has-PDF and has-notes make the filter active and are described`() {
-        assertTrue(LibraryFilter(hasPdf = true).isActive)
-        assertEquals("has PDF · has notes", LibraryFilter(hasPdf = true, hasNotes = true).describe())
-        assertTrue(LibraryFilter(hasHtml = true).isActive)
-        assertTrue(LibraryFilter(hasOtherAttachment = true).isActive)
-        assertEquals(
-            "has HTML · has other attachment",
-            LibraryFilter(hasHtml = true, hasOtherAttachment = true).describe()
-        )
+    fun `has-attachment and has-notes make the filter active and are described`() {
+        assertTrue(LibraryFilter(hasAttachment = true).isActive)
+        assertFalse(LibraryFilter(hasAttachment = true).needsDeviceState)
+        assertEquals("has attachment · has notes", LibraryFilter(hasAttachment = true, hasNotes = true).describe())
     }
 
     @Test
     fun `description lists tags then device conditions`() {
         assertEquals(
-            "method · Theory · PDF on this device · HTML on this device",
-            LibraryFilter(tags = setOf("Theory", "method"), pdfOnDevice = true, htmlOnDevice = true).describe()
+            "method · Theory · on this device · edits to sync",
+            LibraryFilter(tags = setOf("Theory", "method"), attachmentOnDevice = true, editedHere = true).describe()
         )
     }
 }

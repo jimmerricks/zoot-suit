@@ -59,12 +59,9 @@ class LibraryFilterDialog(
         val layout = LinearLayoutManager(context)
         list.layoutManager = layout
         val header = inflater.inflate(R.layout.dialog_library_filter_header, list, false)
-        val hasPdf = header.findViewById<CheckBox>(R.id.checkBox_filter_has_pdf)
-        val hasHtml = header.findViewById<CheckBox>(R.id.checkBox_filter_has_html)
-        val hasOther = header.findViewById<CheckBox>(R.id.checkBox_filter_has_other)
+        val hasAttachment = header.findViewById<CheckBox>(R.id.checkBox_filter_has_attachment)
         val hasNotes = header.findViewById<CheckBox>(R.id.checkBox_filter_has_notes)
         val onDevice = header.findViewById<CheckBox>(R.id.checkBox_filter_on_device)
-        val htmlOnDevice = header.findViewById<CheckBox>(R.id.checkBox_filter_html_on_device)
         val edited = header.findViewById<CheckBox>(R.id.checkBox_filter_edited)
         val tagsHeader = header.findViewById<View>(R.id.textView_tags_header)
         val search = header.findViewById<EditText>(R.id.editText_tag_search)
@@ -125,12 +122,9 @@ class LibraryFilterDialog(
 
         // the header row stays as it is; the tags and the blank after them are redrawn
         fun render() {
-            hasPdf.isChecked = filter.hasPdf
-            hasHtml.isChecked = filter.hasHtml
-            hasOther.isChecked = filter.hasOtherAttachment
+            hasAttachment.isChecked = filter.hasAttachment
             hasNotes.isChecked = filter.hasNotes
-            onDevice.isChecked = filter.pdfOnDevice
-            htmlOnDevice.isChecked = filter.htmlOnDevice
+            onDevice.isChecked = filter.attachmentOnDevice
             edited.isChecked = filter.editedHere
             val before = shownTags.size
             val all = (counts.keys + filter.tags).filter { it.contains(query.trim(), ignoreCase = true) }
@@ -150,12 +144,9 @@ class LibraryFilterDialog(
             render()
         }
 
-        hasPdf.setOnClickListener { update(filter.copy(hasPdf = hasPdf.isChecked)) }
-        hasHtml.setOnClickListener { update(filter.copy(hasHtml = hasHtml.isChecked)) }
-        hasOther.setOnClickListener { update(filter.copy(hasOtherAttachment = hasOther.isChecked)) }
+        hasAttachment.setOnClickListener { update(filter.copy(hasAttachment = hasAttachment.isChecked)) }
         hasNotes.setOnClickListener { update(filter.copy(hasNotes = hasNotes.isChecked)) }
-        onDevice.setOnClickListener { update(filter.copy(pdfOnDevice = onDevice.isChecked)) }
-        htmlOnDevice.setOnClickListener { update(filter.copy(htmlOnDevice = htmlOnDevice.isChecked)) }
+        onDevice.setOnClickListener { update(filter.copy(attachmentOnDevice = onDevice.isChecked)) }
         edited.setOnClickListener { update(filter.copy(editedHere = edited.isChecked)) }
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}

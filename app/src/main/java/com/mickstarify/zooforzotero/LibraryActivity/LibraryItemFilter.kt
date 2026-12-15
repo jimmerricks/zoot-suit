@@ -12,32 +12,21 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 object LibraryItemFilter {
 
     /**
-     * Applies the filter's "has notes", "has PDF", "has HTML snapshot" and "has other
-     * attachment"; an item must satisfy each that is set. [keysWithPdf], [keysWithHtml],
-     * [keysWithOther]: keys of the items with one (ZoteroDB.keysWithPdf and the rest).
+     * Applies the filter's "has notes" and "has attachment"; an item must satisfy each that is
+     * set. [keysWithAttachment]: keys of the items with one (ZoteroDB.keysWithAttachment).
      */
     fun applyDisplayFilters(
         items: List<Item>,
         onlyNotes: Boolean,
-        onlyPdfs: Boolean,
-        keysWithPdf: Set<String>,
-        onlyHtml: Boolean = false,
-        keysWithHtml: Set<String> = emptySet(),
-        onlyOther: Boolean = false,
-        keysWithOther: Set<String> = emptySet(),
+        onlyAttachments: Boolean,
+        keysWithAttachment: Set<String>,
     ): List<Item> {
         var newItems = items
         if (onlyNotes) {
             newItems = newItems.filter { it.notes.size > 0 }
         }
-        if (onlyPdfs) {
-            newItems = newItems.filter { it.itemKey in keysWithPdf }
-        }
-        if (onlyHtml) {
-            newItems = newItems.filter { it.itemKey in keysWithHtml }
-        }
-        if (onlyOther) {
-            newItems = newItems.filter { it.itemKey in keysWithOther }
+        if (onlyAttachments) {
+            newItems = newItems.filter { it.itemKey in keysWithAttachment }
         }
         return newItems
     }

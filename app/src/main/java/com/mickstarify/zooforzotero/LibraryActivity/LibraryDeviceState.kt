@@ -5,7 +5,6 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Annotations.AnnotationStore
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
-import com.mickstarify.zooforzotero.ZoteroStorage.Downloads.AttachmentKind
 import com.mickstarify.zooforzotero.ZoteroStorage.EditedAttachments
 import com.mickstarify.zooforzotero.ZoteroStorage.ItemEdits.ItemEditStore
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
@@ -76,8 +75,6 @@ class LibraryDeviceState(
             val here = if (library.isLoaded()) editedAttachments.onDevice() else emptyMap()
             DeviceState(
                 onDevice = here.keys,
-                pdfOnDevice = here.filterValues { AttachmentKind.PDF.matches(it) }.keys,
-                htmlOnDevice = here.filterValues { AttachmentKind.HTML.matches(it) }.keys,
                 edited = findEditedAttachments().map { it.itemKey }.toSet(),
                 itemEdits = itemEdits.editedItemKeys(GroupInfo.NO_GROUP_ID),
                 annotationEdits = annotations.countPending(GroupInfo.NO_GROUP_ID),

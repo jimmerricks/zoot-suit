@@ -245,26 +245,12 @@ class Item : Parcelable {
         return extension
     }
 
-    /** For a PDF attachment: the key of the item that has it (its parent, or itself if standalone). */
-    fun pdfOwnerKey(): String? {
-        if (!isDownloadable() || data["contentType"] != "application/pdf") return null
-        return data["parentItem"] ?: itemKey
-    }
-
-    /** For an HTML snapshot (not a link to a web page): the key of the item that has it. */
-    fun htmlOwnerKey(): String? {
-        if (itemType != "attachment" || data["contentType"] != "text/html" || isWebLink()) return null
-        return data["parentItem"] ?: itemKey
-    }
-
     /**
-     * For an attachment that is neither a PDF nor an HTML snapshot, nor a link to a web page
-     * (an EPUB, an image, a Word file...): the key of the item that has it.
+     * For an attachment that is a file, of any kind (not a link to a web page): the key of the
+     * item that has it (its parent, or itself if standalone). The filter's "Item has: Attachment".
      */
-    fun otherAttachmentOwnerKey(): String? {
+    fun attachmentOwnerKey(): String? {
         if (itemType != "attachment" || isWebLink()) return null
-        val type = data["contentType"]
-        if (type == "application/pdf" || type == "text/html") return null
         return data["parentItem"] ?: itemKey
     }
 

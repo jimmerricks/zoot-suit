@@ -42,12 +42,8 @@ class InMemoryItemSource(
         val displayed = LibraryItemFilter.applyDisplayFilters(
             items,
             onlyNotes = filter.hasNotes,
-            onlyPdfs = filter.hasPdf,
-            keysWithPdf = lib.keysWithPdf,
-            onlyHtml = filter.hasHtml,
-            keysWithHtml = lib.keysWithHtml,
-            onlyOther = filter.hasOtherAttachment,
-            keysWithOther = lib.keysWithOtherAttachment,
+            onlyAttachments = filter.hasAttachment,
+            keysWithAttachment = lib.keysWithAttachment,
         )
         val searched = if (query.search.isEmpty()) displayed else {
             val matches = searchIndex(lib)?.search(query.search)?.mapTo(HashSet()) { it.itemKey } ?: emptySet()
@@ -55,10 +51,9 @@ class InMemoryItemSource(
         }
         if (!filter.isActive) return searched
         val state = if (filter.needsDeviceState) deviceState() else DeviceState()
-        val pdfItems = if (filter.pdfOnDevice) owningItems(lib, state.pdfOnDevice) else emptySet()
-        val htmlItems = if (filter.htmlOnDevice) owningItems(lib, state.htmlOnDevice) else emptySet()
+        val onDeviceItems = if (filter.attachmentOnDevice) owningItems(lib, state.onDevice) else emptySet()
         val editedItems = if (filter.editedHere) owningItems(lib, state.edited + state.annotated) + state.itemEdits else emptySet()
-        return searched.filter { filter.matches(it, pdfItems, htmlItems, editedItems) }
+        return searched.filter { filter.matches(it, onDeviceItems, editedItems) }
     }
 
     /** For attachment keys: their parent items' keys, plus their own (standalone attachments). */

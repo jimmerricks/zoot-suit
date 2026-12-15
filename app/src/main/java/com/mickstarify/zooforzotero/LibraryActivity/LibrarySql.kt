@@ -4,7 +4,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.SearchText
 
 /**
  * The SQL behind a [LibraryQuery]: the keys of the items in its place, narrowed by the
- * filter's tags, "has PDF" and "has notes", and by the search once the library's items
+ * filter's tags, "has attachment" and "has notes", and by the search once the library's items
  * have their SearchText. The device-state filters (and a search before then) are applied
  * to the keys afterwards (RoomItemSource). Each condition says in SQL what the
  * in-memory list (InMemoryItemSource over ZoteroDB) decides in Kotlin; ItemSourceEquivalenceTest
@@ -12,16 +12,13 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.SearchText
  */
 object LibrarySql {
 
-    private const val PDF = "'application/pdf'"
-    private const val HTML = "'text/html'"
-
     // attachment [a] isn't a link to a web page (Item.isWebLink)
     private fun notWebLink(a: String) = "NOT EXISTS (SELECT 1 FROM ItemData l WHERE l.parent = $a.itemKey " +
             "AND l.name = 'linkMode' AND l.value = 'linked_url')"
 
     /**
      * Item i has an attachment meeting [condition] on attachment `a`: a child that isn't
-     * trashed counts for its parent, a standalone one for itself (Item.pdfOwnerKey and the like).
+     * trashed counts for its parent, a standalone one for itself (Item.attachmentOwnerKey).
      */
     private fun hasAttachment(condition: (String) -> String) =
         "(EXISTS (SELECT 1 FROM ItemInfo a WHERE a.parent = i.itemKey AND a.deleted = 0 " +
@@ -105,13 +102,9 @@ object LibrarySql {
                 where += "EXISTS (SELECT 1 FROM ItemTags t WHERE t.parent = i.itemKey AND t.tag = ?)"
                 args.add(tag)
             }
-            // a PDF attachment that opens (Item.pdfOwnerKey): a child's counts for its parent,
-            // a standalone one for itself
-            if (filter.hasPdf) where += hasAttachment { "$it.contentType = $PDF" }
-            if (filter.hasHtml) where += hasAttachment { "$it.contentType = $HTML AND ${notWebLink(it)}" }
-            if (filter.hasOtherAttachment) where += hasAttachment {
-                "($it.contentType IS NULL OR $it.contentType NOT IN ($PDF, $HTML)) AND ${notWebLink(it)}"
-            }
+            // an attachment that is a file (Item.attachmentOwnerKey): a child's counts for its
+            // parent, a standalone one for itself
+            if (filter.hasAttachment) where += hasAttachment { notWebLink(it) }
             // a child note that parses (Item.adoptChild: Note needs its key and text)
             if (filter.hasNotes) where += "EXISTS (SELECT 1 FROM ItemInfo n WHERE n.parent = i.itemKey AND $NOTE)"
             if (searchFields != null && query.search.isNotEmpty()) search(query.search, searchFields, where, args)

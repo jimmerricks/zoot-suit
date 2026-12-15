@@ -11,12 +11,8 @@ interface LoadedLibrary {
     /** Every item, children too; null until loaded. */
     val items: List<Item>?
     val collections: List<Collection>?
-    /** Keys of items with a PDF: parents of a PDF attachment, and standalone PDFs. */
-    val keysWithPdf: Set<String>
-    /** The same for HTML snapshots (Item.htmlOwnerKey). */
-    val keysWithHtml: Set<String>
-    /** The same for other attachments (Item.otherAttachmentOwnerKey). */
-    val keysWithOtherAttachment: Set<String>
+    /** Keys of items with an attachment: parents of one, and standalone ones (Item.attachmentOwnerKey). */
+    val keysWithAttachment: Set<String>
     /** False while the fields left out at load are still loading. */
     val allFieldsLoaded: Boolean
 

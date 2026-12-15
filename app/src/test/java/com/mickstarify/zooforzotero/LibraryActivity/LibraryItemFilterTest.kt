@@ -39,69 +39,48 @@ class LibraryItemFilterTest {
     private val withBoth = item("BOTH", withNote = true)
     private val all = listOf(withNote, withPdf, withHtml, withBoth)
 
-    private val keysWithPdf = setOf("PDF", "BOTH")
+    private val keysWithAttachment = setOf("PDF", "BOTH")
 
     private fun keys(items: List<Item>) = items.map { it.itemKey }
 
     @Test
     fun `no display filters returns everything in order`() {
-        val result = LibraryItemFilter.applyDisplayFilters(all, false, false, keysWithPdf)
+        val result = LibraryItemFilter.applyDisplayFilters(all, false, false, keysWithAttachment)
         assertEquals(keys(all), keys(result))
     }
 
     @Test
     fun `only notes keeps items that have notes`() {
-        val result = LibraryItemFilter.applyDisplayFilters(all, onlyNotes = true, onlyPdfs = false, keysWithPdf = keysWithPdf)
+        val result = LibraryItemFilter.applyDisplayFilters(all, onlyNotes = true, onlyAttachments = false, keysWithAttachment = keysWithAttachment)
         assertEquals(listOf("NOTE", "BOTH"), keys(result))
     }
 
     @Test
-    fun `only pdfs keeps items with a pdf`() {
-        val result = LibraryItemFilter.applyDisplayFilters(all, onlyNotes = false, onlyPdfs = true, keysWithPdf = keysWithPdf)
+    fun `only attachments keeps items with one`() {
+        val result = LibraryItemFilter.applyDisplayFilters(all, onlyNotes = false, onlyAttachments = true, keysWithAttachment = keysWithAttachment)
         assertEquals(listOf("PDF", "BOTH"), keys(result))
     }
 
     @Test
-    fun `a pdf attachment belongs to its parent, or to itself if standalone`() {
-        assertEquals("PDF", pdf("PDF").pdfOwnerKey())
-        assertEquals("ALONE", item("ALONE", mapOf("itemType" to "attachment", "contentType" to "application/pdf")).pdfOwnerKey())
-        assertEquals(null, html("HTML").pdfOwnerKey())
-        assertEquals(null, item("BOOK", mapOf("itemType" to "book")).pdfOwnerKey())
-    }
-
-    @Test
-    fun `an html snapshot counts, a web link does not`() {
-        assertEquals("HTML", html("HTML").htmlOwnerKey())
-        val link = item("LINK", mapOf("itemType" to "attachment", "contentType" to "text/html", "linkMode" to "linked_url", "parentItem" to "P"))
-        assertEquals(null, link.htmlOwnerKey())
-        assertEquals(null, link.otherAttachmentOwnerKey())
-        assertEquals(null, pdf("PDF").htmlOwnerKey())
-    }
-
-    @Test
-    fun `other attachments are files that are neither pdf nor html`() {
+    fun `an attachment belongs to its parent, or to itself if standalone`() {
+        assertEquals("PDF", pdf("PDF").attachmentOwnerKey())
+        assertEquals("HTML", html("HTML").attachmentOwnerKey())
+        assertEquals("ALONE", item("ALONE", mapOf("itemType" to "attachment", "contentType" to "application/pdf")).attachmentOwnerKey())
         val epub = item("EPUB", mapOf("itemType" to "attachment", "contentType" to "application/epub+zip", "parentItem" to "P"))
-        assertEquals("P", epub.otherAttachmentOwnerKey())
-        val untyped = item("ALONE", mapOf("itemType" to "attachment"))
-        assertEquals("ALONE", untyped.otherAttachmentOwnerKey())
-        assertEquals(null, pdf("P").otherAttachmentOwnerKey())
-        assertEquals(null, html("P").otherAttachmentOwnerKey())
-        assertEquals(null, item("BOOK", mapOf("itemType" to "book")).otherAttachmentOwnerKey())
+        assertEquals("P", epub.attachmentOwnerKey())
+        assertEquals("UNTYPED", item("UNTYPED", mapOf("itemType" to "attachment")).attachmentOwnerKey())
+        assertEquals(null, item("BOOK", mapOf("itemType" to "book")).attachmentOwnerKey())
     }
 
     @Test
-    fun `html and other attachment filters narrow like the pdf one`() {
-        val result = LibraryItemFilter.applyDisplayFilters(
-            all, onlyNotes = false, onlyPdfs = false, keysWithPdf = keysWithPdf,
-            onlyHtml = true, keysWithHtml = setOf("HTML", "BOTH"),
-            onlyOther = true, keysWithOther = setOf("BOTH", "NOTE"),
-        )
-        assertEquals(listOf("BOTH"), keys(result))
+    fun `a web link is no attachment`() {
+        val link = item("LINK", mapOf("itemType" to "attachment", "contentType" to "text/html", "linkMode" to "linked_url", "parentItem" to "P"))
+        assertEquals(null, link.attachmentOwnerKey())
     }
 
     @Test
     fun `both display filters must hold together`() {
-        val result = LibraryItemFilter.applyDisplayFilters(all, onlyNotes = true, onlyPdfs = true, keysWithPdf = keysWithPdf)
+        val result = LibraryItemFilter.applyDisplayFilters(all, onlyNotes = true, onlyAttachments = true, keysWithAttachment = keysWithAttachment)
         assertEquals(listOf("BOTH"), keys(result))
     }
 

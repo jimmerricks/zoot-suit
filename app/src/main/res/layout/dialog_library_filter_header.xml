@@ -17,27 +17,13 @@
         style="@style/DialogSectionHeader"
         android:text="Item has" />
 
+    <!-- a file of any kind; a link to a web page doesn't count -->
     <CheckBox
         style="@style/DialogChoice"
-        android:id="@+id/checkBox_filter_has_pdf"
+        android:id="@+id/checkBox_filter_has_attachment"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="PDF attachment" />
-
-    <CheckBox
-        style="@style/DialogChoice"
-        android:id="@+id/checkBox_filter_has_html"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="HTML snapshot" />
-
-    <!-- EPUB, images, Word files...: not a PDF, an HTML snapshot or a web link -->
-    <CheckBox
-        style="@style/DialogChoice"
-        android:id="@+id/checkBox_filter_has_other"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Other attachment" />
+        android:text="Attachment" />
 
     <CheckBox
         style="@style/DialogChoice"
@@ -55,14 +41,7 @@
         android:id="@+id/checkBox_filter_on_device"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="PDF downloaded" />
-
-    <CheckBox
-        style="@style/DialogChoice"
-        android:id="@+id/checkBox_filter_html_on_device"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="HTML snapshot downloaded" />
+        android:text="Attachment downloaded" />
 
     <CheckBox
         style="@style/DialogChoice"

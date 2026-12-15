@@ -75,27 +75,23 @@ class PreferenceManager @Inject constructor(context: Context) {
         return LibraryFilter(
             tags = sharedPreferences.getStringSet(libraryKey("library_filter_tags", groupId), null)
                 ?.toSet() ?: emptySet(),
-            pdfOnDevice = flag("library_filter_on_device"), // "PDF downloaded"; the key predates HTML
-            htmlOnDevice = flag("library_filter_html_on_device"),
+            // was "PDF downloaded": a filter kept from then means any attachment now
+            attachmentOnDevice = flag("library_filter_on_device"),
             editedHere = flag("library_filter_edited_here"),
-            // the sort dialog's former "only show items with…" options, same keys
-            hasPdf = flag("is_showing_only_with_pdfs"),
+            // the sort dialog's former "only show items with…" options, same keys; the PDF
+            // one is "Attachment" now, as above
+            hasAttachment = flag("is_showing_only_with_pdfs"),
             hasNotes = flag("is_showing_only_with_notes"),
-            hasHtml = flag("library_filter_has_html"),
-            hasOtherAttachment = flag("library_filter_has_other_attachment"),
         )
     }
 
     fun setLibraryFilter(groupId: Int, filter: LibraryFilter) {
         sharedPreferences.edit()
             .putStringSet(libraryKey("library_filter_tags", groupId), HashSet(filter.tags))
-            .putBoolean(libraryKey("library_filter_on_device", groupId), filter.pdfOnDevice)
-            .putBoolean(libraryKey("library_filter_html_on_device", groupId), filter.htmlOnDevice)
+            .putBoolean(libraryKey("library_filter_on_device", groupId), filter.attachmentOnDevice)
             .putBoolean(libraryKey("library_filter_edited_here", groupId), filter.editedHere)
-            .putBoolean(libraryKey("is_showing_only_with_pdfs", groupId), filter.hasPdf)
+            .putBoolean(libraryKey("is_showing_only_with_pdfs", groupId), filter.hasAttachment)
             .putBoolean(libraryKey("is_showing_only_with_notes", groupId), filter.hasNotes)
-            .putBoolean(libraryKey("library_filter_has_html", groupId), filter.hasHtml)
-            .putBoolean(libraryKey("library_filter_has_other_attachment", groupId), filter.hasOtherAttachment)
             .apply()
     }
 

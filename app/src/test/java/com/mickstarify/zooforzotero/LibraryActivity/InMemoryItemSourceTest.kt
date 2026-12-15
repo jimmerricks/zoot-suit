@@ -30,9 +30,7 @@ class InMemoryItemSourceTest {
     private class FakeLibrary(
         override val items: List<Item>,
         override val collections: List<Collection> = emptyList(),
-        override val keysWithPdf: Set<String> = emptySet(),
-        override val keysWithHtml: Set<String> = emptySet(),
-        override val keysWithOtherAttachment: Set<String> = emptySet(),
+        override val keysWithAttachment: Set<String> = emptySet(),
         val trash: List<Item> = emptyList(),
         val publications: List<Item> = emptyList(),
     ) : LoadedLibrary {
@@ -58,7 +56,7 @@ class InMemoryItemSourceTest {
             Collection("COL", 1, "Fruit", "false"),
             Collection("SUB", 1, "Yellow", "COL"),
         ),
-        keysWithPdf = setOf("A"),
+        keysWithAttachment = setOf("A"),
         trash = listOf(item("T2", "Zeta"), item("T1", "Alpha")),
     )
 
@@ -78,10 +76,10 @@ class InMemoryItemSourceTest {
     }
 
     @Test
-    fun `tags and has-PDF must all hold`() {
+    fun `tags and has-attachment must all hold`() {
         val toRead = LibraryFilter(tags = setOf("to-read"))
         assertEquals(listOf("A", "C"), keys(LibraryQuery(LibraryPlace.Library, filter = toRead)))
-        assertEquals(listOf("A"), keys(LibraryQuery(LibraryPlace.Library, filter = toRead.copy(hasPdf = true))))
+        assertEquals(listOf("A"), keys(LibraryQuery(LibraryPlace.Library, filter = toRead.copy(hasAttachment = true))))
     }
 
     @Test
@@ -105,9 +103,10 @@ class InMemoryItemSourceTest {
 
     @Test
     fun `on this device matches the parent of a downloaded attachment`() {
-        device = DeviceState(onDevice = setOf("A-PDF"), pdfOnDevice = setOf("A-PDF"))
-        assertEquals(listOf("A"), keys(LibraryQuery(LibraryPlace.Library, filter = LibraryFilter(pdfOnDevice = true))))
-        assertEquals(emptyList<String>(), keys(LibraryQuery(LibraryPlace.Library, filter = LibraryFilter(htmlOnDevice = true))))
+        device = DeviceState(onDevice = setOf("A-PDF"))
+        assertEquals(listOf("A"), keys(LibraryQuery(LibraryPlace.Library, filter = LibraryFilter(attachmentOnDevice = true))))
+        device = DeviceState()
+        assertEquals(emptyList<String>(), keys(LibraryQuery(LibraryPlace.Library, filter = LibraryFilter(attachmentOnDevice = true))))
     }
 
     @Test

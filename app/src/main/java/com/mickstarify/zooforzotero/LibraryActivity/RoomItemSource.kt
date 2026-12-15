@@ -6,7 +6,7 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Answers queries from the database: the place, tags, "has PDF" and "has notes" in SQL
+ * Answers queries from the database: the place, tags, "has attachment" and "has notes" in SQL
  * ([LibrarySql]), the search and the device-state filters on the keys that come back, and
  * then only the matching items are loaded (with their attachments and notes) and sorted.
  * Nothing of the library is held between queries but the search's text index.
@@ -83,12 +83,8 @@ class RoomItemSource(
         val filter = query.filter
         if (filter.needsDeviceState) {
             val state = deviceState()
-            if (filter.pdfOnDevice) {
-                val owners = owningItems(state.pdfOnDevice)
-                result = result.filter { it in owners }
-            }
-            if (filter.htmlOnDevice) {
-                val owners = owningItems(state.htmlOnDevice)
+            if (filter.attachmentOnDevice) {
+                val owners = owningItems(state.onDevice)
                 result = result.filter { it in owners }
             }
             if (filter.editedHere) {
