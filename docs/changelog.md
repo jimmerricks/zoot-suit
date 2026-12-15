@@ -243,6 +243,12 @@ Security:
 - A release build checks that its reader is the version this commit names, not
   whatever was built last. How the reader's parts fit and what each is trusted with:
   docs/reader-stack.md.
+- Link attachments whose address is a file on the device (file://, content://) are no
+  longer opened: such a link, which any member of a group can add, closed the app when
+  tapped.
+- Setting up a new phone from the old one (Android 12 and later) no longer copies the
+  app's data, your Zotero login and WebDAV password included: the app starts signed out
+  there, as backups already did.
 
 Not tested yet: a real device, a library with many annotations (1,000 on one PDF
 checked on an emulator), group libraries, EPUB and snapshot annotations through a sync.
