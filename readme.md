@@ -2,18 +2,15 @@
 
 <h1 align="center">Zoot Suit</h1>
 
-<p align="center">An Android app for your Zotero library, with Zotero's own reader built in.</p>
+<p align="center">An Android app for your Zotero library</p>
 
-Zoot Suit keeps a copy of your Zotero library on your phone or tablet, so you can browse,
-search and read it without a connection, and sends what you change back to Zotero:
-highlights and notes made in the reader, notes, tags, collections, and PDFs edited in
-other apps. Files sync through Zotero Storage or your own WebDAV server.
+Zoot Suit keeps your Zotero library on your phone or tablet. Browse and search it, read
+and annotate your PDFs, EPUBs and web snapshots, and add notes and tags, with or without a
+connection. What you change goes back to Zotero at the next sync. Files come from Zotero
+Storage or your own WebDAV server.
 
-**[Gallery](docs/gallery.md)** · **[What's new](docs/changelog.md)** ·
+**[What's new](docs/changelog.md)** · **[Gallery](docs/gallery.md)** ·
 **[Download](https://github.com/jimmerricks/zoot-suit/releases)**
-
-It is a modified version of [Zoo for Zotero](https://github.com/mickstar/Zoo-For-Zotero)
-by Michael Johnston: [differences from Zoo for Zotero](docs/differences-from-zoo.md).
 
 ## Features
 
@@ -43,10 +40,10 @@ by Michael Johnston: [differences from Zoo for Zotero](docs/differences-from-zoo
    `apksigner verify --print-certs zoot-suit-*.apk` shows the certificate of a
    downloaded file.
 3. Allow installs from your browser or file manager when Android asks, and open the APK.
-4. Sign in with your Zotero account or an API key, then set up WebDAV in Settings if
-   you use it.
+4. Sign in with your Zotero account or an API key. If your files are on WebDAV, add the
+   server in Settings → WebDAV.
 
-To edit PDFs you need a PDF app that saves changes back to the file it opened.
+A newer release installs over the old one and keeps your library and settings.
 
 ## Building
 
@@ -71,19 +68,22 @@ signing and releases in [docs/releases.md](docs/releases.md); changes per releas
 Open an issue on [GitHub](https://github.com/jimmerricks/zoot-suit/issues) with your
 Android version, device, and whether you use WebDAV or Zotero File Storage.
 
-## Licence and policies
+## Terms, privacy and licence
 
-- **Licence:** GPLv3, see [LICENSE](LICENSE). Upstream ships no licence file; its
-  author states GPLv3 in its terms of use.
-  The item-type icons come from Zotero under the AGPLv3, which section 13 of the GPLv3
-  lets this app combine with; they stay under the AGPLv3. So does the built-in reader
-  (`riot/`): Zotero's reader and the screen around it are AGPLv3.
-- [Privacy policy](https://jimmerricks.github.io/zoot-suit/privacy-policy.html)
-- [Terms of use](https://jimmerricks.github.io/zoot-suit/terms-of-use.html)
+- [Terms of use](https://jimmerricks.github.io/zoot-suit/terms-of-use.html): no warranty.
+  The app changes your Zotero library, so keep backups.
+- [Privacy policy](https://jimmerricks.github.io/zoot-suit/privacy-policy.html): nothing is
+  collected. The app talks only to Zotero and your WebDAV server.
+- Licence: GPLv3 ([LICENSE](LICENSE)). The built-in reader and Zotero's item-type icons
+  are AGPLv3.
 
 ## Credits
 
-- [Michael Johnston](https://github.com/mickstar): Zoo for Zotero
+- Zoot Suit began as a fork of [Zoo for Zotero](https://github.com/mickstar/Zoo-For-Zotero)
+  by [Michael Johnston](https://github.com/mickstar), taken at v4.0.0 (commit `0261040`) in
+  October 2026. Its library list, sync and attachment handling grew from his code; the
+  built-in reader, offline editing and much of the interface are new. What changed:
+  [Differences from Zoo for Zotero](docs/differences-from-zoo.md).
 - Zotero graphical resources: [zotero.org](https://www.zotero.org) (Roy Rosenzweig
   Center for History and New Media)
 - Item-type and attachment icons: Zotero 7's, from
