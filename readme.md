@@ -30,8 +30,9 @@ Storage or your own WebDAV server.
   next sync, without overwriting changes made elsewhere.
 - **Your files, your storage.** Zotero Storage or your own WebDAV server. Download or
   remove the files of many items at once, in the background.
-- **Built for big libraries.** Tested with 18,000 items: a fast first sync that carries
-  on where it stopped if interrupted.
+- **Built for big libraries.** Tested with 18,000 items: a fast first sync that runs in
+  the background, with the app away or the screen off, and carries on where it stopped
+  if interrupted.
 - **Made for phones and tablets.** Android 7 and later, light and dark themes, and a list
   you can set up: compact rows, year and journal, Zotero's coloured and emoji tags.
 

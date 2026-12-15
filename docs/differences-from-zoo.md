@@ -19,7 +19,7 @@ forked at v4.0.0. The main differences:
 | An item | A dialog | A screen: Zotero's field order, tags as chips, citation key; which sections show, and their order, in Settings |
 | Large libraries | Whole library held in memory | List, sort and search read from the database |
 | Sidebar | Top-level collections; groups in a flat list | Collection tree; groups with their own collections; Settings at its foot |
-| Syncing | Sync in the menu; a spinner over the list | A sync button always in the toolbar (or pull the list down); it shows edits waiting (with a dot) and turns while a sync runs |
+| Syncing | Sync in the menu; a spinner over the list | A sync button always in the toolbar (or pull the list down); it shows edits waiting (with a dot) and turns while a sync runs. A sync runs in the background under a notification, so it finishes with the app away or the screen off |
 | Rotation and restart | Reloads the library; restarts in My Library | Keeps your place |
 | Theme | Follows the system | Settings → Theme: auto, light or dark (dark on Android 7–9 too) |
 | List rows | Type icon, title, first creator | Settings → Appearance: compact rows, year and publication after the creator, type icons on or off, and Zotero's coloured and emoji tags at the start of the second line |
