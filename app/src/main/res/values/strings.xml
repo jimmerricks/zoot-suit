@@ -32,6 +32,9 @@
     <string name="sync_notification_title">Syncing library</string>
     <string name="sync_notification_sending">Sending this device\'s changes</string>
     <string name="sync_notification_items">Fetching items · %1$d%%</string>
+    <string name="hide">Hide</string>
+    <string name="upload_notification_title">Uploading edited files</string>
+    <string name="upload_notification_progress">%1$d of %2$d: %3$s</string>
     <string name="sync_channel">Syncing</string>
     <string name="sync_channel_description">A sync while it runs, so it can finish with the app closed or the screen off.</string>
     <string name="select_all">Select all</string>

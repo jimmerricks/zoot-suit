@@ -14,8 +14,16 @@ import com.mickstarify.zooforzotero.R
  * given. Not dismissed by a tap beside it or Back: the work ends it ([dismiss]), or Cancel.
  * Replaces android.app.ProgressDialog (deprecated), which the library screen used three
  * of, sharing one field between two.
+ *
+ * @param leaveLabel the leaving button's label: Cancel, or Hide for work that goes on
+ *   without the dialog (an upload)
  */
-class BusyDialog(context: Context, title: String?, onCancel: (() -> Unit)? = null) {
+class BusyDialog(
+    context: Context,
+    title: String?,
+    leaveLabel: String = context.getString(android.R.string.cancel),
+    onCancel: (() -> Unit)? = null,
+) {
     private val view = LayoutInflater.from(context).inflate(R.layout.dialog_busy, null)
     private val message = view.findViewById<TextView>(R.id.textView_busy_message)
     private val detail = view.findViewById<TextView>(R.id.textView_busy_detail)
@@ -30,7 +38,7 @@ class BusyDialog(context: Context, title: String?, onCancel: (() -> Unit)? = nul
     init {
         if (onCancel != null) {
             view.findViewById<View>(R.id.dialog_actions).visibility = View.VISIBLE
-            DialogActions.leave(view, dialog, context.getString(android.R.string.cancel), onCancel)
+            DialogActions.leave(view, dialog, leaveLabel, onCancel)
         }
     }
 

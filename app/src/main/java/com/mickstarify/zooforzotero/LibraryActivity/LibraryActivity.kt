@@ -760,21 +760,31 @@ class LibraryActivity : AppCompatActivity(),
         downloadDialog = null
     }
 
-    /** Edited files uploading; not cancellable (a half-sent file is Zotero's problem). */
+    /**
+     * Edited files uploading. Not cancellable (a half-sent file is Zotero's problem), but
+     * it can be hidden: the upload runs under the sync's notification (SyncNotification),
+     * with the app away too. Hidden, it stays so for the rest of the upload.
+     */
     private var uploadDialog: BusyDialog? = null
+    private var uploadDialogHidden = false
 
     override fun showAttachmentUploadProgress(attachment: Item, position: Int, total: Int) {
-        val dialog = uploadDialog ?: BusyDialog(this, null).also { uploadDialog = it }
+        if (uploadDialogHidden) return
+        val dialog = uploadDialog ?: BusyDialog(this, null, getString(R.string.hide)) {
+            uploadDialogHidden = true
+            uploadDialog = null
+        }.also { uploadDialog = it }
         dialog.show(
             (if (total == 1) "Uploading" else "Uploading $position of $total") + ": " +
                     (attachment.data["filename"] ?: attachment.getTitle()),
-            progressText = "Keep the app open until it finishes.",
+            progressText = "It goes on if you hide this or leave the app.",
         )
     }
 
     override fun hideAttachmentUploadProgress() {
         uploadDialog?.dismiss()
         uploadDialog = null
+        uploadDialogHidden = false
     }
 
     override fun confirm(title: String, message: String, action: String, onConfirm: () -> Unit) {

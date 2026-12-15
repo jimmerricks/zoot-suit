@@ -7,10 +7,12 @@ import android.net.Uri
 import android.util.Log
 import androidx.core.content.FileProvider
 import com.mickstarify.zooforzotero.PreferenceManager
+import com.mickstarify.zooforzotero.R
 import com.mickstarify.zooforzotero.Reader.AttachmentReaderActivity
 import com.mickstarify.zooforzotero.ZoteroAPI.AttachmentUploadBatch
 import com.mickstarify.zooforzotero.ZoteroAPI.AttachmentUploader
 import com.mickstarify.zooforzotero.ZoteroAPI.DownloadProgress
+import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncNotification
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
 import com.mickstarify.zooforzotero.ZoteroAPI.DamagedDownloadException
 import com.mickstarify.zooforzotero.ZoteroAPI.NotEnoughSpaceException
@@ -613,11 +615,19 @@ class LibraryAttachments(
         uploadJob = scope.launch { upload(attachments) }
     }
 
-    // uploadAttachments' work: returns once all are sent or failed, and said
+    // uploadAttachments' work: returns once all are sent or failed, and said. Under the
+    // sync's foreground service (SyncNotification), as a sync is: it goes on with the app
+    // away, and the dialog showing it can be hidden.
     private suspend fun upload(attachments: List<Item>) {
         val outcomes = try {
             attachments.mapIndexed { index, attachment ->
                 val name = attachment.data["filename"] ?: attachment.itemKey
+                SyncNotification.hold(context, this, SyncNotification.Shown(
+                    context.getString(R.string.upload_notification_title),
+                    if (attachments.size == 1) name
+                    else context.getString(R.string.upload_notification_progress, index + 1, attachments.size, name),
+                    index * 100 / attachments.size,
+                ))
                 ui.startUploadingAttachmentProgress(attachment, index + 1, attachments.size)
                 try {
                     withContext(Dispatchers.IO) { uploader.upload(attachment).await() }
@@ -630,6 +640,7 @@ class LibraryAttachments(
                 }
             }
         } finally {
+            SyncNotification.release(this)
             ui.stopUploadingAttachmentProgress()
             onFilesChanged()
         }
