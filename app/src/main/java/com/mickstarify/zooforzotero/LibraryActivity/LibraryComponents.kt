@@ -91,7 +91,7 @@ class LibraryComponents(
 
     val sync: LibrarySync by lazy {
         LibrarySync(
-            ui, library, { zoteroAPI }, zoteroDatabase, preferences, itemEdits, editedAttachments,
+            context.applicationContext, ui, library, { zoteroAPI }, zoteroDatabase, preferences, itemEdits, editedAttachments,
             lists, attachments, edits,
             refreshPendingEdits = { deviceState.refresh() },
             hasPendingEdits = { deviceState.current.let { it.edited.isNotEmpty() || it.itemEdits.isNotEmpty() || it.annotationEdits > 0 } },

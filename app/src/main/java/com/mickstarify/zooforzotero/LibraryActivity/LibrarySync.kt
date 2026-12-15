@@ -1,11 +1,13 @@
 package com.mickstarify.zooforzotero.LibraryActivity
 
+import android.content.Context
 import android.util.Log
 import com.mickstarify.zooforzotero.PreferenceManager
 import com.mickstarify.zooforzotero.Reader.ReadingPositionSync
 import com.mickstarify.zooforzotero.Reader.ReadingPositions
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.OnSyncChangeListener
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncManager
+import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncNotification
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncStatus
 import com.mickstarify.zooforzotero.ZoteroAPI.Syncing.SyncUpload
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
@@ -35,6 +37,9 @@ private const val TAG = "LibrarySync"
  * here); a library is opened after a sync, at startup and when a group is chosen, and at
  * startup the screen goes back to the place it was left at.
  *
+ * A sync runs under SyncNotification's foreground service, so it finishes with the app
+ * away or the display off.
+ *
  * @param api the API client, built on first use (see LibraryComponents)
  * @param scope where syncs and library opening run (on the main thread); shared with
  *   SyncManager. Outlives the screen's logic, as the sync does (see SyncManager)
@@ -42,6 +47,7 @@ private const val TAG = "LibrarySync"
  * @param hasPendingEdits whether edits wait to sync, as last worked out
  */
 class LibrarySync(
+    private val context: Context,
     private val ui: LibraryUi,
     private val library: OpenLibrary,
     private val api: () -> ZoteroAPI,
@@ -105,6 +111,11 @@ class LibrarySync(
         syncManager.plannedStatus(zoteroDB, myLibraryChanges.takeIf { !state.isUsingGroup() })
 
     override fun showSyncStatus(status: SyncStatus) {
+        if (status.running) {
+            SyncNotification.hold(context, this, SyncNotification.syncing(context, status))
+        } else {
+            SyncNotification.release(this)
+        }
         ui.showSyncStatus(status)
     }
 
@@ -164,8 +175,8 @@ class LibrarySync(
     fun isSyncing(): Boolean = syncManager.isSyncing()
 
     /**
-     * Continues an item download that stopped partway (offline, or cut off by Doze while
-     * the display slept) from the page it reached, and returns true; false if there is
+     * Continues an item download that stopped partway (offline, or the process ended by
+     * Android, which a sync's foreground service makes rare) from the page it reached, and returns true; false if there is
      * none or a sync is running. Downloads only: the sync that stopped sent this device's
      * edits when it started.
      */

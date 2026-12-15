@@ -4,11 +4,13 @@
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- attachment downloads run as a foreground service with a notification
-         (DownloadNotification); Android 13+ asks for the notification itself -->
+    <!-- syncs and attachment downloads run as foreground services with a notification
+         (SyncNotification, DownloadNotification); Android 13+ asks for the notification
+         itself. A sync holds the CPU awake meanwhile (SyncService). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:name=".ZooForZoteroApplication"
@@ -84,6 +86,12 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+
+        <!-- keeps a sync going with the app away or the display off (SyncNotification) -->
+        <service
+            android:name=".ZoteroAPI.Syncing.SyncService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- the downloads notification's Stop -->
         <receiver
