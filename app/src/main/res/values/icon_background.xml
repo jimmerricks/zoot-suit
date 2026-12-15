@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="icon_background">#2B2350</color>
-    <color name="icon_jacket">#F2E6CC</color>
-    <color name="icon_lapel">#D6C49C</color>
-    <color name="icon_tie">#C8102E</color>
+    <!-- the launcher icon: the adaptive background is the jacket, so the icon is the suit
+         to the mask's edge -->
+    <color name="icon_background">@color/icon_jacket</color>
+    <color name="icon_jacket">#C9BFFF</color>
+    <color name="icon_lapel">#9E90DD</color>
+    <color name="icon_shirt">#FFFFFF</color>
+    <color name="icon_tie">@color/riot_accent</color>
 </resources>

@@ -1,5 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive-icon foreground: the glyph inset into the 108dp layer's 72dp viewport. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/icon_glyph"
-    android:inset="18dp" />
+<!-- Adaptive-icon foreground, the whole 108dp layer: the lapels, cropped to the collar (shirt
+     and lapel lines run on past the top of the visible 72dp, the knot just under it), a berry
+     tie and pocket square. The background layer is the jacket's colour, so any mask shape is
+     filled to its edge. The same paths, cut to the visible 72dp, are icon_glyph and
+     icon_glyph_round. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- jacket -->
+    <path
+        android:fillColor="@color/icon_jacket"
+        android:pathData="M-12,0 L120,0 L120,150 L68,150 L54,139 L40,150 L-12,150 Z" />
+    <!-- shirt -->
+    <path
+        android:fillColor="@color/icon_shirt"
+        android:pathData="M35.3,10 L72.7,10 L54,92 Z" />
+    <!-- left lapel -->
+    <path
+        android:fillColor="@color/icon_lapel"
+        android:pathData="M35.3,10 L54,92 L41,62 L28,54 L32,30 Z" />
+    <!-- right lapel -->
+    <path
+        android:fillColor="@color/icon_lapel"
+        android:pathData="M72.7,10 L54,92 L67,62 L80,54 L76,30 Z" />
+    <!-- tie knot -->
+    <path
+        android:fillColor="@color/icon_tie"
+        android:pathData="M49.3,16 L58.7,16 L57.4,25 L50.6,25 Z" />
+    <!-- tie -->
+    <path
+        android:fillColor="@color/icon_tie"
+        android:pathData="M50.6,25 L57.4,25 L61,62 L54,71 L47,62 Z" />
+    <!-- pocket square -->
+    <path
+        android:fillColor="@color/icon_tie"
+        android:pathData="M71,74 L83,74 L82,68 L79,71 L77,66 L75,71 L72,69 Z" />
+</vector>

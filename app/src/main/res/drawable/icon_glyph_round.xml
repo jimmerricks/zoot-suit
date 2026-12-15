@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon's visible 72dp (icon_foreground's paths, moved by -18) cut to a circle,
+     clear outside it: the icon before API 26 and the sign-in screen's logo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <clip-path android:pathData="M36,0 A36,36 0 1,1 36,72 A36,36 0 1,1 36,0 Z" />
+    <group
+        android:translateX="-18"
+        android:translateY="-18">
+        <!-- jacket -->
+        <path
+            android:fillColor="@color/icon_jacket"
+            android:pathData="M-12,0 L120,0 L120,150 L68,150 L54,139 L40,150 L-12,150 Z" />
+        <!-- shirt -->
+        <path
+            android:fillColor="@color/icon_shirt"
+            android:pathData="M35.3,10 L72.7,10 L54,92 Z" />
+        <!-- left lapel -->
+        <path
+            android:fillColor="@color/icon_lapel"
+            android:pathData="M35.3,10 L54,92 L41,62 L28,54 L32,30 Z" />
+        <!-- right lapel -->
+        <path
+            android:fillColor="@color/icon_lapel"
+            android:pathData="M72.7,10 L54,92 L67,62 L80,54 L76,30 Z" />
+        <!-- tie knot -->
+        <path
+            android:fillColor="@color/icon_tie"
+            android:pathData="M49.3,16 L58.7,16 L57.4,25 L50.6,25 Z" />
+        <!-- tie -->
+        <path
+            android:fillColor="@color/icon_tie"
+            android:pathData="M50.6,25 L57.4,25 L61,62 L54,71 L47,62 Z" />
+        <!-- pocket square -->
+        <path
+            android:fillColor="@color/icon_tie"
+            android:pathData="M71,74 L83,74 L82,68 L79,71 L77,66 L75,71 L72,69 Z" />
+    </group>
+</vector>

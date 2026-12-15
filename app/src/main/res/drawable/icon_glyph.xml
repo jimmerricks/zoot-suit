@@ -1,47 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Zoot Suit glyph: a jacket with wide shoulders and peaked lapels, a red tie
-     and pocket square. 72x72 viewport = the visible part of an adaptive icon. -->
+<!-- The launcher icon's visible 72dp (icon_foreground's paths, moved by -18) cut to a squircle,
+     clear outside it: the icon before API 26 and the sign-in screen's logo. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="72dp"
     android:height="72dp"
     android:viewportWidth="72"
     android:viewportHeight="72">
-    <!-- zoomed in on the suit: 1.25x around the upper body, so the shoulders and hem
-         run toward the edges -->
+    <clip-path android:pathData="M72.00,36.00 L71.91,47.27 L71.65,51.90 L71.22,55.40 L70.60,58.27 L69.81,60.72 L68.83,62.83 L67.65,64.67 L66.27,66.27 L64.67,67.65 L62.83,68.83 L60.72,69.81 L58.27,70.60 L55.40,71.22 L51.90,71.65 L47.27,71.91 L36.00,72.00 L24.73,71.91 L20.10,71.65 L16.60,71.22 L13.73,70.60 L11.28,69.81 L9.17,68.83 L7.33,67.65 L5.73,66.27 L4.35,64.67 L3.17,62.83 L2.19,60.72 L1.40,58.27 L0.78,55.40 L0.35,51.90 L0.09,47.27 L0.00,36.00 L0.09,24.73 L0.35,20.10 L0.78,16.60 L1.40,13.73 L2.19,11.28 L3.17,9.17 L4.35,7.33 L5.73,5.73 L7.33,4.35 L9.17,3.17 L11.28,2.19 L13.73,1.40 L16.60,0.78 L20.10,0.35 L24.73,0.09 L36.00,0.00 L47.27,0.09 L51.90,0.35 L55.40,0.78 L58.27,1.40 L60.72,2.19 L62.83,3.17 L64.67,4.35 L66.27,5.73 L67.65,7.33 L68.83,9.17 L69.81,11.28 L70.60,13.73 L71.22,16.60 L71.65,20.10 L71.91,24.73 Z" />
     <group
-        android:pivotX="36"
-        android:pivotY="34"
-        android:scaleX="1.25"
-        android:scaleY="1.25">
+        android:translateX="-18"
+        android:translateY="-18">
         <!-- jacket -->
-    <path
-        android:fillColor="@color/icon_jacket"
-        android:pathData="M10,17 L26,10 L36,44 L46,10 L62,17 L60,62 L12,62 Z" />
-    <!-- shirt -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M26,10 L46,10 L36,44 Z" />
-    <!-- lapels -->
-    <path
-        android:fillColor="@color/icon_lapel"
-        android:pathData="M26,10 L36,44 L26.5,30 L20,26 L23,21 Z" />
-    <path
-        android:fillColor="@color/icon_lapel"
-        android:pathData="M46,10 L36,44 L45.5,30 L52,26 L49,21 Z" />
-    <!-- tie -->
-    <path
-        android:fillColor="@color/icon_tie"
-        android:pathData="M33,11 L39,11 L38,16.5 L34,16.5 Z" />
-    <path
-        android:fillColor="@color/icon_tie"
-        android:pathData="M34,16.5 L38,16.5 L40.5,35 L36,40.5 L31.5,35 Z" />
-    <!-- pocket square -->
-    <path
-        android:fillColor="@color/icon_tie"
-        android:pathData="M46,38 L54,38 L53,34 L51,36 L49.5,33.5 L48,36 L46.5,34.5 Z" />
-    <!-- button -->
-    <path
-        android:fillColor="@color/icon_background"
-        android:pathData="M36,50.5 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+        <path
+            android:fillColor="@color/icon_jacket"
+            android:pathData="M-12,0 L120,0 L120,150 L68,150 L54,139 L40,150 L-12,150 Z" />
+        <!-- shirt -->
+        <path
+            android:fillColor="@color/icon_shirt"
+            android:pathData="M35.3,10 L72.7,10 L54,92 Z" />
+        <!-- left lapel -->
+        <path
+            android:fillColor="@color/icon_lapel"
+            android:pathData="M35.3,10 L54,92 L41,62 L28,54 L32,30 Z" />
+        <!-- right lapel -->
+        <path
+            android:fillColor="@color/icon_lapel"
+            android:pathData="M72.7,10 L54,92 L67,62 L80,54 L76,30 Z" />
+        <!-- tie knot -->
+        <path
+            android:fillColor="@color/icon_tie"
+            android:pathData="M49.3,16 L58.7,16 L57.4,25 L50.6,25 Z" />
+        <!-- tie -->
+        <path
+            android:fillColor="@color/icon_tie"
+            android:pathData="M50.6,25 L57.4,25 L61,62 L54,71 L47,62 Z" />
+        <!-- pocket square -->
+        <path
+            android:fillColor="@color/icon_tie"
+            android:pathData="M71,74 L83,74 L82,68 L79,71 L77,66 L75,71 L72,69 Z" />
     </group>
 </vector>
