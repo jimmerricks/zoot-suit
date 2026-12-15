@@ -78,6 +78,9 @@ Changed:
   buttons, switches, the field you are typing in, the tick on selected items, and a
   change waiting in Add and remove tags or Change collections. A berry red that goes
   with the purple (a soft pink in dark mode); headers, links and buttons stay purple.
+- A new app icon: the suit's light-purple lapels and berry tie, cropped close to the
+  collar, in the app's colours. On Android 7 it is a rounded square of its own; newer
+  versions fit it to the launcher's shape.
 - Filter: one "Attachment" under Item has, in place of PDF attachment, HTML snapshot
   and Other attachment, and one "Attachment downloaded" under On this device, in place
   of PDF downloaded and HTML snapshot downloaded. Any kind of file counts (a link to a
