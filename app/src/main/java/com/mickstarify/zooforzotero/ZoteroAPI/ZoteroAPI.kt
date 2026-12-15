@@ -573,20 +573,26 @@ class ZoteroAPI(
 
         Log.d("zotero", "got since=$modificationSinceVersion")
 
-        return observable.map { response: Response<ResponseBody> ->
-            if (response.code() == 304) {
-                throw UpToDateException("304 Items already loaded.")
-            } else if (response.code() == 200) {
-                val s = response.body()?.string() ?: "[]"
-                val newItems = ItemJSONConverter().deserialize(s)
-                val lastModifiedVersion = response.headers()["Last-Modified-Version"]?.toInt() ?: -1
-                val totalResults = response.headers()["Total-Results"]?.toInt() ?: -1
+        return observable.map { itemsPage(it, "items") }
+    }
 
-                ZoteroAPIItemsResponse(newItems, lastModifiedVersion, totalResults)
-            } else {
-                throw Exception("Server gave back ${response.code()} message: ${response.body()}")
+    /**
+     * A page of items (or of the trash, [what]) as read: its items, the library's version
+     * and the total. UpToDateException for 304, nothing changed since the version asked.
+     */
+    private fun itemsPage(response: Response<ResponseBody>, what: String): ZoteroAPIItemsResponse {
+        when (response.code()) {
+            200 -> {}
+            304 -> throw UpToDateException("304: $what up to date")
+            else -> {
+                response.body()?.close()
+                throw Exception("Server gave back ${response.code()} for $what")
             }
         }
+        val items = ItemJSONConverter().deserialize(response.body()?.string() ?: "[]")
+        val lastModifiedVersion = response.headers()["Last-Modified-Version"]?.toInt() ?: -1
+        val totalResults = response.headers()["Total-Results"]?.toInt() ?: -1
+        return ZoteroAPIItemsResponse(items, lastModifiedVersion, totalResults)
     }
 
     /**
@@ -747,20 +753,7 @@ class ZoteroAPI(
         // as the items': without a limit Zotero sends 25, four times the requests.
         return shortTimeoutService.getTrashedItems(
             sinceVersion, library(groupID), sinceVersion, index, SYNC_ITEM_TYPE_FILTER, ITEMS_PAGE_SIZE
-        ).map { response ->
-            if (response.code() == 304) {
-                throw UpToDateException("304 trash already up to date.")
-            } else if (response.code() == 200) {
-                val s = response.body()?.string() ?: "[]"
-                val newItems = ItemJSONConverter().deserialize(s)
-                val lastModifiedVersion = response.headers()["Last-Modified-Version"]?.toInt() ?: -1
-                val totalResults = response.headers()["Total-Results"]?.toInt() ?: -1
-
-                ZoteroAPIItemsResponse(newItems, lastModifiedVersion, totalResults)
-            } else {
-                throw Exception("getTrash() Server gave back ${response.code()} message: ${response.body()}")
-            }
-        }
+        ).map { itemsPage(it, "trash") }
     }
 
     fun getTrashedItems(groupID: Int, sinceVersion: Int): Observable<ZoteroAPIItemsResponse> {
