@@ -82,4 +82,18 @@ class ZoteroUploadFieldsTest {
         )
         assertEquals("/users/1/items/ATTA2345/file", server.takeRequest().path)
     }
+
+    @Test
+    fun `a refusal from S3 says S3's reason`() {
+        server.enqueue(MockResponse().setBody(
+            "{\"url\":\"${server.url("/s3/")}\",\"params\":{\"key\":\"k\"},\"uploadKey\":\"u\"}"
+        ))
+        server.enqueue(MockResponse().setResponseCode(403).setBody(
+            "<?xml version=\"1.0\"?><Error><Code>AccessDenied</Code>" +
+                    "<Message>Invalid according to Policy: Policy expired.</Message></Error>"
+        ))
+
+        api.updateAttachment(attachment, "old-md5", "new-md5").test().awaitDone(5, TimeUnit.SECONDS)
+            .assertError { it.message == "Zotero's file storage refused the upload (403): Invalid according to Policy: Policy expired." }
+    }
 }

@@ -854,7 +854,14 @@ class ZoteroAPI(
                         ifNoneMatch
                     )
                 } else {
-                    throw RuntimeException("Amazon Attachment Server Gave server error: ${amazonResponse.code()}")
+                    // S3 says why in its XML (a policy condition, an expired authorization):
+                    // "403" alone took a replay of the request to explain
+                    val reason = amazonResponse.errorBody()?.use { it.string() }
+                        ?.let { Regex("<Message>(.*?)</Message>").find(it)?.groupValues?.get(1) }
+                    throw RuntimeException(
+                        "Zotero's file storage refused the upload (${amazonResponse.code()})" +
+                                (reason?.let { ": $it" } ?: "")
+                    )
                 }
             }.blockingSingle()
         }
