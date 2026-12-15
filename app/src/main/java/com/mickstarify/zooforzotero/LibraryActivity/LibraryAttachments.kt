@@ -447,11 +447,12 @@ class LibraryAttachments(
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe(object : Observer<DownloadProgress> {
                 var mtime = 0L
+                var stored: String? = null
 
                 override fun onComplete() {
                     isDownloading = false
                     ui.finishDownloadingAttachment()
-                    verifyDownload(item, expected, mtime)
+                    verifyDownload(item, expected, mtime, stored)
                 }
 
                 override fun onSubscribe(d: Disposable) {
@@ -462,6 +463,7 @@ class LibraryAttachments(
                 override fun onNext(t: DownloadProgress) {
                     ui.updateAttachmentDownloadProgress(t.progress, t.total)
                     mtime = t.mtime
+                    stored = t.storedMd5
                 }
 
                 override fun onError(e: Throwable) {
@@ -495,13 +497,13 @@ class LibraryAttachments(
     /**
      * Checks a finished download against Zotero's md5 and records it (settleDownload, as a
      * bulk download does; then its md5 and [mtime]), off the main thread; then opens it.
-     * A damaged download is deleted and recorded nowhere.
+     * A damaged download is deleted and recorded nowhere. [stored]: DownloadProgress.storedMd5.
      */
-    private fun verifyDownload(item: Item, expected: String, mtime: Long) {
+    private fun verifyDownload(item: Item, expected: String, mtime: Long, stored: String?) {
         val group = state.currentGroup.id
         // the md5 if the file is intact, else "" (the copy is then deleted)
         Single.fromCallable {
-            val md5 = settleDownload(item, group, expected, attachmentStorageManager, zoteroDatabase)
+            val md5 = settleDownload(item, group, expected, attachmentStorageManager, zoteroDatabase, stored)
             // a bulk download stopped while on this file would delete it as partial
             if (md5 != null) AttachmentDownloads.queue(context).settled(AttachmentDownloadQueue.Entry(group, item.itemKey))
             md5 ?: ""

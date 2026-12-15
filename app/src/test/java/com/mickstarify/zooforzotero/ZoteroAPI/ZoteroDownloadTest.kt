@@ -12,6 +12,7 @@ import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -27,10 +28,12 @@ class ZoteroDownloadTest {
     private lateinit var server: MockWebServer
     private val temps = mutableListOf<File>()
     private var written: String? = null
+    // whether storage renamed the download into place (App storage) or copied it
+    private var renamed = true
 
     private val storage = mock<AttachmentStorageManager> {
         on { downloadTempFile(any()) } doAnswer { File.createTempFile("test-", ".download").also { temps += it } }
-        on { writeAttachmentFromFile(any(), any()) } doAnswer { written = it.getArgument<File>(0).readText(); mock() }
+        on { writeAttachmentFromFile(any(), any()) } doAnswer { written = it.getArgument<File>(0).readText(); renamed }
     }
     private lateinit var api: ZoteroAPI
 
@@ -77,6 +80,28 @@ class ZoteroDownloadTest {
             .assertComplete()
 
         assertEquals("%PDF-new", written)
+    }
+
+    @Test
+    fun `a download renamed into place reports the md5 it was checked with`() {
+        server.enqueue(MockResponse().setBody("%PDF-new"))
+
+        val last = api.downloadItemRx(attachment).test().awaitDone(5, TimeUnit.SECONDS)
+            .assertComplete().values().last()
+
+        assertEquals(md5Hex("%PDF-new".byteInputStream()), last.storedMd5)
+        assertEquals(8L, last.progress)
+    }
+
+    @Test
+    fun `a download copied into place leaves its md5 to be read from the copy`() {
+        renamed = false
+        server.enqueue(MockResponse().setBody("%PDF-new"))
+
+        val last = api.downloadItemRx(attachment).test().awaitDone(5, TimeUnit.SECONDS)
+            .assertComplete().values().last()
+
+        assertNull(last.storedMd5)
     }
 
     @Test

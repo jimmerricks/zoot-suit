@@ -97,30 +97,18 @@ class Webdav(
             val extracted = attachmentStorageManager.downloadTempFile(key)
             try {
                 val prop = WebdavProp(downloadPropToString(webpathProp))
-                val reporter = ProgressThrottle()
-                var total = 0L
-                val limit = spaceLeftFor(zipFile)
-                get(webpathZip).byteStream().use { input ->
-                    zipFile.outputStream().use { output ->
-                        val buffer = ByteArray(65536)
-                        var read = input.read(buffer)
-                        while (read > 0 && !emitter.isDisposed) { // stops when cancelled
-                            output.write(buffer, 0, read)
-                            total += read
-                            if (total > limit) throw NotEnoughSpaceException("$key.zip")
-                            if (reporter.due()) {
-                                emitter.onNext(DownloadProgress(total, -1, prop.mtime, prop.hash))
-                            }
-                            read = input.read(buffer)
-                        }
-                    }
-                }
+                // the zip's own md5 is of no use: the file's is taken as it is unpacked
+                val zip = receive(
+                    get(webpathZip).byteStream(), zipFile, "$key.zip", hash = false,
+                    cancelled = { emitter.isDisposed },
+                ) { total -> emitter.onNext(DownloadProgress(total, -1, prop.mtime, prop.hash)) }
                 // cancelled: the zip is partial, and the copy on the device stays as it was
-                if (emitter.isDisposed) return@create
-                emitter.onNext(DownloadProgress(total, -1, prop.mtime, prop.hash))
-                unzipFirstFile(zipFile, extracted)
-                checkDownload(extracted, expectedMd5, key)
-                attachmentStorageManager.writeAttachmentFromFile(extracted, attachment)
+                if (zip == null || emitter.isDisposed) return@create
+                emitter.onNext(DownloadProgress(zip.bytes, -1, prop.mtime, prop.hash))
+                val md5 = unzipFirstFile(zipFile, extracted)
+                checkDownload(md5, expectedMd5, key)
+                val renamed = attachmentStorageManager.writeAttachmentFromFile(extracted, attachment)
+                emitter.onNext(DownloadProgress(zip.bytes, -1, prop.mtime, prop.hash, storedMd5 = md5.takeIf { renamed }))
                 emitter.onComplete()
             } catch (e: Exception) {
                 Log.e("zotero", "WebDAV download of $key failed: $e (disposed: ${emitter.isDisposed})")
@@ -291,30 +279,17 @@ internal fun zipOneFile(name: String, input: InputStream, zip: File): String {
 }
 
 /**
- * Writes the first file in [zip] to [dest]. Zotero's zips hold one; the entry's own name
- * isn't used, so it can't point outside [dest]'s folder. Stops with
- * [NotEnoughSpaceException] past [limit] bytes: the server's zip decides how much is
- * written, and a small zip can unpack to far more than the device has room for.
+ * Writes the first file in [zip] to [dest] and returns its md5 (lower-case hex). Zotero's
+ * zips hold one; the entry's own name isn't used, so it can't point outside [dest]'s
+ * folder. Stops with [NotEnoughSpaceException] past [limit] bytes: the server's zip decides
+ * how much is written, and a small zip can unpack to far more than the device has room for.
  */
-internal fun unzipFirstFile(zip: File, dest: File, limit: Long = spaceLeftFor(dest)) {
+internal fun unzipFirstFile(zip: File, dest: File, limit: Long = spaceLeftFor(dest)): String =
     ZipFile(zip).use { archive ->
         val entry = archive.entries().asSequence().firstOrNull { !it.isDirectory }
             ?: throw IOException("${zip.name} is empty")
-        archive.getInputStream(entry).use { input ->
-            dest.outputStream().use { output ->
-                val buffer = ByteArray(65536)
-                var total = 0L
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    total += read
-                    if (total > limit) throw NotEnoughSpaceException(zip.name)
-                    output.write(buffer, 0, read)
-                }
-            }
-        }
+        receive(archive.getInputStream(entry), dest, zip.name, limit)!!.md5!!
     }
-}
 
 /** What a download may still write to [file]'s storage and leave [RESERVED_SPACE] free. */
 internal fun spaceLeftFor(file: File): Long =

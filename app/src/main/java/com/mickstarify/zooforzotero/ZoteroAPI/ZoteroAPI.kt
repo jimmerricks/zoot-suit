@@ -14,7 +14,6 @@ import com.mickstarify.zooforzotero.ZoteroAPI.Model.ItemJSONConverter
 import com.mickstarify.zooforzotero.ZoteroAPI.Model.ItemPOJO
 import com.mickstarify.zooforzotero.ZoteroAPI.Model.ZoteroUploadAuthorizationPojo
 import com.mickstarify.zooforzotero.ZoteroStorage.AttachmentStorageManager
-import com.mickstarify.zooforzotero.ZoteroStorage.md5Hex
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
 import com.mickstarify.zooforzotero.ZoteroStorage.ZoteroDB.ItemsDownloadProgress
@@ -60,14 +59,12 @@ class DamagedDownloadException(what: String) :
     IOException("The download of $what doesn't match Zotero's checksum")
 
 /**
- * Throws [DamagedDownloadException] if [file], a finished download of [key], doesn't have
- * md5 [expected]; an empty [expected] (Zotero has none) passes.
+ * Throws [DamagedDownloadException] if [md5], that of a finished download of [key], isn't
+ * [expected]; an empty [expected] (Zotero has none) passes.
  */
-fun checkDownload(file: File, expected: String?, key: String) {
+fun checkDownload(md5: String, expected: String?, key: String) {
     if (expected.isNullOrEmpty()) return
-    if (!md5Hex(file.inputStream()).equals(expected, ignoreCase = true)) {
-        throw DamagedDownloadException(key)
-    }
+    if (!md5.equals(expected, ignoreCase = true)) throw DamagedDownloadException(key)
 }
 
 // The Zotero Web API's maximum page size; it defaults to 25 when omitted.
@@ -258,41 +255,22 @@ class ZoteroAPI(
                         // midway leaves the copy on the device as it was (as WebDAV's does)
                         val temp = attachmentStorageManager.downloadTempFile(item.itemKey)
                         try {
-                            temp.outputStream().use { out ->
-                                body.byteStream().use { input ->
-                                    val buffer = ByteArray(65536)
-                                    val reporter = ProgressThrottle()
-                                    var progress: Long = 0
-                                    // as WebDAV's: never fill the device (App storage is its
-                                    // internal storage)
-                                    val limit = spaceLeftFor(temp)
-                                    var read = input.read(buffer)
-                                    // a cancelled download stops here; left running, a retry
-                                    // wrote the same file alongside it
-                                    while (read > 0 && !emitter.isDisposed) {
-                                        out.write(buffer, 0, read)
-                                        progress += read
-                                        if (progress > limit) throw NotEnoughSpaceException(item.itemKey)
-                                        if (reporter.due()) {
-                                            emitter.onNext(
-                                                DownloadProgress(
-                                                    progress = progress,
-                                                    total = fileSize,
-                                                    metadataHash = md5Hash,
-                                                    mtime = mtime
-                                                )
-                                            )
-                                        }
-                                        read = input.read(buffer)
-                                    }
-                                    emitter.onNext(
-                                        DownloadProgress(progress = progress, total = fileSize, metadataHash = md5Hash, mtime = mtime)
-                                    )
-                                }
+                            // as WebDAV's: never fills the device (App storage is its internal
+                            // storage). A cancelled download stops; left running, a retry
+                            // wrote the same file alongside it
+                            val received = receive(
+                                body.byteStream(), temp, item.itemKey,
+                                cancelled = { emitter.isDisposed },
+                            ) { progress ->
+                                emitter.onNext(DownloadProgress(progress, fileSize, mtime, md5Hash))
                             }
-                            if (!emitter.isDisposed) {
-                                checkDownload(temp, expectedMd5, item.itemKey)
-                                attachmentStorageManager.writeAttachmentFromFile(temp, item)
+                            if (received != null && !emitter.isDisposed) {
+                                val md5 = received.md5!!
+                                checkDownload(md5, expectedMd5, item.itemKey)
+                                val renamed = attachmentStorageManager.writeAttachmentFromFile(temp, item)
+                                emitter.onNext(
+                                    DownloadProgress(received.bytes, fileSize, mtime, md5Hash, storedMd5 = md5.takeIf { renamed })
+                                )
                             }
                         } finally {
                             temp.delete()

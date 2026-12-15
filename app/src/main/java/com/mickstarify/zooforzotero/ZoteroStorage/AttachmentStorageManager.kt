@@ -375,8 +375,11 @@ class AttachmentStorageManager @Inject constructor(
      * file. In App storage it is renamed there, one step on the same filesystem, so the
      * copy on the device is never a partial file; it is copied where that fails, and into
      * a folder the user chose.
+     *
+     * @return true if it was renamed: the stored file is then [file] itself, so what is
+     *   known of its bytes (their md5) holds for the copy too
      */
-    fun writeAttachmentFromFile(file: File, attachment: Item): Uri {
+    fun writeAttachmentFromFile(file: File, attachment: Item): Boolean {
         if (storageMode == StorageMode.APP_STORAGE) {
             // on the disk before it counts as downloaded: a device that loses power (or an
             // app killed) just after can otherwise be left with an empty file, which the
@@ -384,13 +387,13 @@ class AttachmentStorageManager @Inject constructor(
             java.io.FileOutputStream(file, true).use { it.fd.sync() }
             val target = appStorageFile(attachment)
             target.parentFile?.mkdirs()
-            if (file.renameTo(target)) return getAttachmentUri(attachment)
+            if (file.renameTo(target)) return true
         }
         // closing the sink closes the output stream too
         file.inputStream().source().use { input ->
             getItemOutputStream(attachment).sink().buffer().use { it.writeAll(input) }
         }
-        return getAttachmentUri(attachment)
+        return false
     }
 
     /**

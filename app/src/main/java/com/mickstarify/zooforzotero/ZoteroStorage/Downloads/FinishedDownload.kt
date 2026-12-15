@@ -10,10 +10,12 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
  * What follows a finished download (ZoteroAPI.downloadItemRx), the same for one file from
  * the attachment menu (LibraryAttachments) and for a bulk download (AttachmentDownloadWorker).
  *
- * downloadItemRx has checked the temporary file against [expected] before copying it into
- * storage; the copy is hashed again because writing into a chosen folder goes through its
+ * downloadItemRx has checked the temporary file against [expected] before putting it into
+ * storage. A copy is hashed again, because writing into a chosen folder goes through its
  * provider, which can still get it wrong, and because the md5 is recorded as the copy's base
- * (an empty [expected], Zotero having none, passes either check).
+ * (an empty [expected], Zotero having none, passes either check). [stored] is the md5
+ * downloadItemRx reports for a file it renamed into place (DownloadProgress.storedMd5):
+ * the same bytes it checked, so they aren't read again.
  *
  * @return the copy's md5, recorded as its base; null if it doesn't match [expected], in
  *   which case it has been deleted and nothing is recorded. Blocking: not on the main thread.
@@ -21,8 +23,9 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.ZoteroDatabase
 fun settleDownload(
     item: Item, group: Int, expected: String,
     storage: AttachmentStorageManager, database: ZoteroDatabase,
+    stored: String? = null,
 ): String? {
-    val md5 = storage.calculateMd5(item)
+    val md5 = stored ?: storage.calculateMd5(item)
     if (expected.isNotEmpty() && !md5.equals(expected, ignoreCase = true)) {
         storage.deleteAttachment(item)
         return null

@@ -28,8 +28,10 @@ class WebdavZipTest {
             assertEquals(listOf("Paper 1.pdf"), archive.entries().toList().map { it.name })
         }
         val out = tmp.newFile("out")
-        unzipFirstFile(zip, out)
+        val md5 = unzipFirstFile(zip, out)
         assertArrayEquals(bytes, out.readBytes())
+        // taken while unpacking: the download checks it against Zotero's
+        assertEquals(md5Hex(bytes.inputStream()), md5)
     }
 
     @Test

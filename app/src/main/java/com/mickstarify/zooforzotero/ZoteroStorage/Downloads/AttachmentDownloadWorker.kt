@@ -10,6 +10,7 @@ import com.mickstarify.zooforzotero.ZoteroAPI.MAX_ITEMS_PER_WRITE
 import com.mickstarify.zooforzotero.ZoteroAPI.NetworkErrors
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroAPI
 import com.mickstarify.zooforzotero.ZoteroAPI.DamagedDownloadException
+import com.mickstarify.zooforzotero.ZoteroAPI.DownloadProgress
 import com.mickstarify.zooforzotero.ZoteroAPI.ZoteroNotFoundException
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.AttachmentInfo
 import com.mickstarify.zooforzotero.ZoteroStorage.Database.GroupInfo
@@ -122,8 +123,8 @@ class AttachmentDownloadWorker(context: Context, params: WorkerParameters) : Cor
         // Zotero's md5 now; the one from the last sync is stale for a file changed since
         val latest = if (entry.group == GroupInfo.NO_GROUP_ID) latestMd5Of(api, entry.key) else null
         val expected = latest ?: item.data["md5"] ?: ""
-        try {
-            api.downloadItemRx(item, entry.group, expected).ignoreElements().blockingAwait()
+        val stored = try {
+            api.downloadItemRx(item, entry.group, expected).blockingLast(DownloadProgress(0, 0)).storedMd5
         } catch (e: Exception) {
             // a failed download never reaches storage (it goes through a temporary file)
             val causes = generateSequence<Throwable>(e) { it.cause }
@@ -135,7 +136,7 @@ class AttachmentDownloadWorker(context: Context, params: WorkerParameters) : Cor
             }
             throw e
         }
-        val md5 = settleDownload(item, entry.group, expected, storage, database)
+        val md5 = settleDownload(item, entry.group, expected, storage, database, stored)
             ?: return Outcome.FAILED to "A download didn't match Zotero's checksum and was deleted."
         val source = downloadSource(entry.group, preferences.isWebDAVEnabled())
         database.writeAttachmentInfo(AttachmentInfo(item.itemKey, entry.group, md5, item.getMtime(), source))
