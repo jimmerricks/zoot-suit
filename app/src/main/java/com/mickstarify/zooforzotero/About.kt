@@ -12,7 +12,7 @@ import android.widget.Toast
 /** Settings → About: the version, and where to report problems, read the source and licence. */
 object About {
     const val REPO = "https://github.com/jimmerricks/zoot-suit"
-    const val LICENCE = "$REPO/blob/master/LICENSE"
+    const val LICENCE = "$REPO/blob/main/LICENSE"
 
     /** "0.4.2 (10)"; debug builds say so through their versionName suffix. */
     val version: String get() = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
