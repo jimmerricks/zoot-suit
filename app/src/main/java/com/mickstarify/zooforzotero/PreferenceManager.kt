@@ -21,24 +21,11 @@ class PreferenceManager @Inject constructor(context: Context) {
      * always had, a group under the same keys with "_group_<id>" appended (libraryKey).
      */
 
-    fun sortMethodToString(method: SortMethod): String {
-        return when (method) {
-            SortMethod.TITLE -> "TITLE"
-            SortMethod.DATE -> "DATE"
-            SortMethod.AUTHOR -> "AUTHOR"
-            SortMethod.DATE_ADDED -> "DATE_ADDED"
-        }
-    }
+    // stored by name; an unknown one (none so far) sorts by title
+    fun sortMethodToString(method: SortMethod): String = method.name
 
-    fun stringToSortMethod(methodString: String): SortMethod {
-        return when (methodString) {
-            "TITLE" -> SortMethod.TITLE
-            "DATE" -> SortMethod.DATE
-            "AUTHOR" -> SortMethod.AUTHOR
-            "DATE_ADDED" -> SortMethod.DATE_ADDED
-            else -> SortMethod.TITLE
-        }
-    }
+    fun stringToSortMethod(methodString: String): SortMethod =
+        SortMethod.entries.firstOrNull { it.name == methodString } ?: SortMethod.TITLE
 
     /** A library's sort; a group never sorted yet uses My Library's. */
     fun getSortMethod(groupId: Int): SortMethod {
