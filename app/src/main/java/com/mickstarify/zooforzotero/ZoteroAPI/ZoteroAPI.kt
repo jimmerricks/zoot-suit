@@ -49,7 +49,6 @@ class APIKeyRevokedException(message: String) : RuntimeException(message)
 class AlreadyUploadedException(message: String) : RuntimeException(message)
 class PreconditionFailedException(message: String) : RuntimeException(message)
 class RequestEntityTooLarge(message: String) : RuntimeException(message)
-class ServerAlreadyExistsException(message: String) : RuntimeException(message)
 class ItemLockedException(message: String) : RuntimeException(message)
 class ItemChangedSinceException(message: String) : RuntimeException(message)
 class ItemGoneException(message: String) : RuntimeException(message)
@@ -596,24 +595,6 @@ class ZoteroAPI(
             val total = response.headers()["Total-Results"]?.toIntOrNull() ?: all.size
             if (page.isEmpty() || all.size >= total) return all
         }
-    }
-
-    /**
-     * Changes the properties in [patch] of an item in My Library, if Zotero's copy is still
-     * at [version] (ItemChangedSinceException otherwise).
-     */
-    fun patchItemData(itemKey: String, patch: JsonObject, version: Int): Completable {
-        val observable = service.patchItem(userID, itemKey, patch, version).map { response ->
-            when (response.code()) {
-                200, 204 -> {}
-                403 -> throw WriteAccessDeniedException("This app's API key may only read the library.")
-                404 -> throw ItemGoneException("$itemKey is no longer in Zotero")
-                409 -> throw ItemLockedException("The library is locked.")
-                412 -> throw ItemChangedSinceException("$itemKey changed in Zotero")
-                else -> throw Exception("Zotero server gave back code ${response.code()} for item $itemKey")
-            }
-        }
-        return Completable.fromObservable(observable)
     }
 
     private fun getItemsFromIndex(

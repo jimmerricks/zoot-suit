@@ -231,12 +231,6 @@ interface ZoteroAPIService {
     ): Observable<Response<ResponseBody>>
 
     @POST("users/{user}/items")
-    fun writeItem(
-        @Path("user") user: String,
-        @Body json: JsonArray
-    ): Call<ResponseBody>
-
-    @POST("users/{user}/items")
     fun createItems(
         @Path("user") user: String,
         @Body json: JsonArray
