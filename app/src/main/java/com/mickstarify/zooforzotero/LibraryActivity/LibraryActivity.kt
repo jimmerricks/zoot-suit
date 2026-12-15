@@ -142,10 +142,14 @@ class LibraryActivity : AppCompatActivity(),
         libraryListViewModel.getSelection().observe(this) { showSelectionMode(it.active, it.isEmpty()) }
         viewModel.sidebar.observe(this) { showSidebar(it) }
         viewModel.pendingEdits.observe(this) { syncButton.showPendingEdits(it) }
-        viewModel.syncStatus.observe(this) { syncButton.showSyncStatus(it) }
+        viewModel.syncStatus.observe(this) {
+            syncButton.showSyncStatus(it)
+            // the long one: the rest are mostly over before their notification would show
+            if (it?.running == true && it.firstSync) askForNotifications()
+        }
         viewModel.downloadProgress.observe(this) {
             syncButton.showDownloads(it)
-            if (it != null) askForDownloadNotifications()
+            if (it != null) askForNotifications()
         }
         libraryListViewModel.getItems().observe(this) { pages ->
             val none = pages.size == 0 && !viewModel.isListNarrowed()
@@ -481,11 +485,12 @@ class LibraryActivity : AppCompatActivity(),
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* shown or not, they run */ }
 
     /**
-     * Downloads run under a notification (DownloadNotification); from Android 13 the app
-     * must ask to show it. Asked the first time downloads start, once: a refusal stands
-     * (it can be changed in Android's settings) and the downloads run all the same.
+     * Downloads, a sync and uploads run under a notification (DownloadNotification,
+     * SyncNotification); from Android 13 the app must ask to show it. Asked once, the first
+     * time downloads start, a first sync runs or files upload: a refusal stands (it can be
+     * changed in Android's settings) and the work runs all the same, unseen.
      */
-    private fun askForDownloadNotifications() {
+    private fun askForNotifications() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
@@ -769,6 +774,7 @@ class LibraryActivity : AppCompatActivity(),
     private var uploadDialogHidden = false
 
     override fun showAttachmentUploadProgress(attachment: Item, position: Int, total: Int) {
+        if (position == 1) askForNotifications()
         if (uploadDialogHidden) return
         val dialog = uploadDialog ?: BusyDialog(this, null, getString(R.string.hide)) {
             uploadDialogHidden = true
@@ -1007,7 +1013,7 @@ class LibraryActivity : AppCompatActivity(),
 // the item screen's fragment (showItem)
 private const val ITEM_SCREEN = "ItemScreen"
 
-// whether the notification permission was asked for (askForDownloadNotifications)
+// whether the notification permission was asked for (askForNotifications)
 private const val ASKED_NOTIFICATIONS = "asked_post_notifications"
 
 // how long work runs before its wait dialog shows (showLoadingAlertDialog)
