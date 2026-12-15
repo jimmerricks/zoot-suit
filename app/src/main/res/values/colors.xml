@@ -8,6 +8,12 @@
          unreadable. Toolbars keep the brand purple in both. -->
     <color name="themePrimary">#3F3577</color>
     <color name="themeOnPrimary">#FFFFFF</color>
+    <!-- the theme's colorSecondary and colorControlActivated: the reader's red, used
+         sparingly, for what is chosen (ticked boxes, radio buttons, switches on, the
+         selection tick, a focused field, a change waiting in the tags and collections
+         dialogs). Headers, links and buttons stay purple (colorAccent = themePrimary). -->
+    <color name="accent">@color/riot_accent</color>
+    <color name="onAccent">#FFFFFF</color>
     <!-- the sidebar's selected row: themePrimary at 12% (20% in dark mode) -->
     <color name="sidebarSelected">#1F3F3577</color>
     <!-- a row selected in the library list, as the sidebar's selected row -->

@@ -78,7 +78,7 @@ class BulkTagsDialog(
         // a tap redraws the rows; no fading in and out for that
         list.itemAnimator = null
 
-        val accent = themed.themeColor(androidx.appcompat.R.attr.colorAccent)
+        val accent = themed.themeColor(com.google.android.material.R.attr.colorSecondary)
         val secondary = themed.themeColor(android.R.attr.textColorSecondary)
         scope.text = DialogText.appliesTo(count, this.scope)
         hint.text = if (count == 1) "Its tags. Tap one to add or remove it."

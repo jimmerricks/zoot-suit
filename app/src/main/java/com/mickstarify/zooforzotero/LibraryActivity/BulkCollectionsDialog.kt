@@ -88,7 +88,7 @@ class BulkCollectionsDialog(
         // a tap redraws the rows; no fading in and out for that
         list.itemAnimator = null
 
-        val accent = themed.themeColor(androidx.appcompat.R.attr.colorAccent)
+        val accent = themed.themeColor(com.google.android.material.R.attr.colorSecondary)
         val secondary = themed.themeColor(android.R.attr.textColorSecondary)
         val density = themed.resources.displayMetrics.density
         val start = (4 * density).toInt()
