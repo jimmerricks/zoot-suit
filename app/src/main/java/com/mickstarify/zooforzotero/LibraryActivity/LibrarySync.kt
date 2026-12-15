@@ -67,9 +67,6 @@ class LibrarySync(
             scope = scope)
     }
 
-    /** Fetches the open library's changed items (after a note was changed in Zotero). */
-    fun syncItems() = syncManager.startItemsSync(db = zoteroDB)
-
     /** Forgets a group being opened (Settings turned group libraries off). */
     fun forgetOpeningGroup() {
         openingGroup = null

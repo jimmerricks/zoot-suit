@@ -174,18 +174,6 @@ class PreferenceManager @Inject constructor(context: Context) {
         return sharedPreferences.getBoolean("group_library_sync_enabled", false)
     }
 
-    fun setIsShowingOnlyPdfs(value: Boolean) {
-        val editor = sharedPreferences.edit()
-        editor.putBoolean("is_showing_only_with_pdfs", value)
-        editor.apply()
-    }
-
-    fun setIsShowingOnlyNotes(value: Boolean) {
-        val editor = sharedPreferences.edit()
-        editor.putBoolean("is_showing_only_with_notes", value)
-        editor.apply()
-    }
-
     fun setWebDAVAuthentication(
         address: String,
         username: String,
@@ -294,10 +282,6 @@ class PreferenceManager @Inject constructor(context: Context) {
         }
     }
 
-    fun isWebDAVEnabledForGroups(): Boolean {
-        return sharedPreferences.getBoolean("use_webdav_shared_libraries", false)
-    }
-
     fun setCustomAttachmentStorage(data: String) {
         val editor = sharedPreferences.edit()
         editor.putString("custom_attachment_storage_location", data)
@@ -334,16 +318,6 @@ class PreferenceManager @Inject constructor(context: Context) {
 
     fun setSearchFields(fields: Set<LibrarySearch.Field>) {
         sharedPreferences.edit { putStringSet("search_fields", fields.map { it.name }.toSet()) }
-    }
-
-    fun hasShownCustomStorageWarning(): Boolean {
-        return sharedPreferences.getBoolean("has_shown_custom_storage_warning", false)
-    }
-
-    fun setShownCustomStorageWarning(value: Boolean) {
-        val editor = sharedPreferences.edit()
-        editor.putBoolean("has_shown_custom_storage_warning", true)
-        editor.apply()
     }
 
     fun shouldCheckMd5SumBeforeOpening(): Boolean {
