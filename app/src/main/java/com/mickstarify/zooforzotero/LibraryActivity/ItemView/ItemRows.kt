@@ -10,19 +10,25 @@ import com.mickstarify.zooforzotero.ZoteroStorage.Database.Item
  * Item screen, ItemSections); each can be left out. The title stays first.
  */
 enum class ItemSection(val label: String) {
-    /** the creators and the fields not in another section, as Zotero's Info pane */
+    /**
+     * the creators and the fields not in another section, as Zotero's Info pane: ends with
+     * when the item was added and last modified
+     */
     INFO("Information"),
     ABSTRACT("Abstract"),
     ATTACHMENTS("Attachments"),
-    NOTES("Notes"),
-    TAGS("Tags"),
 
-    /** when it was added and last modified, and its key */
-    RECORD("Added, modified and key");
+    /** the citation key (Zotero's field, else Better BibTeX's line in Extra) and the item's key */
+    KEYS("Citation key and Zotero key"),
+    NOTES("Notes"),
+    TAGS("Tags");
 
     companion object {
-        /** Information before attachments: the list's attachment icon is the quick way to a file. */
-        val DEFAULT = listOf(INFO, ABSTRACT, ATTACHMENTS, NOTES, TAGS, RECORD)
+        /**
+         * Zotero's item pane order (Info, Abstract, Attachments, Notes, Tags), with the keys
+         * under the attachments, where they're at hand without scrolling past every note.
+         */
+        val DEFAULT = listOf(INFO, ABSTRACT, ATTACHMENTS, KEYS, NOTES, TAGS)
     }
 }
 
@@ -52,7 +58,16 @@ sealed class ItemRow(val id: String) {
 object ItemRows {
     private const val TITLE = "title"
     private const val ABSTRACT = "abstractNote"
-    private val RECORD_FIELDS = listOf("dateAdded", "dateModified", "key")
+    private const val CITATION_KEY = "citationKey"
+    private const val EXTRA = "extra"
+    private const val KEY = "key"
+
+    // last in Information, as in Zotero's Info pane
+    private val DATE_FIELDS = listOf("dateAdded", "dateModified")
+
+    // Better BibTeX's pinned key, from before Zotero had a citationKey field
+    private val EXTRA_CITATION_KEY =
+        Regex("""^\s*citation key:\s*(\S+)\s*$""", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE))
 
     private const val ITEM_TYPE = "itemType"
 
@@ -78,7 +93,7 @@ object ItemRows {
                 ItemSection.NOTES -> item.notes.map { note(it, notesText) }
                 ItemSection.TAGS -> item.tags.map { it.tag }.takeIf { it.isNotEmpty() }
                     ?.let { listOf(ItemRow.Tags(tags(it, colors))) } ?: emptyList()
-                ItemSection.RECORD -> RECORD_FIELDS.mapNotNull { key -> field(key, item.data[key]) }
+                ItemSection.KEYS -> keys(item)
             }
             if (body.isNotEmpty()) {
                 rows.add(ItemRow.Section(section))
@@ -101,11 +116,26 @@ object ItemRows {
             if (name.isEmpty()) null
             else ItemRow.Field("creator:$i", ItemFieldLabel.of(creator.creatorType), name)
         }
-        val elsewhere = setOf(ITEM_TYPE, TITLE, ABSTRACT) + RECORD_FIELDS
+        val elsewhere = setOf(ITEM_TYPE, TITLE, ABSTRACT, CITATION_KEY, KEY) + DATE_FIELDS
         val fields = fieldOrder(item.itemType, item.data.keys)
             .mapNotNull { key -> if (key in elsewhere) null else field(key, item.data[key]) }
-        return listOf(type) + creators + fields
+        val dates = DATE_FIELDS.mapNotNull { key -> field(key, item.data[key]) }
+        return listOf(type) + creators + fields + dates
     }
+
+    /** The citation key, if the item has one, and the item's key in Zotero. */
+    private fun keys(item: Item): List<ItemRow> = listOfNotNull(
+        citationKey(item.data)?.let { ItemRow.Field(CITATION_KEY, ItemFieldLabel.of(CITATION_KEY), it) },
+        field(KEY, item.data[KEY])?.copy(label = "Zotero Key"),
+    )
+
+    /**
+     * Zotero's citationKey field, else a "Citation Key: …" line in Extra: Better BibTeX
+     * keeps a pinned key there for items the field doesn't hold.
+     */
+    internal fun citationKey(data: Map<String, String>): String? =
+        data[CITATION_KEY]?.trim()?.takeIf { it.isNotEmpty() }
+            ?: data[EXTRA]?.let { EXTRA_CITATION_KEY.find(it)?.groupValues?.get(1) }
 
     /** [keys] in [itemType]'s order as Zotero's schema gives it, then the rest by name. */
     internal fun fieldOrder(itemType: String, keys: Collection<String>): List<String> {

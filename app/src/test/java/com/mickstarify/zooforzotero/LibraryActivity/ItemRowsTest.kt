@@ -42,12 +42,12 @@ class ItemRowsTest {
     fun `title first, then each section with something to show, in order`() {
         assertEquals(
             listOf(
-                "header", "section:INFO", "field:itemType", "field:creator:0", "field:date",
+                "header", "section:INFO", "field:itemType", "field:creator:0", "field:date", "field:dateAdded",
                 "section:ABSTRACT", "abstract",
                 "section:ATTACHMENTS", "attachment:PDF00001",
+                "section:KEYS", "field:key",
                 "section:NOTES", "note:NOTE0001",
                 "section:TAGS", "tags",
-                "section:RECORD", "field:dateAdded", "field:key",
             ),
             rows(book).map { it.id },
         )
@@ -56,7 +56,10 @@ class ItemRowsTest {
     @Test
     fun `sections follow the order given, and those left out are not shown`() {
         val ids = rows(book, listOf(ItemSection.TAGS, ItemSection.INFO)).map { it.id }
-        assertEquals(listOf("header", "section:TAGS", "tags", "section:INFO", "field:itemType", "field:creator:0", "field:date"), ids)
+        assertEquals(
+            listOf("header", "section:TAGS", "tags", "section:INFO", "field:itemType", "field:creator:0", "field:date", "field:dateAdded"),
+            ids,
+        )
     }
 
     @Test
@@ -66,10 +69,10 @@ class ItemRowsTest {
     }
 
     @Test
-    fun `Information starts with the type, without the title, abstract and record fields`() {
+    fun `Information starts with the type and ends with the dates, without the title, abstract and keys`() {
         val info = rows(book, listOf(ItemSection.INFO)).filterIsInstance<ItemRow.Field>()
         assertEquals(
-            listOf("Item Type" to "Book", "Author" to "Haraway, Donna", "Date" to "2016"),
+            listOf("Item Type" to "Book", "Author" to "Haraway, Donna", "Date" to "2016", "Date Added" to "x"),
             info.map { it.label to it.value },
         )
     }
@@ -91,6 +94,26 @@ class ItemRowsTest {
     @Test
     fun `an item type the schema doesn't know lists its fields by name`() {
         assertEquals(listOf("a", "b", "c"), ItemRows.fieldOrder("noSuchType", listOf("c", "a", "b")))
+    }
+
+    @Test
+    fun `the keys section holds the citation key and the Zotero key, not Information`() {
+        val cited = item("CITE0001", "itemType" to "book", "citationKey" to "haraway2016", "key" to "CITE0001")
+        assertEquals(
+            listOf("Citation Key" to "haraway2016", "Zotero Key" to "CITE0001"),
+            rows(cited, listOf(ItemSection.KEYS)).filterIsInstance<ItemRow.Field>().map { it.label to it.value },
+        )
+        assertEquals(
+            listOf("itemType", "creator:0"),
+            rows(cited, listOf(ItemSection.INFO)).filterIsInstance<ItemRow.Field>().map { it.key },
+        )
+    }
+
+    @Test
+    fun `citation key from Better BibTeX's line in Extra when the field is empty`() {
+        assertEquals("haraway2016", ItemRows.citationKey(mapOf("extra" to "Original date: 2015\nCitation Key: haraway2016\n")))
+        assertEquals("field2016", ItemRows.citationKey(mapOf("citationKey" to "field2016", "extra" to "Citation Key: extra2016")))
+        assertEquals(null, ItemRows.citationKey(mapOf("extra" to "tex.citation key is elsewhere")))
     }
 
     @Test

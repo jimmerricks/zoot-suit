@@ -11,9 +11,12 @@ object ItemSections {
 
     data class Choice(val section: ItemSection, val shown: Boolean)
 
+    // sections renamed since: RECORD (added, modified and key) became KEYS
+    private val OLD_NAMES = mapOf("RECORD" to ItemSection.KEYS.name)
+
     fun parse(value: String?): List<Choice> {
         val named = value.orEmpty().split(",").mapNotNull { token ->
-            val name = token.trim().removePrefix("-")
+            val name = token.trim().removePrefix("-").let { OLD_NAMES[it] ?: it }
             ItemSection.values().firstOrNull { it.name == name }?.let { Choice(it, !token.trim().startsWith("-")) }
         }.distinctBy { it.section }
         val rest = ItemSection.DEFAULT.filter { s -> named.none { it.section == s } }.map { Choice(it, true) }
