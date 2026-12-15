@@ -69,14 +69,23 @@ class ItemJSONConverter {
                             }
                         }
                         "deleted" -> {
-                            deleted = (value as Double).toInt()
+                            // 1 in the trash (checked 2026-12-15); a boolean read the same,
+                            // rather than skipping the item as a failed cast did
+                            deleted = when (value) {
+                                is Number -> value.toInt()
+                                is Boolean -> if (value) 1 else 0
+                                else -> 0
+                            }
                         }
 
                         else -> {
+                            // Gson reads every JSON number as a Double: a whole one is kept
+                            // as Zotero wrote it ("3", not "3.0"). No item field is a number
+                            // today; this keeps one that becomes one rather than dropping it.
                             if (value is String) {
                                 data[key] = value
-                            } else if (value is Int) {
-                                data[key] = "$value"
+                            } else if (value is Double) {
+                                data[key] = if (value % 1.0 == 0.0) "${value.toLong()}" else "$value"
                             } else if (value is Boolean) {
                                 data[key] = "$value"
                             } else {
