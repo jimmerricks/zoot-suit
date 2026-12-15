@@ -29,18 +29,19 @@
         app:showAsAction="ifRoom" />
 
 
-    <!-- the same as a long press on an item, with nothing chosen yet; first of the menu's
-         own entries (filter and sort, above, are toolbar buttons from 600dp wide) -->
-    <item
-        android:id="@+id/start_selection"
-        android:title="@string/start_selection"
-        android:visible="false"
-        app:showAsAction="never" />
-
-    <!-- the files of every item the list shows; Select items, above, for some of them -->
+    <!-- the files of every item the list shows; Select items, below, for some of them
+         (filter and sort, above, are toolbar buttons from 600dp wide) -->
     <item
         android:id="@+id/manage_attachments"
         android:title="@string/manage_attachments"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <!-- the same as a long press on an item, with nothing chosen yet; last, where the
+         selection's menu has Stop selecting -->
+    <item
+        android:id="@+id/start_selection"
+        android:title="@string/start_selection"
         android:visible="false"
         app:showAsAction="never" />
 
