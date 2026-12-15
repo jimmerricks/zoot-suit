@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Only Search is on the bar (with its arrows while searching); everything else is in the
-     overflow, the annotation tools first, beside the annotations list. -->
+     overflow: moving about the document first, then its annotations (the list, then the
+     tools beside it), then its look. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/search"
@@ -21,23 +22,23 @@
         android:title="@string/riot_find_next"
         android:visible="false" />
     <item
-        android:id="@+id/annotate"
+        android:id="@+id/go_to"
         android:showAsAction="never"
-        android:title="@string/riot_show_annotation_tools" />
-    <item
-        android:id="@+id/annotations"
-        android:showAsAction="never"
-        android:title="@string/riot_annotations" />
+        android:title="@string/riot_go_to_page" />
     <item
         android:id="@+id/contents"
         android:showAsAction="never"
         android:title="@string/riot_contents" />
     <item
-        android:id="@+id/go_to"
+        android:id="@+id/annotations"
         android:showAsAction="never"
-        android:title="@string/riot_go_to_page" />
+        android:title="@string/riot_annotations" />
+    <item
+        android:id="@+id/annotate"
+        android:showAsAction="never"
+        android:title="@string/riot_show_annotation_tools" />
     <item
         android:id="@+id/appearance"
         android:showAsAction="never"
-        android:title="@string/riot_appearance" />
+        android:title="@string/riot_edit_appearance" />
 </menu>
