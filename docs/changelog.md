@@ -70,6 +70,15 @@ Added:
   A removal made here wins over an edit made in Zotero meanwhile.
 
 Changed:
+- An item's screen is titled as a citation names the item: "Chun & Son, 2025",
+  "Velkova et al., 2026" (authors, else editors; the type when it has no creators). The
+  item type is now the first line under Information, as in Zotero.
+- Menus in a steadier order. Library: Filter, Sort, Manage attachments, Select items.
+  While selecting: Add and remove tags, Change collections, Manage attachments, Stop
+  selecting. An item's screen: Add note, then the same three. Reader: Go to page,
+  Contents, Annotations, Show annotation tools, Edit appearance (was "Appearance").
+- Reader: the bar's title, subtitle and icons are the same as on the app's other screens
+  (some devices restyled the reader's), and Search is the app's search icon.
 - An item's screen opens and closes as a file opening in the reader does, with the
   animation Android gives a new screen.
 - Reader: the bar has the library's colours: its purple, in dark mode too, under the
