@@ -75,6 +75,25 @@ class ItemRowsTest {
     }
 
     @Test
+    fun `Information follows Zotero's field order for the type, unknown fields last by name`() {
+        val scrambled = item(
+            "BOOK0002",
+            "zNewField" to "z", "ISBN" to "978", "itemType" to "book", "publisher" to "Duke",
+            "aNewField" to "a", "title" to "T", "place" to "Durham", "edition" to "2",
+        )
+        val keys = rows(scrambled, listOf(ItemSection.INFO)).filterIsInstance<ItemRow.Field>().map { it.key }
+        assertEquals(
+            listOf("itemType", "creator:0", "edition", "publisher", "place", "ISBN", "aNewField", "zNewField"),
+            keys,
+        )
+    }
+
+    @Test
+    fun `an item type the schema doesn't know lists its fields by name`() {
+        assertEquals(listOf("a", "b", "c"), ItemRows.fieldOrder("noSuchType", listOf("c", "a", "b")))
+    }
+
+    @Test
     fun `header holds the title and whether edits wait`() {
         assertEquals(ItemRow.Header("Staying with the Trouble", true), rows(book, pending = true).first())
     }

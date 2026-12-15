@@ -90,7 +90,9 @@ object ItemRows {
 
     /**
      * The item's type, then its creators (as Zotero lists them: "Author", "Last, First"),
-     * then every other field set: Zotero's Info pane's order.
+     * then every other field set in its type's order (ZoteroFieldOrder): Zotero's Info
+     * pane's order. A field the schema doesn't give for the type (a newer schema's, or
+     * one left over from another type) comes after those, by name, so none goes unseen.
      */
     private fun info(item: Item): List<ItemRow> {
         val type = ItemRow.Field(ITEM_TYPE, ItemFieldLabel.of(ITEM_TYPE), ItemFieldLabel.of(item.itemType))
@@ -100,8 +102,15 @@ object ItemRows {
             else ItemRow.Field("creator:$i", ItemFieldLabel.of(creator.creatorType), name)
         }
         val elsewhere = setOf(ITEM_TYPE, TITLE, ABSTRACT) + RECORD_FIELDS
-        val fields = item.data.mapNotNull { (key, value) -> if (key in elsewhere) null else field(key, value) }
+        val fields = fieldOrder(item.itemType, item.data.keys)
+            .mapNotNull { key -> if (key in elsewhere) null else field(key, item.data[key]) }
         return listOf(type) + creators + fields
+    }
+
+    /** [keys] in [itemType]'s order as Zotero's schema gives it, then the rest by name. */
+    internal fun fieldOrder(itemType: String, keys: Collection<String>): List<String> {
+        val schema = ZoteroFieldOrder.BY_TYPE[itemType].orEmpty()
+        return schema.filter { it in keys } + keys.filter { it !in schema }.sorted()
     }
 
     private fun field(key: String, value: String?): ItemRow.Field? =
