@@ -683,11 +683,21 @@ class LibraryActivity : AppCompatActivity(),
             }.show()
     }
 
-    /** A link attachment: asks first, as the reader does for a link in a document. */
+    /**
+     * A link attachment: asks first, as the reader does for a link in a document. The URL
+     * comes from the server (in a group, from any member): a file:// link threw
+     * FileUriExposedException (the app closed), and file:// or content:// would point
+     * another app at this device's files, so those two aren't opened.
+     */
     override fun openLink(url: String) {
+        val uri = android.net.Uri.parse(url.trim()).normalizeScheme()
+        if (uri.scheme == null || uri.scheme in LOCAL_SCHEMES) {
+            ConfirmDialog.inform(this, "This link isn't a web address", url)
+            return
+        }
         ConfirmDialog.show(this, "Open this link?", url, "Open" to {
             try {
-                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
             } catch (e: android.content.ActivityNotFoundException) {
                 ConfirmDialog.inform(this, "No app opens this link", url)
             }
@@ -998,6 +1008,9 @@ private const val ACTION_DURATION = 6000
 
 // how long a message without a button may wait behind a dialog and still be shown
 private const val HELD_PLAIN_MS = 10_000L
+
+// link schemes that reach this device's files rather than a place on the web (openLink)
+private val LOCAL_SCHEMES = setOf("file", "content")
 
 enum class AvailableScreens {
     LIBRARY_LOADING_SCREEN,
